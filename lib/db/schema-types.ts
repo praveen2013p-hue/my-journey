@@ -349,3 +349,70 @@ export interface WeeklyReflectionRow {
   text: string | null;
   updated_at: string;
 }
+
+export type CashFlowType = "deposit" | "withdrawal" | "dividend" | "fee_other";
+
+/**
+ * Capital & Return Tracker (migration 0015, supersedes the
+ * us_trading_capital_entries monthly design) - one row per cash movement,
+ * dated, the raw material for XIRR and the Phase 2 TWR engine's unit
+ * issuance. `amount` is always positive; `type` gives the direction.
+ */
+export interface CashFlowRow {
+  id: string;
+  user_id: string;
+  date: string;
+  type: CashFlowType;
+  amount: number;
+  note: string | null;
+  created_at: string;
+}
+
+export type TradeSide = "buy" | "sell";
+
+/**
+ * One individual buy or sell - not one row per round-trip position like the
+ * old `trades` table. FIFO lot matching (lib/fifo.ts) is computed from these
+ * rows at read time, never stored, so amending an execution never requires
+ * re-deriving stored lot links. `stop_loss` and `alert_id` are only
+ * meaningful on a 'buy' row.
+ */
+export interface TradeExecutionRow {
+  id: string;
+  user_id: string;
+  date: string;
+  symbol: string;
+  side: TradeSide;
+  qty: number;
+  price: number;
+  fees: number;
+  strategy_tag_id: string | null;
+  stop_loss: number | null;
+  alert_id: string | null;
+  notes: string | null;
+  created_at: string;
+}
+
+/** Daily close per symbol, shared across users - not per-user, same convention as `price_history`. */
+export interface PriceCacheRow {
+  id: string;
+  symbol: string;
+  date: string;
+  close: number;
+  is_manual_override: boolean;
+  created_at: string;
+}
+
+/** One row per user per day - drives the Phase 2 NAV/TWR engine. Nothing writes to this yet. */
+export interface DailySnapshotRow {
+  id: string;
+  user_id: string;
+  date: string;
+  cash: number;
+  positions_value: number;
+  equity: number;
+  units: number;
+  nav: number;
+  net_contributions: number;
+  created_at: string;
+}

@@ -1,0 +1,182 @@
+import { describe, expect, it } from "vitest";
+import type { CashFlowRow, TradeExecutionRow } from "./db/schema-types";
+import {
+  computeCashBalance,
+  computeEquity,
+  computeNetContributions,
+  computePositions,
+  wouldCashGoNegative,
+} from "./capital-ledger";
+import type { OpenLot } from "./fifo";
+
+let seq = 0;
+function cashFlow(overrides: Partial<CashFlowRow>): CashFlowRow {
+  seq += 1;
+  return {
+    id: `cf-${seq}`,
+    user_id: "u1",
+    date: "2026-01-01",
+    type: "deposit",
+    amount: 1000,
+    note: null,
+    created_at: "2026-01-01T00:00:00.000Z",
+    ...overrides,
+  };
+}
+
+function execution(overrides: Partial<TradeExecutionRow>): TradeExecutionRow {
+  seq += 1;
+  return {
+    id: `exec-${seq}`,
+    user_id: "u1",
+    date: "2026-01-01",
+    symbol: "AAPL",
+    side: "buy",
+    qty: 10,
+    price: 100,
+    fees: 0,
+    strategy_tag_id: null,
+    stop_loss: null,
+    alert_id: null,
+    notes: null,
+    created_at: "2026-01-01T00:00:00.000Z",
+    ...overrides,
+  };
+}
+
+function openLot(overrides: Partial<OpenLot>): OpenLot {
+  return {
+    buyExecutionId: "exec-1",
+    symbol: "AAPL",
+    buyDate: "2026-01-01",
+    qty: 10,
+    buyPrice: 100,
+    fees: 0,
+    strategyTagId: null,
+    stopLoss: null,
+    alertId: null,
+    ...overrides,
+  };
+}
+
+describe("computeCashBalance", () => {
+  it("adds deposits and dividends, subtracts withdrawals and fees", () => {
+    const cash = computeCashBalance(
+      [
+        cashFlow({ type: "deposit", amount: 10000 }),
+        cashFlow({ type: "withdrawal", amount: 2000 }),
+        cashFlow({ type: "dividend", amount: 50 }),
+        cashFlow({ type: "fee_other", amount: 5 }),
+      ],
+      [],
+    );
+    expect(cash).toBe(10000 - 2000 + 50 - 5);
+  });
+
+  it("subtracts buys (+fees) and adds sells (-fees)", () => {
+    const cash = computeCashBalance(
+      [cashFlow({ type: "deposit", amount: 10000 })],
+      [
+        execution({ side: "buy", qty: 10, price: 100, fees: 1 }),
+        execution({ side: "sell", qty: 5, price: 120, fees: 1 }),
+      ],
+    );
+    // 10000 - (1000+1) + (600-1) = 9598
+    expect(cash).toBe(9598);
+  });
+
+  it("is zero with no activity at all", () => {
+    expect(computeCashBalance([], [])).toBe(0);
+  });
+});
+
+describe("wouldCashGoNegative", () => {
+  it("warns when a buy would exceed current cash", () => {
+    expect(wouldCashGoNegative(500, 10, 100, 1)).toBe(true); // costs 1001
+  });
+
+  it("does not warn when cash covers the buy exactly or with room to spare", () => {
+    expect(wouldCashGoNegative(1001, 10, 100, 1)).toBe(false);
+    expect(wouldCashGoNegative(2000, 10, 100, 1)).toBe(false);
+  });
+});
+
+describe("computeNetContributions", () => {
+  it("nets deposits minus withdrawals, ignoring dividends and fees", () => {
+    const net = computeNetContributions([
+      cashFlow({ type: "deposit", amount: 10000 }),
+      cashFlow({ type: "deposit", amount: 6000 }),
+      cashFlow({ type: "withdrawal", amount: 1000 }),
+      cashFlow({ type: "dividend", amount: 999 }),
+      cashFlow({ type: "fee_other", amount: 999 }),
+    ]);
+    expect(net).toBe(15000);
+  });
+});
+
+describe("computePositions", () => {
+  it("aggregates multiple open lots of the same symbol into one row with a weighted avg cost", () => {
+    const lots = [
+      openLot({ symbol: "AAPL", qty: 10, buyPrice: 100, buyDate: "2026-01-01" }),
+      openLot({ symbol: "AAPL", qty: 10, buyPrice: 120, buyDate: "2026-02-01" }),
+    ];
+    const rows = computePositions(lots, new Map(), "2026-03-01");
+    expect(rows).toHaveLength(1);
+    expect(rows[0].qty).toBe(20);
+    expect(rows[0].avgCost).toBe(110); // (10*100 + 10*120) / 20
+    expect(rows[0].oldestBuyDate).toBe("2026-01-01");
+    expect(rows[0].daysHeld).toBe(59);
+  });
+
+  it("values a position at market price when a quote is available", () => {
+    const lots = [openLot({ symbol: "AAPL", qty: 10, buyPrice: 100, buyDate: "2026-01-01" })];
+    const rows = computePositions(lots, new Map([["AAPL", 150]]), "2026-01-10");
+    expect(rows[0].currentPrice).toBe(150);
+    expect(rows[0].marketValue).toBe(1500);
+    expect(rows[0].unrealizedPnlAbs).toBe(500);
+    expect(rows[0].unrealizedPnlPct).toBe(50);
+  });
+
+  it("leaves price/market value/unrealized P&L null when no quote is available - never a guess", () => {
+    const lots = [openLot({ symbol: "AAPL", qty: 10, buyPrice: 100 })];
+    const rows = computePositions(lots, new Map(), "2026-01-10");
+    expect(rows[0].currentPrice).toBeNull();
+    expect(rows[0].marketValue).toBeNull();
+    expect(rows[0].unrealizedPnlAbs).toBeNull();
+    expect(rows[0].unrealizedPnlPct).toBeNull();
+  });
+
+  it("returns nothing for zero open lots", () => {
+    expect(computePositions([], new Map(), "2026-01-10")).toEqual([]);
+  });
+});
+
+describe("computeEquity", () => {
+  it("sums cash and every position's market value", () => {
+    const positions = [
+      { ...openLotAsPosition(), marketValue: 1500, costBasis: 1000 },
+      { ...openLotAsPosition(), marketValue: 300, costBasis: 300 },
+    ];
+    expect(computeEquity(2000, positions)).toBe(2000 + 1500 + 300);
+  });
+
+  it("falls back to cost basis for a position with no live price (never treats it as worth 0)", () => {
+    const positions = [{ ...openLotAsPosition(), marketValue: null, costBasis: 1000 }];
+    expect(computeEquity(2000, positions)).toBe(3000);
+  });
+});
+
+function openLotAsPosition() {
+  return {
+    symbol: "AAPL",
+    qty: 10,
+    avgCost: 100,
+    costBasis: 1000,
+    oldestBuyDate: "2026-01-01",
+    daysHeld: 10,
+    currentPrice: null as number | null,
+    marketValue: null as number | null,
+    unrealizedPnlAbs: null as number | null,
+    unrealizedPnlPct: null as number | null,
+  };
+}
