@@ -23,10 +23,13 @@ import type {
   AllowedUserRow,
   AppSettings,
   BackupLogRow,
+  CashFlowRow,
+  DailySnapshotRow,
   HolidayRow,
   MutualFundEntryRow,
   MutualFundProfileRow,
   NpsEntryRow,
+  PriceCacheRow,
   PriceHistoryRow,
   ProviderSessionRow,
   QuoteRow,
@@ -37,6 +40,7 @@ import type {
   StockNoteRow,
   StrategyTagRow,
   SymbolMapRow,
+  TradeExecutionRow,
   TradeRow,
   UsTradingCapitalEntryRow,
   UserSettingsRow,
@@ -67,6 +71,10 @@ export interface DevStoreShape {
   mutual_fund_entries: MutualFundEntryRow[];
   nps_entries: NpsEntryRow[];
   us_trading_capital_entries: UsTradingCapitalEntryRow[];
+  cash_flows: CashFlowRow[];
+  trade_executions: TradeExecutionRow[];
+  price_cache: PriceCacheRow[];
+  daily_snapshots: DailySnapshotRow[];
   stock_notes: StockNoteRow[];
   weekly_reflections: WeeklyReflectionRow[];
   _seq: Record<string, number>;
@@ -103,6 +111,10 @@ function emptyStore(): DevStoreShape {
     mutual_fund_entries: [],
     nps_entries: [],
     us_trading_capital_entries: [],
+    cash_flows: [],
+    trade_executions: [],
+    price_cache: [],
+    daily_snapshots: [],
     stock_notes: [],
     weekly_reflections: [],
     _seq: {},

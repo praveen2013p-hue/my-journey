@@ -1,0 +1,115 @@
+/**
+ * Cash and position derivation for the Capital & Return Tracker (direct
+ * ask). Pure math: cash is never stored, only ever derived from the
+ * ledger (`cash_flows` + `trade_executions`), and positions are FIFO's
+ * open lots (lib/fifo.ts) aggregated one row per symbol with a live price.
+ */
+
+import type { CashFlowRow, TradeExecutionRow } from "./db/schema-types";
+import type { OpenLot } from "./fifo";
+import { daysBetween } from "./trade-stats";
+
+function roundCents(value: number): number {
+  return Math.round(value * 100) / 100;
+}
+
+/** Cash = deposits - withdrawals + dividends - buys - fees + sells (direct ask). */
+export function computeCashBalance(cashFlows: CashFlowRow[], executions: TradeExecutionRow[]): number {
+  let cash = 0;
+  for (const cf of cashFlows) {
+    if (cf.type === "deposit" || cf.type === "dividend") cash += cf.amount;
+    else cash -= cf.amount; // withdrawal, fee_other
+  }
+  for (const exec of executions) {
+    const gross = exec.qty * exec.price;
+    if (exec.side === "buy") cash -= gross + exec.fees;
+    else cash += gross - exec.fees;
+  }
+  return roundCents(cash);
+}
+
+/**
+ * True if adding this buy would take cash negative - a warning, never a
+ * block (direct ask: "Warn (do not block) if a buy would make cash
+ * negative"). The caller decides what to do with the warning.
+ */
+export function wouldCashGoNegative(
+  currentCash: number,
+  buyQty: number,
+  buyPrice: number,
+  fees: number,
+): boolean {
+  return roundCents(currentCash - (buyQty * buyPrice + fees)) < 0;
+}
+
+export interface PositionRow {
+  symbol: string;
+  qty: number;
+  avgCost: number;
+  costBasis: number;
+  /** Earliest buy date among this symbol's open lots - "days held" counts from here. */
+  oldestBuyDate: string;
+  daysHeld: number;
+  currentPrice: number | null;
+  marketValue: number | null;
+  unrealizedPnlAbs: number | null;
+  unrealizedPnlPct: number | null;
+}
+
+/** Aggregates FIFO's per-lot open lots into one row per symbol (BRIEF: "avg cost", singular per position), priced from `priceBySymbol` when available. */
+export function computePositions(
+  openLots: OpenLot[],
+  priceBySymbol: Map<string, number>,
+  todayIso: string,
+): PositionRow[] {
+  const bySymbol = new Map<string, OpenLot[]>();
+  for (const lot of openLots) {
+    const list = bySymbol.get(lot.symbol) ?? [];
+    list.push(lot);
+    bySymbol.set(lot.symbol, list);
+  }
+
+  const rows: PositionRow[] = [];
+  for (const [symbol, lots] of bySymbol) {
+    const qty = lots.reduce((sum, l) => sum + l.qty, 0);
+    const costBasis = lots.reduce((sum, l) => sum + l.qty * l.buyPrice, 0);
+    const avgCost = qty > 0 ? costBasis / qty : 0;
+    const oldestBuyDate = lots.reduce((min, l) => (l.buyDate < min ? l.buyDate : min), lots[0].buyDate);
+    const currentPrice = priceBySymbol.get(symbol) ?? null;
+    const marketValue = currentPrice !== null ? currentPrice * qty : null;
+    const unrealizedPnlAbs = marketValue !== null ? roundCents(marketValue - costBasis) : null;
+    const unrealizedPnlPct =
+      unrealizedPnlAbs !== null && costBasis > 0 ? Math.round((unrealizedPnlAbs / costBasis) * 10000) / 100 : null;
+
+    rows.push({
+      symbol,
+      qty,
+      avgCost: roundCents(avgCost),
+      costBasis: roundCents(costBasis),
+      oldestBuyDate,
+      daysHeld: daysBetween(oldestBuyDate, todayIso),
+      currentPrice,
+      marketValue: marketValue !== null ? roundCents(marketValue) : null,
+      unrealizedPnlAbs,
+      unrealizedPnlPct,
+    });
+  }
+
+  return rows.sort((a, b) => a.symbol.localeCompare(b.symbol));
+}
+
+/** Equity = cash + positions value, pricing an unpriced position at cost (never pretending it's worth 0 or crashing for want of a quote). */
+export function computeEquity(cashBalance: number, positions: PositionRow[]): number {
+  const positionsValue = positions.reduce((sum, p) => sum + (p.marketValue ?? p.costBasis), 0);
+  return roundCents(cashBalance + positionsValue);
+}
+
+/** Net contributions = deposits - withdrawals (dividends/fees excluded - direct ask's "simple return" formula). */
+export function computeNetContributions(cashFlows: CashFlowRow[]): number {
+  let net = 0;
+  for (const cf of cashFlows) {
+    if (cf.type === "deposit") net += cf.amount;
+    else if (cf.type === "withdrawal") net -= cf.amount;
+  }
+  return roundCents(net);
+}
