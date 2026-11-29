@@ -35,6 +35,7 @@ export function CashFlowsTable({ cashFlows }: { cashFlows: CashFlowRow[] }) {
             <th className="whitespace-nowrap px-3 py-2.5 text-left font-semibold">Date</th>
             <th className="whitespace-nowrap px-3 py-2.5 text-left font-semibold">Type</th>
             <th className="whitespace-nowrap px-3 py-2.5 text-right font-semibold">Amount</th>
+            <th className="whitespace-nowrap px-3 py-2.5 text-right font-semibold">INR @ rate</th>
             <th className="whitespace-nowrap px-3 py-2.5 text-left font-semibold">Note</th>
             <th className="whitespace-nowrap px-3 py-2.5" />
           </tr>
@@ -49,6 +50,11 @@ export function CashFlowsTable({ cashFlows }: { cashFlows: CashFlowRow[] }) {
               >
                 {cf.type === "withdrawal" || cf.type === "fee_other" ? "-" : "+"}
                 {formatMoney("US", cf.amount)}
+              </td>
+              <td className="whitespace-nowrap px-3 py-2.5 text-right text-muted">
+                {cf.inr_amount !== null && cf.fx_rate !== null
+                  ? `₹${cf.inr_amount.toLocaleString("en-IN")} @ ${cf.fx_rate}`
+                  : "—"}
               </td>
               <td className="px-3 py-2.5 text-muted">{cf.note ?? "—"}</td>
               <td className="whitespace-nowrap px-3 py-2.5 text-right">

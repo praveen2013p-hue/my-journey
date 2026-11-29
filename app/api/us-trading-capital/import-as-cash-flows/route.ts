@@ -30,6 +30,8 @@ export async function POST(): Promise<NextResponse> {
         date: entry.month,
         type: "deposit",
         amount: entry.amount_added,
+        inr_amount: entry.inr_amount,
+        fx_rate: entry.fx_rate,
         note: "Imported from US Trading Capital",
       });
       imported += 1;
@@ -39,6 +41,8 @@ export async function POST(): Promise<NextResponse> {
         date: entry.month,
         type: "withdrawal",
         amount: entry.withdrawal,
+        inr_amount: null,
+        fx_rate: null,
         note: "Imported from US Trading Capital",
       });
       imported += 1;

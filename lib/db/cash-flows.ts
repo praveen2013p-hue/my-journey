@@ -12,6 +12,8 @@ export interface CreateCashFlowInput {
   date: string;
   type: CashFlowType;
   amount: number;
+  inr_amount: number | null;
+  fx_rate: number | null;
   note: string | null;
 }
 

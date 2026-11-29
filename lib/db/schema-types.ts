@@ -364,6 +364,10 @@ export interface CashFlowRow {
   date: string;
   type: CashFlowType;
   amount: number;
+  /** The rupee amount actually sent for this deposit. Reference-only - `amount` (USD) is the real cash flow. Null unless recorded, and only meaningful on a 'deposit' row. */
+  inr_amount: number | null;
+  /** INR-per-USD rate this deposit converted at. Reference-only, same caveat as inr_amount. */
+  fx_rate: number | null;
   note: string | null;
   created_at: string;
 }

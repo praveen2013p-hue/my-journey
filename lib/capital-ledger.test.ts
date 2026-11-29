@@ -18,6 +18,8 @@ function cashFlow(overrides: Partial<CashFlowRow>): CashFlowRow {
     date: "2026-01-01",
     type: "deposit",
     amount: 1000,
+    inr_amount: null,
+    fx_rate: null,
     note: null,
     created_at: "2026-01-01T00:00:00.000Z",
     ...overrides,
