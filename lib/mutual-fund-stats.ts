@@ -133,8 +133,8 @@ export type SafeSwpSustainProjection =
  * Solving corpus(t) = 0 for t:
  *   t = ln(W / (W - currentValue*r)) / ln(1 + r)
  *
- * Explicit states instead of a guessed/Infinity number, same philosophy
- * as `computeGoalProjection`:
+ * Explicit states instead of a guessed/Infinity number - never approximate
+ * what isn't knowable:
  * - `"no_capital"`: currentValue is 0 or negative - nothing to sustain.
  * - `"no_xirr"`: no since-inception XIRR yet to project from.
  * - `"invalid_rate"`: an XIRR of -100% or worse (a total/over-wipeout) -
@@ -161,56 +161,6 @@ export function computeSafeSwpSustainYears(currentValue: number, xirrPct: number
   const annualWithdrawal = swpRate * currentValue;
   const years = Math.log(annualWithdrawal / (annualWithdrawal - currentValue * r)) / Math.log(1 + r);
   return { status: "projected", years };
-}
-
-export type GoalProjection =
-  | { status: "reached" }
-  | { status: "no_xirr" }
-  | { status: "no_growth" }
-  | { status: "no_capital" }
-  | { status: "projected"; months: number };
-
-/**
- * Projected time-to-goal, DECISIONS.md - deliberately the most
- * conservative projection that doesn't require guessing anything about
- * the future: it assumes the portfolio's own latest since-inception
- * XIRR holds steady, and makes NO assumption about future contributions
- * (a SIP continuing, a lumpsum showing up, etc.) - if the user keeps
- * contributing, the real time-to-goal will only be shorter than this.
- *
- * Converts the annualized XIRR to an equivalent monthly compounding
- * rate - `monthlyRate = (1 + xirrPct/100)^(1/12) - 1` - then solves
- * `currentValue * (1 + monthlyRate)^months = goalAmount` for `months`:
- * `months = ln(goalAmount / currentValue) / ln(1 + monthlyRate)`.
- *
- * Every case that isn't a clean, forward-looking projection gets its own
- * explicit status instead of a guessed number - same "never approximate"
- * philosophy as `vsLastMonth`/`vsLastYear`:
- * - `"reached"`: currentValue is already at or past the goal.
- * - `"no_xirr"`: there isn't a since-inception XIRR yet to project from
- *   (e.g. the very first month).
- * - `"no_growth"`: the monthly rate implied by the latest XIRR is zero
- *   or negative - projecting forward would mean "never," which isn't a
- *   number to show, it's its own explanatory state.
- * - `"no_capital"`: currentValue is 0 or negative (e.g. a full withdrawal)
- *   while the goal is still unmet - `ln(goalAmount / currentValue)` would
- *   be undefined or infinite here, never a guessed/Infinity timeline.
- * - `"projected"`: the only case with an actual number.
- */
-export function computeGoalProjection(
-  currentValue: number,
-  goalAmount: number,
-  xirrPct: number | null,
-): GoalProjection {
-  if (currentValue >= goalAmount) return { status: "reached" };
-  if (currentValue <= 0) return { status: "no_capital" };
-  if (xirrPct === null) return { status: "no_xirr" };
-
-  const monthlyRate = Math.pow(1 + xirrPct / 100, 1 / 12) - 1;
-  if (monthlyRate <= 0) return { status: "no_growth" };
-
-  const months = Math.log(goalAmount / currentValue) / Math.log(1 + monthlyRate);
-  return { status: "projected", months };
 }
 
 export interface BenchmarkPoint {

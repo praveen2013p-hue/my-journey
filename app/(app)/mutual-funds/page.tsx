@@ -49,12 +49,7 @@ export default async function MutualFundsPage({
         }
       />
 
-      <MutualFundDashboard
-        dashboard={dashboard}
-        rows={rows}
-        profileId={activeProfile.id}
-        goalAmount={activeProfile.goal_amount}
-      />
+      <MutualFundDashboard dashboard={dashboard} rows={rows} />
 
       {byYear.length === 0 ? (
         <div className="rounded-xl border border-border bg-panel p-6 text-sm text-muted">

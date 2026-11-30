@@ -136,8 +136,8 @@ function MutualFundsTreeNav({
   const [profiles, setProfiles] = useState(initialProfiles);
   const [syncedInitialProfiles, setSyncedInitialProfiles] = useState(initialProfiles);
 
-  // A router.refresh() anywhere else in the app (adding a trade, saving a
-  // goal, editing strategy tags, ...) makes the server layout re-fetch a
+  // A router.refresh() anywhere else in the app (adding a trade, editing
+  // strategy tags, ...) makes the server layout re-fetch a
   // fresh `initialProfiles` array. This component isn't remounted by that
   // (it's not a navigation), so without this the local state above would
   // never pick up the new array - keep it in sync, on top of the optimistic
