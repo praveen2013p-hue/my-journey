@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { EmptyState } from "@/components/EmptyState";
-import type { CashFlowRow, CashFlowType } from "@/lib/db/schema-types";
+import type { CashFlowRow, CashFlowType, Market } from "@/lib/db/schema-types";
 import { formatMoney } from "@/lib/format-money";
 
 const TYPE_LABELS: Record<CashFlowType, string> = {
@@ -13,7 +13,15 @@ const TYPE_LABELS: Record<CashFlowType, string> = {
   fee_other: "Other fee",
 };
 
-function EditCashFlowForm({ cashFlow, onDone }: { cashFlow: CashFlowRow; onDone: () => void }) {
+function EditCashFlowForm({
+  market,
+  cashFlow,
+  onDone,
+}: {
+  market: Market;
+  cashFlow: CashFlowRow;
+  onDone: () => void;
+}) {
   const router = useRouter();
   const [type, setType] = useState<CashFlowType>(cashFlow.type);
   const [submitting, setSubmitting] = useState(false);
@@ -43,8 +51,8 @@ function EditCashFlowForm({ cashFlow, onDone }: { cashFlow: CashFlowRow; onDone:
           date,
           type,
           amount,
-          inr_amount: type === "deposit" && inrRaw ? Number(inrRaw) : null,
-          fx_rate: type === "deposit" && fxRaw ? Number(fxRaw) : null,
+          inr_amount: market === "US" && type === "deposit" && inrRaw ? Number(inrRaw) : null,
+          fx_rate: market === "US" && type === "deposit" && fxRaw ? Number(fxRaw) : null,
           note: note || null,
         }),
       });
@@ -88,7 +96,7 @@ function EditCashFlowForm({ cashFlow, onDone }: { cashFlow: CashFlowRow; onDone:
         </select>
       </label>
       <label className="text-[10px] text-muted">
-        Amount ($)
+        {market === "IN" ? "Amount (₹)" : "Amount ($)"}
         <input
           type="number"
           step="any"
@@ -99,7 +107,7 @@ function EditCashFlowForm({ cashFlow, onDone }: { cashFlow: CashFlowRow; onDone:
           className="mt-0.5 block min-h-[36px] w-24 rounded-md border border-border-strong bg-field px-2 text-sm text-text"
         />
       </label>
-      {type === "deposit" && (
+      {market === "US" && type === "deposit" && (
         <>
           <label className="text-[10px] text-muted">
             INR sent
@@ -148,7 +156,7 @@ function EditCashFlowForm({ cashFlow, onDone }: { cashFlow: CashFlowRow; onDone:
   );
 }
 
-export function CashFlowsTable({ cashFlows }: { cashFlows: CashFlowRow[] }) {
+export function CashFlowsTable({ market, cashFlows }: { market: Market; cashFlows: CashFlowRow[] }) {
   const router = useRouter();
   const [editingId, setEditingId] = useState<string | null>(null);
 
@@ -172,7 +180,7 @@ export function CashFlowsTable({ cashFlows }: { cashFlows: CashFlowRow[] }) {
             <th className="whitespace-nowrap px-3 py-2.5 text-left font-semibold">Date</th>
             <th className="whitespace-nowrap px-3 py-2.5 text-left font-semibold">Type</th>
             <th className="whitespace-nowrap px-3 py-2.5 text-right font-semibold">Amount</th>
-            <th className="whitespace-nowrap px-3 py-2.5 text-right font-semibold">INR @ rate</th>
+            {market === "US" && <th className="whitespace-nowrap px-3 py-2.5 text-right font-semibold">INR @ rate</th>}
             <th className="whitespace-nowrap px-3 py-2.5 text-left font-semibold">Note</th>
             <th className="whitespace-nowrap px-3 py-2.5" />
           </tr>
@@ -186,13 +194,15 @@ export function CashFlowsTable({ cashFlows }: { cashFlows: CashFlowRow[] }) {
                 className={`whitespace-nowrap px-3 py-2.5 text-right ${cf.type === "withdrawal" || cf.type === "fee_other" ? "text-neg" : "text-pos"}`}
               >
                 {cf.type === "withdrawal" || cf.type === "fee_other" ? "-" : "+"}
-                {formatMoney("US", cf.amount)}
+                {formatMoney(market, cf.amount)}
               </td>
-              <td className="whitespace-nowrap px-3 py-2.5 text-right text-muted">
-                {cf.inr_amount !== null && cf.fx_rate !== null
-                  ? `₹${cf.inr_amount.toLocaleString("en-IN")} @ ${cf.fx_rate}`
-                  : "—"}
-              </td>
+              {market === "US" && (
+                <td className="whitespace-nowrap px-3 py-2.5 text-right text-muted">
+                  {cf.inr_amount !== null && cf.fx_rate !== null
+                    ? `₹${cf.inr_amount.toLocaleString("en-IN")} @ ${cf.fx_rate}`
+                    : "—"}
+                </td>
+              )}
               <td className="px-3 py-2.5 text-muted">{cf.note ?? "—"}</td>
               <td className="whitespace-nowrap px-3 py-2.5 text-right">
                 <div className="flex justify-end gap-2">
@@ -215,8 +225,8 @@ export function CashFlowsTable({ cashFlows }: { cashFlows: CashFlowRow[] }) {
             </tr>,
             editingId === cf.id ? (
               <tr key={`${cf.id}-edit`} className="border-b border-border/60">
-                <td colSpan={6} className="px-3 py-2.5">
-                  <EditCashFlowForm cashFlow={cf} onDone={() => setEditingId(null)} />
+                <td colSpan={market === "US" ? 6 : 5} className="px-3 py-2.5">
+                  <EditCashFlowForm market={market} cashFlow={cf} onDone={() => setEditingId(null)} />
                 </td>
               </tr>
             ) : null,

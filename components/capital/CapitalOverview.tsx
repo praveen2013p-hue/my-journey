@@ -5,7 +5,7 @@ import { Chip } from "@/components/Chip";
 import { EmptyState } from "@/components/EmptyState";
 import { computeXirrForCapitalTracker } from "@/lib/capital-ledger";
 import type { CapitalTrackerPositionRow } from "@/lib/capital-tracker-data";
-import type { CashFlowRow } from "@/lib/db/schema-types";
+import type { CashFlowRow, Market } from "@/lib/db/schema-types";
 import { formatMoney, formatPct } from "@/lib/format-money";
 import { quoteKey, useQuotes } from "@/lib/use-quotes";
 import { InlineSellForm } from "./InlineSellForm";
@@ -21,11 +21,13 @@ function colorFor(value: number): string {
  * polling the same symbols independently.
  */
 export function CapitalOverview({
+  market,
   positions,
   cashFlows,
   cashBalance,
   netContributions,
 }: {
+  market: Market;
   positions: CapitalTrackerPositionRow[];
   cashFlows: CashFlowRow[];
   cashBalance: number;
@@ -33,24 +35,26 @@ export function CapitalOverview({
 }) {
   const [closingSymbol, setClosingSymbol] = useState<string | null>(null);
   const quotes = useQuotes([
-    ...positions.map((p) => ({ market: "US" as const, symbol: p.providerSymbol })),
+    ...positions.map((p) => ({ market, symbol: p.providerSymbol })),
     // Yahoo's forex ticker for the live USD/INR rate - same quote poll as
-    // every position, so it costs nothing extra and stays in sync with them.
-    { market: "US" as const, symbol: "USDINR=X" },
+    // every US position, so it costs nothing extra and stays in sync with
+    // them. Not needed for the IN tracker, which is already denominated in
+    // rupees with no conversion step.
+    ...(market === "US" ? [{ market: "US" as const, symbol: "USDINR=X" }] : []),
   ]);
-  const usdInrRate = quotes.get(quoteKey("US", "USDINR=X"))?.price ?? null;
+  const usdInrRate = market === "US" ? quotes.get(quoteKey("US", "USDINR=X"))?.price ?? null : null;
 
   const livePositions = useMemo(
     () =>
       positions.map((p) => {
-        const live = p.providerSymbol ? (quotes.get(quoteKey("US", p.providerSymbol))?.price ?? null) : null;
+        const live = p.providerSymbol ? (quotes.get(quoteKey(market, p.providerSymbol))?.price ?? null) : null;
         const currentPrice = live ?? p.currentPrice;
         const marketValue = currentPrice !== null ? currentPrice * p.qty : p.costBasis;
         const unrealizedPnlAbs = marketValue - p.costBasis;
         const unrealizedPnlPct = p.costBasis > 0 ? (unrealizedPnlAbs / p.costBasis) * 100 : null;
         return { ...p, currentPrice, marketValue, unrealizedPnlAbs, unrealizedPnlPct };
       }),
-    [positions, quotes],
+    [positions, quotes, market],
   );
 
   const { equity, totalPnl, totalPnlPct, xirrPct } = useMemo(() => {
@@ -68,17 +72,19 @@ export function CapitalOverview({
       <section className="rounded-xl border border-border bg-panel p-5 shadow-md" aria-label="Capital overview">
         <div className="mb-3.5 flex items-center justify-between gap-3">
           <h2 className="text-xs font-semibold uppercase tracking-wider text-muted">Overview</h2>
-          <span className="text-xs text-muted" title="Live USD/INR rate (Yahoo, ~15 min delayed)">
-            {usdInrRate !== null ? `1 USD = ₹${usdInrRate.toFixed(2)}` : "USD/INR —"}
-          </span>
+          {market === "US" && (
+            <span className="text-xs text-muted" title="Live USD/INR rate (Yahoo, ~15 min delayed)">
+              {usdInrRate !== null ? `1 USD = ₹${usdInrRate.toFixed(2)}` : "USD/INR —"}
+            </span>
+          )}
         </div>
         <div className="flex min-w-0 flex-col gap-4">
           {/* Hero: the one number everything else supports - present value already includes booked profit, since it's cash + positions at today's price */}
           <div className="min-w-0">
             <div className="text-xs text-muted">Present value</div>
             <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1.5">
-              <span className="truncate text-[34px] font-semibold leading-none tabular-nums" title={formatMoney("US", equity)}>
-                {formatMoney("US", equity)}
+              <span className="truncate text-[34px] font-semibold leading-none tabular-nums" title={formatMoney(market, equity)}>
+                {formatMoney(market, equity)}
               </span>
               <Chip variant={xirrPct !== null ? (xirrPct >= 0 ? "green" : "red") : "neutral"}>
                 {xirrPct !== null ? `${formatPct(xirrPct)} XIRR` : "XIRR —"}
@@ -90,8 +96,8 @@ export function CapitalOverview({
           <div className="grid grid-cols-2 gap-4 border-t border-border pt-3.5">
             <div className="min-w-0">
               <div className="text-xs text-muted">Total cash deposited</div>
-              <div className="mt-0.5 truncate text-lg font-semibold tabular-nums" title={formatMoney("US", netContributions)}>
-                {formatMoney("US", netContributions)}
+              <div className="mt-0.5 truncate text-lg font-semibold tabular-nums" title={formatMoney(market, netContributions)}>
+                {formatMoney(market, netContributions)}
               </div>
             </div>
             <div className="min-w-0">
@@ -99,7 +105,7 @@ export function CapitalOverview({
               <div
                 className={`mt-0.5 flex min-w-0 flex-wrap items-baseline gap-x-1.5 text-lg font-semibold tabular-nums ${colorFor(totalPnl)}`}
               >
-                <span className="truncate">{formatMoney("US", totalPnl)}</span>
+                <span className="truncate">{formatMoney(market, totalPnl)}</span>
                 {totalPnlPct !== null && (
                   <span className="min-w-0 truncate text-xs font-medium text-muted">({formatPct(totalPnlPct)})</span>
                 )}
@@ -143,13 +149,13 @@ export function CapitalOverview({
                     <tr key={p.symbol} className="border-b border-border/60">
                       <td className="whitespace-nowrap px-3 py-2.5 font-semibold">{p.symbol}</td>
                       <td className="whitespace-nowrap px-3 py-2.5 text-right">{p.qty}</td>
-                      <td className="whitespace-nowrap px-3 py-2.5 text-right">{formatMoney("US", p.avgCost)}</td>
+                      <td className="whitespace-nowrap px-3 py-2.5 text-right">{formatMoney(market, p.avgCost)}</td>
                       <td className="whitespace-nowrap px-3 py-2.5 text-right">
-                        {p.currentPrice !== null ? formatMoney("US", p.currentPrice) : "—"}
+                        {p.currentPrice !== null ? formatMoney(market, p.currentPrice) : "—"}
                       </td>
-                      <td className="whitespace-nowrap px-3 py-2.5 text-right">{formatMoney("US", p.marketValue)}</td>
+                      <td className="whitespace-nowrap px-3 py-2.5 text-right">{formatMoney(market, p.marketValue)}</td>
                       <td className={`whitespace-nowrap px-3 py-2.5 text-right ${colorFor(p.unrealizedPnlAbs)}`}>
-                        {formatMoney("US", p.unrealizedPnlAbs)}
+                        {formatMoney(market, p.unrealizedPnlAbs)}
                       </td>
                       <td className={`whitespace-nowrap px-3 py-2.5 text-right ${p.unrealizedPnlPct !== null ? colorFor(p.unrealizedPnlPct) : "text-muted"}`}>
                         {formatPct(p.unrealizedPnlPct)}
@@ -172,6 +178,7 @@ export function CapitalOverview({
                       <tr key={`${p.symbol}-close`} className="border-b border-border/60">
                         <td colSpan={10} className="px-3 py-2.5">
                           <InlineSellForm
+                            market={market}
                             symbol={p.symbol}
                             defaultQty={p.qty}
                             maxQty={p.qty}

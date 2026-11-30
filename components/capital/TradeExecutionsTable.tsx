@@ -5,7 +5,7 @@ import { useState } from "react";
 import { Chip } from "@/components/Chip";
 import { EmptyState } from "@/components/EmptyState";
 import { buildTradeLog } from "@/lib/capital-ledger";
-import type { TradeExecutionRow } from "@/lib/db/schema-types";
+import type { Market, TradeExecutionRow } from "@/lib/db/schema-types";
 import type { ClosedLot, OpenLot, UnmatchedSell } from "@/lib/fifo";
 import { colorForSigned, formatMoney, formatPct } from "@/lib/format-money";
 import { InlineSellForm } from "./InlineSellForm";
@@ -139,11 +139,13 @@ function EditExecutionForm({ execution, onDone }: { execution: TradeExecutionRow
 }
 
 export function TradeExecutionsTable({
+  market,
   executions,
   closedLots,
   openLots,
   unmatchedSells,
 }: {
+  market: Market;
   executions: TradeExecutionRow[];
   closedLots: ClosedLot[];
   openLots: OpenLot[];
@@ -185,15 +187,15 @@ export function TradeExecutionsTable({
         <td className="whitespace-nowrap px-3 py-2.5 font-semibold">{execution.symbol}</td>
         <td className="whitespace-nowrap px-3 py-2.5">{isBuy ? execution.date : "—"}</td>
         <td className="whitespace-nowrap px-3 py-2.5 text-right">
-          {isBuy ? formatMoney("US", execution.price) : "—"}
+          {isBuy ? formatMoney(market, execution.price) : "—"}
         </td>
         <td className="whitespace-nowrap px-3 py-2.5">{!isBuy ? execution.date : "—"}</td>
         <td className="whitespace-nowrap px-3 py-2.5 text-right">
-          {!isBuy ? formatMoney("US", execution.price) : "—"}
+          {!isBuy ? formatMoney(market, execution.price) : "—"}
         </td>
         <td className="whitespace-nowrap px-3 py-2.5 text-right">{fmtQty(execution.qty)}</td>
         <td className="whitespace-nowrap px-3 py-2.5 text-right text-muted">
-          {execution.fees > 0 ? formatMoney("US", execution.fees) : "—"}
+          {execution.fees > 0 ? formatMoney(market, execution.fees) : "—"}
         </td>
         <td className="whitespace-nowrap px-3 py-2.5 text-right text-muted">—</td>
         <td className="whitespace-nowrap px-3 py-2.5 text-right text-muted">—</td>
@@ -245,7 +247,12 @@ export function TradeExecutionsTable({
       out.push(
         <tr key={`${execution.id}-sell`} className="border-b border-border/60">
           <td colSpan={COLUMN_COUNT} className="px-3 py-2.5">
-            <InlineSellForm symbol={execution.symbol} defaultQty={execution.qty} onDone={() => setSellingId(null)} />
+            <InlineSellForm
+              market={market}
+              symbol={execution.symbol}
+              defaultQty={execution.qty}
+              onDone={() => setSellingId(null)}
+            />
           </td>
         </tr>,
       );
@@ -294,15 +301,15 @@ export function TradeExecutionsTable({
                   </td>
                   <td className="whitespace-nowrap px-3 py-2.5 font-semibold">{lot.symbol}</td>
                   <td className="whitespace-nowrap px-3 py-2.5">{lot.buyDate}</td>
-                  <td className="whitespace-nowrap px-3 py-2.5 text-right">{formatMoney("US", lot.buyPrice)}</td>
+                  <td className="whitespace-nowrap px-3 py-2.5 text-right">{formatMoney(market, lot.buyPrice)}</td>
                   <td className="whitespace-nowrap px-3 py-2.5">{lot.sellDate}</td>
-                  <td className="whitespace-nowrap px-3 py-2.5 text-right">{formatMoney("US", lot.sellPrice)}</td>
+                  <td className="whitespace-nowrap px-3 py-2.5 text-right">{formatMoney(market, lot.sellPrice)}</td>
                   <td className="whitespace-nowrap px-3 py-2.5 text-right">{fmtQty(lot.qty)}</td>
                   <td className="whitespace-nowrap px-3 py-2.5 text-right text-muted">
-                    {lot.fees > 0 ? formatMoney("US", lot.fees) : "—"}
+                    {lot.fees > 0 ? formatMoney(market, lot.fees) : "—"}
                   </td>
                   <td className={`whitespace-nowrap px-3 py-2.5 text-right ${colorForSigned(lot.pnlAbs)}`}>
-                    {formatMoney("US", lot.pnlAbs)} <span className="text-xs">({formatPct(lot.pnlPct)})</span>
+                    {formatMoney(market, lot.pnlAbs)} <span className="text-xs">({formatPct(lot.pnlPct)})</span>
                   </td>
                   <td className="whitespace-nowrap px-3 py-2.5 text-right">{lot.holdingDays}</td>
                   <td className="whitespace-nowrap px-3 py-2.5 text-right">
@@ -340,11 +347,11 @@ export function TradeExecutionsTable({
                 <td className="whitespace-nowrap px-3 py-2.5 text-right text-muted">—</td>
                 <td className="whitespace-nowrap px-3 py-2.5">{row.execution.date}</td>
                 <td className="whitespace-nowrap px-3 py-2.5 text-right">
-                  {formatMoney("US", row.execution.price)}
+                  {formatMoney(market, row.execution.price)}
                 </td>
                 <td className="whitespace-nowrap px-3 py-2.5 text-right">{fmtQty(row.unmatchedQty)}</td>
                 <td className="whitespace-nowrap px-3 py-2.5 text-right text-muted">
-                  {row.execution.fees > 0 ? formatMoney("US", row.execution.fees) : "—"}
+                  {row.execution.fees > 0 ? formatMoney(market, row.execution.fees) : "—"}
                 </td>
                 <td className="whitespace-nowrap px-3 py-2.5 text-right text-muted">—</td>
                 <td className="whitespace-nowrap px-3 py-2.5 text-right text-muted">—</td>

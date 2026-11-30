@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
-import type { CashFlowType } from "@/lib/db/schema-types";
+import type { CashFlowType, Market } from "@/lib/db/schema-types";
 import { convertInrToUsd } from "@/lib/capital-fx";
 
 const TYPE_LABELS: Record<CashFlowType, string> = {
@@ -12,7 +12,7 @@ const TYPE_LABELS: Record<CashFlowType, string> = {
   fee_other: "Other fee",
 };
 
-export function AddCashFlowModal() {
+export function AddCashFlowModal({ market }: { market: Market }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [type, setType] = useState<CashFlowType>("deposit");
@@ -49,8 +49,8 @@ export function AddCashFlowModal() {
     const date = String(data.get("date") ?? "");
     const amount = Number(data.get("amount"));
     const note = String(data.get("note") ?? "").trim();
-    const inrAmount = type === "deposit" && inrText.trim() !== "" ? Number(inrText) : null;
-    const fxRate = type === "deposit" && fxText.trim() !== "" ? Number(fxText) : null;
+    const inrAmount = market === "US" && type === "deposit" && inrText.trim() !== "" ? Number(inrText) : null;
+    const fxRate = market === "US" && type === "deposit" && fxText.trim() !== "" ? Number(fxText) : null;
 
     if (!date || !type || !Number.isFinite(amount) || amount <= 0) {
       setError("Pick a date, type and a positive amount.");
@@ -62,7 +62,15 @@ export function AddCashFlowModal() {
       const res = await fetch("/api/cash-flows", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ date, type, amount, inr_amount: inrAmount, fx_rate: fxRate, note: note || null }),
+        body: JSON.stringify({
+          market,
+          date,
+          type,
+          amount,
+          inr_amount: inrAmount,
+          fx_rate: fxRate,
+          note: note || null,
+        }),
       });
       if (!res.ok) throw new Error("Couldn't save this entry.");
       setOpen(false);
@@ -140,7 +148,7 @@ export function AddCashFlowModal() {
                 </div>
               </div>
 
-              {type === "deposit" && (
+              {market === "US" && type === "deposit" && (
                 <div className="grid grid-cols-2 gap-3 rounded-lg border border-border-strong bg-panel-alt p-3">
                   <div>
                     <label htmlFor="inr_amount" className="mb-1 block text-xs text-muted">
@@ -185,7 +193,7 @@ export function AddCashFlowModal() {
 
               <div>
                 <label htmlFor="amount" className="mb-1 block text-xs text-muted">
-                  Amount ($)
+                  {market === "IN" ? "Amount (₹)" : "Amount ($)"}
                 </label>
                 <input
                   id="amount"
@@ -201,7 +209,7 @@ export function AddCashFlowModal() {
                   }}
                   className="min-h-[44px] w-full rounded-lg border border-border-strong bg-field px-3 py-2 text-text"
                 />
-                {type === "deposit" && (
+                {market === "US" && type === "deposit" && (
                   <p className="mt-1 text-xs text-muted">
                     Auto-fills from INR sent ÷ rate - edit directly if your bank charged a different rate.
                   </p>

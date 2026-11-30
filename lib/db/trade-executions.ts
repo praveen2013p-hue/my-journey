@@ -9,9 +9,10 @@
 
 import { getSupabaseServiceClient, isSupabaseConfigured } from "./config";
 import { mutateStore, readStore } from "./local-store";
-import type { TradeExecutionRow, TradeSide } from "./schema-types";
+import type { Market, TradeExecutionRow, TradeSide } from "./schema-types";
 
 export interface CreateExecutionInput {
+  market: Market;
   date: string;
   symbol: string;
   side: TradeSide;
@@ -25,13 +26,14 @@ export interface CreateExecutionInput {
 }
 
 /** Oldest first - the order FIFO matching (lib/fifo.ts) needs. */
-export async function listTradeExecutions(userId: string): Promise<TradeExecutionRow[]> {
+export async function listTradeExecutions(userId: string, market: Market): Promise<TradeExecutionRow[]> {
   if (isSupabaseConfigured()) {
     const supabase = getSupabaseServiceClient();
     const { data, error } = await supabase
       .from("trade_executions")
       .select("*")
       .eq("user_id", userId)
+      .eq("market", market)
       .order("date", { ascending: true })
       .order("created_at", { ascending: true });
     if (error) throw error;
@@ -39,7 +41,7 @@ export async function listTradeExecutions(userId: string): Promise<TradeExecutio
   }
   const store = await readStore();
   return store.trade_executions
-    .filter((e) => e.user_id === userId)
+    .filter((e) => e.user_id === userId && e.market === market)
     .sort((a, b) => (a.date !== b.date ? (a.date < b.date ? -1 : 1) : a.created_at < b.created_at ? -1 : 1));
 }
 

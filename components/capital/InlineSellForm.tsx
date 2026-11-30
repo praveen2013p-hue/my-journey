@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import type { Market } from "@/lib/db/schema-types";
 
 /**
  * Logs a sell for a known symbol, inline (no modal) - shared by Positions'
@@ -13,11 +14,13 @@ import { useState } from "react";
  * without re-running FIFO) - the input still defaults to `defaultQty` either way.
  */
 export function InlineSellForm({
+  market,
   symbol,
   defaultQty,
   maxQty,
   onDone,
 }: {
+  market: Market;
   symbol: string;
   defaultQty: number;
   maxQty?: number;
@@ -46,7 +49,7 @@ export function InlineSellForm({
       const res = await fetch("/api/trade-executions", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ date, symbol, side: "sell", qty, price, fees: feesRaw || null }),
+        body: JSON.stringify({ market, date, symbol, side: "sell", qty, price, fees: feesRaw || null }),
       });
       if (!res.ok) throw new Error("Couldn't save the sell.");
       router.refresh();

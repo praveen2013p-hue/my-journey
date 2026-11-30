@@ -17,7 +17,7 @@ export async function POST(): Promise<NextResponse> {
   const session = await getOptionalSession();
   if (!session) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
 
-  const existing = await listCashFlows(session.userId);
+  const existing = await listCashFlows(session.userId, "US");
   if (existing.length > 0) {
     return NextResponse.json({ error: "cash_flows_not_empty" }, { status: 409 });
   }
@@ -27,6 +27,7 @@ export async function POST(): Promise<NextResponse> {
   for (const entry of entries) {
     if (entry.amount_added > 0) {
       await createCashFlow(session.userId, {
+        market: "US",
         date: entry.month,
         type: "deposit",
         amount: entry.amount_added,
@@ -40,6 +41,7 @@ export async function POST(): Promise<NextResponse> {
       // (negative_amount_note) - net cash effect is the same as a withdrawal, and
       // dropping it silently would overstate "Total cash deposited" in the new tracker.
       await createCashFlow(session.userId, {
+        market: "US",
         date: entry.month,
         type: "withdrawal",
         amount: Math.abs(entry.amount_added),
@@ -53,6 +55,7 @@ export async function POST(): Promise<NextResponse> {
     }
     if (entry.withdrawal > 0) {
       await createCashFlow(session.userId, {
+        market: "US",
         date: entry.month,
         type: "withdrawal",
         amount: entry.withdrawal,

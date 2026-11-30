@@ -1,8 +1,9 @@
 import type { MonthlyRealizedPnl } from "@/lib/capital-ledger";
+import type { Market } from "@/lib/db/schema-types";
 import { colorForSigned, formatMoney, formatPct } from "@/lib/format-money";
 import { monthLabel } from "@/lib/month-utils";
 
-export function MonthlyPnlRows({ months }: { months: MonthlyRealizedPnl[] }) {
+export function MonthlyPnlRows({ market, months }: { market: Market; months: MonthlyRealizedPnl[] }) {
   return (
     <div className="overflow-x-auto">
       <table className="w-full border-collapse">
@@ -31,10 +32,10 @@ export function MonthlyPnlRows({ months }: { months: MonthlyRealizedPnl[] }) {
               <td className="whitespace-nowrap px-3 py-2.5 font-medium">{monthLabel(m.month)}</td>
               <td className="whitespace-nowrap px-3 py-2.5 text-right">{m.closedTrades}</td>
               <td className="whitespace-nowrap px-3 py-2.5 text-right tabular-nums text-muted">
-                {formatMoney("US", m.deployedCapital)}
+                {formatMoney(market, m.deployedCapital)}
               </td>
               <td className={`whitespace-nowrap px-3 py-2.5 text-right tabular-nums ${colorForSigned(m.pnlAbs)}`}>
-                {formatMoney("US", m.pnlAbs)}
+                {formatMoney(market, m.pnlAbs)}
               </td>
               <td className={`whitespace-nowrap px-3 py-2.5 text-right tabular-nums ${colorForSigned(m.returnPct)}`}>
                 {formatPct(m.returnPct)}

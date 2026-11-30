@@ -18,6 +18,7 @@ function cashFlow(overrides: Partial<CashFlowRow>): CashFlowRow {
   return {
     id: `cf-${seq}`,
     user_id: "u1",
+    market: "US",
     date: "2026-01-01",
     type: "deposit",
     amount: 1000,
@@ -34,6 +35,7 @@ function execution(overrides: Partial<TradeExecutionRow>): TradeExecutionRow {
   return {
     id: `exec-${seq}`,
     user_id: "u1",
+    market: "US",
     date: "2026-01-01",
     symbol: "AAPL",
     side: "buy",

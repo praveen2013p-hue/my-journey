@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { EmptyState } from "@/components/EmptyState";
 import type { YearlyRealizedPnl } from "@/lib/capital-ledger";
+import type { Market } from "@/lib/db/schema-types";
 import { MonthlyPnlYearGrid } from "./MonthlyPnlYearGrid";
 import { MonthlyPnlYearSection } from "./MonthlyPnlYearSection";
 
@@ -20,7 +21,7 @@ const VIEW_STORAGE_KEY = "mj.capitalTracker.monthlyPnlView";
  * see that year's months) - a look preference, not new data, same toggle as
  * Mutual Funds/NPS (components/mutual-funds/YearGroupsView.tsx).
  */
-export function MonthlyPnlSection({ years }: { years: YearlyRealizedPnl[] }) {
+export function MonthlyPnlSection({ market, years }: { market: Market; years: YearlyRealizedPnl[] }) {
   const [view, setView] = useState<ViewMode>("list");
 
   useEffect(() => {
@@ -78,11 +79,11 @@ export function MonthlyPnlSection({ years }: { years: YearlyRealizedPnl[] }) {
       </div>
 
       {view === "grid" ? (
-        <MonthlyPnlYearGrid groups={years} />
+        <MonthlyPnlYearGrid market={market} groups={years} />
       ) : (
         <div className="flex flex-col gap-3">
           {years.map((group, i) => (
-            <MonthlyPnlYearSection key={group.year} group={group} defaultOpen={i === 0} />
+            <MonthlyPnlYearSection key={group.year} market={market} group={group} defaultOpen={i === 0} />
           ))}
         </div>
       )}

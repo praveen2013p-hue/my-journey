@@ -2,13 +2,16 @@
 
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
+import type { Market } from "@/lib/db/schema-types";
 
 export function AddExecutionModal({
+  market,
   strategyTagNames,
   initialSide = "buy",
   buttonLabel = "+ Add trade",
   symbolOptions,
 }: {
+  market: Market;
   strategyTagNames: string[];
   /** Opens the form pre-set to this side - e.g. a "+ Log sell" button next to the Trades table. */
   initialSide?: "buy" | "sell";
@@ -60,6 +63,7 @@ export function AddExecutionModal({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          market,
           date,
           symbol,
           side,
@@ -146,7 +150,7 @@ export function AddExecutionModal({
                     name="symbol"
                     required
                     autoComplete="off"
-                    placeholder="e.g. AAPL"
+                    placeholder={market === "IN" ? "e.g. RELIANCE" : "e.g. AAPL"}
                     list={symbolOptions ? "capital-symbol-options" : undefined}
                     className="min-h-[44px] w-full rounded-lg border border-border-strong bg-field px-3 py-2 uppercase text-text"
                   />
@@ -189,7 +193,7 @@ export function AddExecutionModal({
                 </div>
                 <div>
                   <label htmlFor="price" className="mb-1 block text-xs text-muted">
-                    Price ($)
+                    {market === "IN" ? "Price (₹)" : "Price ($)"}
                   </label>
                   <input
                     id="price"
@@ -206,7 +210,7 @@ export function AddExecutionModal({
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label htmlFor="fees" className="mb-1 block text-xs text-muted">
-                    Fees ($, optional)
+                    {market === "IN" ? "Fees (₹, optional)" : "Fees ($, optional)"}
                   </label>
                   <input
                     id="fees"
