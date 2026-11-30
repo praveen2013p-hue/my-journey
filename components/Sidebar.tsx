@@ -10,7 +10,6 @@ import {
   ChevronLeftIcon,
   ChevronRightIcon,
   DashboardIcon,
-  JournalIcon,
   MenuIcon,
   MutualFundIcon,
   NetWorthIcon,
@@ -21,7 +20,7 @@ import {
   SectorsIcon,
   SettingsIcon,
   ThemeIcon,
-  UsTradingCapitalIcon,
+  UsMarketBusinessIcon,
   WeeklyReviewIcon,
 } from "./icons";
 
@@ -39,13 +38,12 @@ const SCANNER_ITEMS = [
   { href: "/sectors", label: "Sectors", Icon: SectorsIcon },
 ];
 
-// "Trading": everything about the user's own trades - logging, capital,
-// and reviewing results. US Trading Capital sits here (not under
-// "Investment" with Mutual Funds/NPS) since it's swing-trading capital,
-// not long-term investing.
+// "Trading": everything about the user's own trades - capital and
+// reviewing results. US Market Business sits here (not under "Investment"
+// with Mutual Funds/NPS) since it's swing-trading capital, not long-term
+// investing.
 const TRADING_ITEMS = [
-  { href: "/journal", label: "Journal", Icon: JournalIcon },
-  { href: "/us-trading-capital", label: "US Trading Capital", Icon: UsTradingCapitalIcon },
+  { href: "/us-market-business", label: "US Market Business", Icon: UsMarketBusinessIcon },
   { href: "/review", label: "Weekly Review", Icon: WeeklyReviewIcon },
   { href: "/performance", label: "Performance", Icon: PerformanceIcon },
 ];

@@ -1,10 +1,10 @@
 /**
  * Repository for `trade_executions` - one row per individual buy or sell
- * (direct ask), replacing `trades` as the source Journal/Performance read
- * from (lib/journal-data.ts). The old `trades` table is left in place,
- * untouched; this is where new trades are written going forward. Same
- * dual Supabase/local-store pattern as every other repository in
- * `lib/db/` (DECISIONS.md).
+ * in the Capital & Return Tracker ("US Market Business", direct ask).
+ * Distinct from the older `trades` table (lib/db/trades.ts), which
+ * Performance/Weekly Review still read from - the two are unrelated data
+ * sets. Same dual Supabase/local-store pattern as every other repository
+ * in `lib/db/` (DECISIONS.md).
  */
 
 import { getSupabaseServiceClient, isSupabaseConfigured } from "./config";

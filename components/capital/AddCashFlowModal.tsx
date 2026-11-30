@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import type { CashFlowType } from "@/lib/db/schema-types";
-import { convertInrToUsd } from "@/lib/us-trading-capital-stats";
+import { convertInrToUsd } from "@/lib/capital-fx";
 
 const TYPE_LABELS: Record<CashFlowType, string> = {
   deposit: "Deposit",

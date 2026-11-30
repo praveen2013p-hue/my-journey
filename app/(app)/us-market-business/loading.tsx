@@ -1,6 +1,6 @@
 import { SkeletonCards, SkeletonHeader, SkeletonTable } from "@/components/Skeleton";
 
-export default function JournalLoading() {
+export default function UsMarketBusinessLoading() {
   return (
     <>
       <SkeletonHeader />

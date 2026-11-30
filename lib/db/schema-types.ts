@@ -182,7 +182,7 @@ export interface UserSettingsRow {
   nav_long_term_label: string;
   /** Sidebar section label above Breakouts/Pullbacks/Sectors - renameable, defaults to "Scanner". */
   nav_scanner_label: string;
-  /** Sidebar section label above Journal/US Trading Capital/Weekly Review/Performance - renameable, defaults to "Trading". */
+  /** Sidebar section label above US Market Business/Weekly Review/Performance - renameable, defaults to "Trading". */
   nav_trading_label: string;
   updated_at: string;
 }
@@ -298,19 +298,12 @@ export interface NpsEntryRow {
 }
 
 /**
- * One month's US swing-trading capital snapshot, per user (DECISIONS.md) -
- * a leaner sibling of MutualFundEntryRow/NpsEntryRow: no SIP/Lumpsum/STP
- * breakdown, no planned_amount, no Safe SWP - just capital in/out and an
- * annualized return. The user deposits INR, converted to USD, into a US
- * brokerage account; two independent return figures are computed from
- * this row's fields (lib/us-trading-capital-stats.ts):
- *  - a USD-only annualized return (amount_added/withdrawal/current_value,
- *    exactly like Mutual Funds/NPS's XIRR) - rupee movement after
- *    conversion is explicitly out of scope for this one.
- *  - a Real Return (FX-adjusted, in INR) - uses inr_amount/fx_rate (the
- *    rate THAT MONTH's deposit converted at) and value_fx_rate (the rate
- *    as of THAT MONTH's current_value snapshot) to show what the capital
- *    is actually worth in rupees today vs what was actually paid.
+ * One month's entry from the OLD, manual US swing-trading capital tracker
+ * this app replaced with the Capital & Return Tracker ("US Market
+ * Business" - deposits/trades/positions, lib/capital-ledger.ts). Nothing
+ * writes to this table anymore; it's kept read-only
+ * (lib/db/us-trading-capital.ts) purely so a user who still has old
+ * entries can one-time import them as deposits/withdrawals.
  */
 export interface UsTradingCapitalEntryRow {
   id: string;

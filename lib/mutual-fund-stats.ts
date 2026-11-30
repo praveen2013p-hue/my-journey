@@ -7,10 +7,9 @@
  * a contribution increases it. `planned_amount` never enters this math
  * at all; it's shown next to `amount_added` purely for comparison.
  * Month strings are always "yyyy-mm-01" and compared/shifted with plain
- * integer arithmetic, never `Date` objects - the same reason as
- * `lib/journal-calendar.ts`: a `Date`-based computation that happens to
- * be read back with local getters is a latent timezone bug, so this
- * avoids `Date` entirely instead.
+ * integer arithmetic, never `Date` objects - a `Date`-based computation
+ * that happens to be read back with local getters is a latent timezone
+ * bug, so this avoids `Date` entirely instead.
  */
 
 import { lookupBenchmarkLevel } from "./benchmark-index-data";

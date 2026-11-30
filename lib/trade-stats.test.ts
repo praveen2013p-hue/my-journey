@@ -4,10 +4,8 @@ import {
   closedTradePnl,
   computeStrategyResults,
   computeTradeStats,
-  computeYearlyBreakdown,
   daysBetween,
   isTradeClosed,
-  openTradePnl,
   rMultiple,
 } from "./trade-stats";
 
@@ -82,23 +80,6 @@ describe("rMultiple", () => {
   it("is negative for a loss smaller than the risk taken", () => {
     const t = trade({ buy_price: 100, stop_loss: 90 });
     expect(rMultiple(t, 95)).toBeCloseTo(-0.5, 5); // (95-100)/(100-90)
-  });
-});
-
-describe("openTradePnl", () => {
-  it("returns nulls for P&L when no live price is known, but still reports holding days", () => {
-    const t = trade({ buy_date: "2026-11-01" });
-    const result = openTradePnl(t, null, "2026-11-08");
-    expect(result.pnlAbs).toBeNull();
-    expect(result.pnlPct).toBeNull();
-    expect(result.holdingDays).toBe(7);
-  });
-
-  it("computes unrealised P&L from a live price", () => {
-    const t = trade({ buy_price: 100, quantity: 10 });
-    const result = openTradePnl(t, 120, "2026-11-08");
-    expect(result.pnlAbs).toBeCloseTo(200, 5);
-    expect(result.pnlPct).toBeCloseTo(20, 5);
   });
 });
 
@@ -204,43 +185,5 @@ describe("computeStrategyResults", () => {
     ];
     const results = computeStrategyResults(trades, new Map());
     expect(results[0].tagName).toBe("Unknown tag");
-  });
-});
-
-describe("computeYearlyBreakdown", () => {
-  it("groups closed trades by the year they were sold, newest year first", () => {
-    const trades = [
-      closedTradePnl(trade({ buy_price: 100, quantity: 1, sell_date: "2025-06-20", sell_price: 110 }))!,
-      closedTradePnl(trade({ buy_price: 100, quantity: 1, sell_date: "2025-02-10", sell_price: 90 }))!,
-      closedTradePnl(trade({ buy_price: 100, quantity: 1, sell_date: "2026-01-05", sell_price: 120 }))!,
-    ];
-
-    const groups = computeYearlyBreakdown(trades);
-    expect(groups.map((g) => g.year)).toEqual(["2026", "2025"]);
-
-    const y2025 = groups.find((g) => g.year === "2025")!;
-    expect(y2025.trades).toHaveLength(2);
-    expect(y2025.totalPnl).toBeCloseTo(0, 5); // +10 - 10
-    expect(y2025.winRate).toBeCloseTo(50, 5);
-    expect(y2025.avgHoldingDays).toBe((y2025.trades[0].holdingDays + y2025.trades[1].holdingDays) / 2);
-
-    const y2026 = groups.find((g) => g.year === "2026")!;
-    expect(y2026.trades).toHaveLength(1);
-    expect(y2026.totalPnl).toBeCloseTo(20, 5);
-    expect(y2026.winRate).toBe(100);
-  });
-
-  it("groups a row with no sell_date under 'Unknown' instead of throwing", () => {
-    const openRow = { trade: trade({ sell_date: null }), pnlAbs: 0, holdingDays: 0 };
-    const groups = computeYearlyBreakdown([openRow]);
-    expect(groups).toHaveLength(1);
-    expect(groups[0].year).toBe("Unknown");
-  });
-
-  it("preserves input order of trades within a year", () => {
-    const first = closedTradePnl(trade({ sell_date: "2026-01-01", sell_price: 110 }))!;
-    const second = closedTradePnl(trade({ sell_date: "2026-06-01", sell_price: 90 }))!;
-    const groups = computeYearlyBreakdown([first, second]);
-    expect(groups[0].trades).toEqual([first, second]);
   });
 });

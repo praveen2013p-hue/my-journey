@@ -7,7 +7,7 @@
  * amended and this just re-derives the whole picture from scratch.
  *
  * Money stays in plain JS numbers (dollars), same convention as the rest
- * of this codebase (lib/trade-stats.ts, lib/xirr.ts, lib/us-trading-capital-stats.ts) -
+ * of this codebase (lib/trade-stats.ts, lib/xirr.ts, lib/capital-fx.ts) -
  * Postgres's `numeric` columns are exact regardless, and every computed
  * money value here is rounded to the cent at its output boundary via
  * `roundCents`, so float drift never becomes visible.

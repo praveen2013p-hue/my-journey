@@ -3,7 +3,7 @@ import { QualityCalibrationTable } from "@/components/performance/QualityCalibra
 import { ShortlistTable } from "@/components/performance/ShortlistTable";
 import { StatsCards } from "@/components/performance/StatsCards";
 import { TimeFrameBar } from "@/components/performance/TimeFrameBar";
-import { StrategyResultsTable } from "@/components/journal/StrategyResultsTable";
+import { StrategyResultsTable } from "@/components/performance/StrategyResultsTable";
 import { DataFreshnessStrip } from "@/components/DataFreshnessStrip";
 import { PageHeader } from "@/components/PageHeader";
 import { verifySession } from "@/lib/auth/dal";

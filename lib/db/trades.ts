@@ -21,13 +21,6 @@ export interface NewTradeInput {
   stop_loss: number | null;
 }
 
-export type TradeUpdateInput = Partial<
-  Pick<
-    TradeRow,
-    "quantity" | "buy_date" | "buy_price" | "sell_date" | "sell_price" | "strategy_tag_id" | "stop_loss"
-  >
->;
-
 export async function listTrades(userId: string, market?: Market): Promise<TradeRow[]> {
   if (isSupabaseConfigured()) {
     const supabase = getSupabaseServiceClient();
@@ -41,22 +34,6 @@ export async function listTrades(userId: string, market?: Market): Promise<Trade
   return store.trades
     .filter((t) => t.user_id === userId && (!market || t.market === market))
     .sort((a, b) => (a.buy_date < b.buy_date ? 1 : -1));
-}
-
-export async function getTradeById(userId: string, id: string): Promise<TradeRow | null> {
-  if (isSupabaseConfigured()) {
-    const supabase = getSupabaseServiceClient();
-    const { data, error } = await supabase
-      .from("trades")
-      .select("*")
-      .eq("id", id)
-      .eq("user_id", userId)
-      .maybeSingle();
-    if (error) throw error;
-    return (data as TradeRow) ?? null;
-  }
-  const store = await readStore();
-  return store.trades.find((t) => t.id === id && t.user_id === userId) ?? null;
 }
 
 export async function createTrade(userId: string, input: NewTradeInput): Promise<TradeRow> {
@@ -88,68 +65,5 @@ export async function createTrade(userId: string, input: NewTradeInput): Promise
     };
     store.trades.push(row);
     return row;
-  });
-}
-
-export async function updateTrade(
-  userId: string,
-  id: string,
-  input: TradeUpdateInput,
-): Promise<TradeRow | null> {
-  if (isSupabaseConfigured()) {
-    const supabase = getSupabaseServiceClient();
-    const { data, error } = await supabase
-      .from("trades")
-      .update(input)
-      .eq("id", id)
-      .eq("user_id", userId)
-      .select()
-      .maybeSingle();
-    if (error) throw error;
-    return (data as TradeRow) ?? null;
-  }
-  return mutateStore((store) => {
-    const row = store.trades.find((t) => t.id === id && t.user_id === userId);
-    if (!row) return null;
-    Object.assign(row, input);
-    return row;
-  });
-}
-
-export async function deleteTrade(userId: string, id: string): Promise<void> {
-  if (isSupabaseConfigured()) {
-    const supabase = getSupabaseServiceClient();
-    const { error } = await supabase.from("trades").delete().eq("id", id).eq("user_id", userId);
-    if (error) throw error;
-    return;
-  }
-  await mutateStore((store) => {
-    store.trades = store.trades.filter((t) => !(t.id === id && t.user_id === userId));
-  });
-}
-
-/**
- * "Reset all data" (Journal), scoped to one market - never both at once.
- * The app treats India and US as two separate journals everywhere else
- * ("India and US are never combined" on the Journal page itself), so a
- * single click wiping both would be a surprising landmine; the caller
- * (the confirmation UI) must say which market it's resetting. Returns
- * how many trades were deleted, for the confirmation UI to report back.
- */
-export async function deleteAllTrades(userId: string, market: Market): Promise<number> {
-  if (isSupabaseConfigured()) {
-    const supabase = getSupabaseServiceClient();
-    const { error, count } = await supabase
-      .from("trades")
-      .delete({ count: "exact" })
-      .eq("user_id", userId)
-      .eq("market", market);
-    if (error) throw error;
-    return count ?? 0;
-  }
-  return mutateStore((store) => {
-    const before = store.trades.length;
-    store.trades = store.trades.filter((t) => !(t.user_id === userId && t.market === market));
-    return before - store.trades.length;
   });
 }

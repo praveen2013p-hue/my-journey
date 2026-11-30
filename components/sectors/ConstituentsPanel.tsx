@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { CloseIcon } from "@/components/icons";
-import { AddToButton } from "@/components/journal/AddToButton";
+import { AddToButton } from "@/components/trades/AddToButton";
 import { TradingViewLink } from "@/components/TradingViewLink";
 import type { Market } from "@/lib/db/schema-types";
 import { quoteKey, useQuotes } from "@/lib/use-quotes";

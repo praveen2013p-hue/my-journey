@@ -16,7 +16,7 @@ export function ImportLegacyButton() {
     setSubmitting(true);
     setError(null);
     try {
-      const res = await fetch("/api/us-trading-capital/import-as-cash-flows", { method: "POST" });
+      const res = await fetch("/api/us-market-business/import-as-cash-flows", { method: "POST" });
       if (!res.ok) throw new Error("Couldn't import.");
       router.refresh();
     } catch (err) {

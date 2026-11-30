@@ -12,7 +12,7 @@ import { getCapitalTrackerPageData } from "@/lib/capital-tracker-data";
 import { listUsTradingCapitalEntries } from "@/lib/db/us-trading-capital";
 import { getFreshnessData } from "@/lib/freshness-data";
 
-export default async function UsTradingCapitalPage() {
+export default async function UsMarketBusinessPage() {
   const session = await verifySession();
 
   const [freshness, data, legacyEntries] = await Promise.all([
@@ -27,7 +27,7 @@ export default async function UsTradingCapitalPage() {
     <>
       <DataFreshnessStrip {...freshness} />
       <PageHeader
-        title="US Trading Capital"
+        title="US Market Business"
         subtitle="Deposits, trades and positions in your US swing-trading account"
         actions={
           <>

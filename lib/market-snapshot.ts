@@ -1,9 +1,9 @@
 /**
  * Dashboard's "Market snapshot" widget (replaces the old Open trades/P&L
- * widget there - that data already lives on the Journal page). Shows
- * broad index levels, not individual stocks: Nifty 50, Sensex, Nifty
- * Midcap 100, Nifty Smallcap 100 for India; S&P 500, Nasdaq, Dow Jones
- * for US.
+ * widget there - that data already lives on the Performance/Weekly Review
+ * pages). Shows broad index levels, not individual stocks: Nifty 50,
+ * Sensex, Nifty Midcap 100, Nifty Smallcap 100 for India; S&P 500,
+ * Nasdaq, Dow Jones for US.
  *
  * India only ever uses Kite (never Yahoo): Yahoo has no reliable
  * Midcap/Smallcap-100 ticker, and this app's own stated principle for

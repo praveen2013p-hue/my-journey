@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Chip, gradeVariant, stageVariant } from "@/components/Chip";
 import { CloseIcon, ExternalLinkIcon } from "@/components/icons";
-import { AddToButton } from "@/components/journal/AddToButton";
+import { AddToButton } from "@/components/trades/AddToButton";
 import { TradingViewLink, tradingViewUrl } from "@/components/TradingViewLink";
 import type { BreakoutRow } from "@/lib/breakouts-data";
 import type { SignalType } from "@/lib/db/schema-types";

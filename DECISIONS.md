@@ -2602,6 +2602,78 @@ Live-verified at desktop (1440px) and mobile (390px) - reads cleanly at
 both sizes, no overflow, zero console errors. Full suite 435/435,
 `tsc`/`eslint`/`npm run build` all clean.
 
+## 2026-11-30 - Journal removed; US Trading Capital renamed to US Market Business
+
+Direct ask: remove the Journal feature entirely, clean up the dead code it
+leaves behind, scan US Trading Capital for its own dead code, and rename
+"US Trading Capital" to "US Market Business" everywhere user-facing.
+
+**Journal removal.** Deleted `app/(app)/journal/*` and the Journal-only
+components (`AddTradeModal`, `TradesTable`, `YearlyTradesTable`,
+`PnlCalendar`, `ResetAllButton`), `lib/journal-data.ts`,
+`lib/journal-calendar.ts`, and `app/api/trades/[id]/route.ts` (PATCH/
+DELETE, only ever called by Journal's own table). Two pieces of
+`components/journal/*` were NOT Journal-exclusive and had to be relocated,
+not deleted: `StrategyResultsTable.tsx` → `components/performance/` (the
+Performance page imports it directly) and `AddToButton.tsx` →
+`components/trades/` (Breakouts/Pullbacks/Sectors' per-row "quick-add a
+trade" action, which POSTs to the same `trades` table Performance/Weekly
+Review read from - its UI text said "Journal" throughout, relabelled to
+"Trade Log" since there's no longer a page by that name to add to).
+Confirmed via a full dependency trace first: Performance
+(`lib/performance-data.ts`) and Weekly Review (`lib/weekly-review-data.ts`)
+read the `trades` table directly via `lib/db/trades.ts`, with zero
+dependency on Journal's page or data-assembly code - the Phase 2 "repoint
+journal-data.ts at trade_executions" idea (noted as deferred when the
+Capital Tracker was built) never happened, so the `trades` table stays
+exactly as-is, still live, just with no dedicated page of its own anymore.
+Trimmed `lib/trade-stats.ts` to what Performance/Weekly Review actually
+use (`closedTradePnl`, `computeTradeStats`, `computeStrategyResults`,
+`daysBetween`, `rMultiple`) and removed what only Journal's deleted UI
+called (`computeYearlyBreakdown`, `openTradePnl` and their types).
+Collateral dead code one level further out: `lib/time.ts`'s
+`todayInMarketTimezone` had no caller left anywhere but its own test
+(Journal's P&L calendar was the only real one) - removed.
+
+**US Trading Capital dead code.** While renaming, found a second, older
+layer of dead code predating even the already-cleaned-up old dashboard
+components: `lib/us-trading-capital-stats.ts`'s `buildUsTradingCapitalView`
+(plus its whole supporting type graph - `UsTradingCapitalEntryView`,
+`UsTradingCapitalDashboard`, `UsTradingCapitalYearGroup`,
+`resolveInrEquivalent`, `periodChange`) had zero real callers anywhere,
+only its own test file - the old monthly tracker's dual-XIRR dashboard
+math, orphaned when that UI was deleted. Only `convertInrToUsd` was still
+alive (used by `AddCashFlowModal`'s INR auto-fill); kept just that,
+renamed the file to `lib/capital-fx.ts` to match the `lib/capital-*.ts`
+naming already used by the Capital Tracker's other lib files. Also trimmed
+`lib/db/us-trading-capital.ts` to read-only (`listUsTradingCapitalEntries`
+only) - its upsert/update/delete/get-by-id functions backed two API routes
+(`app/api/us-trading-capital/route.ts`, `.../[id]/route.ts`) that were
+themselves already dead (orphaned the same way, confirmed via repo-wide
+fetch-call search, not just a grep for the function names).
+
+**Rename.** "US Trading Capital" → "US Market Business": the route folder
+(`app/(app)/us-trading-capital` → `.../us-market-business`), the page
+title, the sidebar nav entry and its icon (`UsTradingCapitalIcon` →
+`UsMarketBusinessIcon`), and the live API route for the legacy-import
+button (`app/api/us-trading-capital/import-as-cash-flows` → `app/api/
+us-market-business/import-as-cash-flows`). Deliberately did NOT rename the
+legacy data source itself - `lib/db/us-trading-capital.ts`,
+`UsTradingCapitalEntryRow`, the `us_trading_capital_entries` table, and the
+"Imported from US Trading Capital" note text an import leaves on each
+cash-flow row - since that's accurately naming the OLD tracker this
+feature replaced, not the live page. `JournalIcon` also got renamed to
+`TradingIcon` in passing: it's still used by Settings' "Trading" category
+icon (unrelated to the Journal page, just reusing the glyph), so a name
+tied to a now-deleted feature would've been a sitting trap for whoever
+touches it next.
+
+Verified: `tsc`/`eslint` clean, full vitest suite passing, `next build`
+succeeds, and a full browser pass confirmed Breakouts/Pullbacks/Sectors'
+"Add to Trade Log" still logs a trade Performance picks up, Performance's
+strategy-results table still renders, and `/us-market-business` serves
+the renamed Capital Tracker with no broken links.
+
 ## 2026-11-27 - Net Worth's Change section as a real table
 
 User asked specifically for the Change section (only) on Net Worth to be
