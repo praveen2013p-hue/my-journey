@@ -32,7 +32,13 @@ export function CapitalOverview({
   netContributions: number;
 }) {
   const [closingSymbol, setClosingSymbol] = useState<string | null>(null);
-  const quotes = useQuotes(positions.map((p) => ({ market: "US", symbol: p.providerSymbol })));
+  const quotes = useQuotes([
+    ...positions.map((p) => ({ market: "US" as const, symbol: p.providerSymbol })),
+    // Yahoo's forex ticker for the live USD/INR rate - same quote poll as
+    // every position, so it costs nothing extra and stays in sync with them.
+    { market: "US" as const, symbol: "USDINR=X" },
+  ]);
+  const usdInrRate = quotes.get(quoteKey("US", "USDINR=X"))?.price ?? null;
 
   const livePositions = useMemo(
     () =>
@@ -60,7 +66,12 @@ export function CapitalOverview({
   return (
     <div className="flex flex-col gap-5">
       <section className="rounded-xl border border-border bg-panel p-5 shadow-md" aria-label="Capital overview">
-        <h2 className="mb-3.5 text-xs font-semibold uppercase tracking-wider text-muted">Overview</h2>
+        <div className="mb-3.5 flex items-center justify-between gap-3">
+          <h2 className="text-xs font-semibold uppercase tracking-wider text-muted">Overview</h2>
+          <span className="text-xs text-muted" title="Live USD/INR rate (Yahoo, ~15 min delayed)">
+            {usdInrRate !== null ? `1 USD = ₹${usdInrRate.toFixed(2)}` : "USD/INR —"}
+          </span>
+        </div>
         <div className="flex min-w-0 flex-col gap-4">
           {/* Hero: the one number everything else supports - present value already includes booked profit, since it's cash + positions at today's price */}
           <div className="min-w-0">
