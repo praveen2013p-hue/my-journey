@@ -6,7 +6,7 @@
  */
 
 import type { CashFlowRow, TradeExecutionRow } from "./db/schema-types";
-import type { OpenLot } from "./fifo";
+import type { ClosedLot, OpenLot } from "./fifo";
 import { daysBetween } from "./trade-stats";
 import { computeXirr, daysSinceEpoch } from "./xirr";
 
@@ -143,4 +143,55 @@ export function computeXirrForCapitalTracker(
 
   const rate = computeXirr([...contributionFlows, { days: daysSinceEpoch(todayIso), amount: currentEquity }]);
   return rate !== null ? rate * 100 : null;
+}
+
+export interface MonthlyRealizedPnl {
+  /** "yyyy-mm" */
+  month: string;
+  pnlAbs: number;
+  closedTrades: number;
+}
+
+export interface YearlyRealizedPnl {
+  year: string;
+  /** Ascending, Jan -> Dec. */
+  months: MonthlyRealizedPnl[];
+  yearTotal: number;
+}
+
+/**
+ * Booked (realized) P&L grouped by the month/year a position was sold -
+ * direct ask: "see month wise how much profit I have made and in which
+ * year." This is realized profit only (from closed lots' sellDate), not a
+ * month-end mark-to-market of still-open positions - the app doesn't keep
+ * historical daily prices to value a position as of a past month's close
+ * (that's `daily_snapshots`, schema-only until a future phase), so faking
+ * that number would be worse than not showing it.
+ */
+export function computeMonthlyRealizedPnl(closedLots: ClosedLot[]): YearlyRealizedPnl[] {
+  const byMonth = new Map<string, { pnlAbs: number; closedTrades: number }>();
+  for (const lot of closedLots) {
+    const month = lot.sellDate.slice(0, 7);
+    const agg = byMonth.get(month) ?? { pnlAbs: 0, closedTrades: 0 };
+    agg.pnlAbs += lot.pnlAbs;
+    agg.closedTrades += 1;
+    byMonth.set(month, agg);
+  }
+
+  const monthsByYear = new Map<string, MonthlyRealizedPnl[]>();
+  for (const [month, agg] of byMonth) {
+    const year = month.slice(0, 4);
+    const months = monthsByYear.get(year) ?? [];
+    months.push({ month, pnlAbs: roundCents(agg.pnlAbs), closedTrades: agg.closedTrades });
+    monthsByYear.set(year, months);
+  }
+
+  const years: YearlyRealizedPnl[] = [];
+  for (const [year, months] of monthsByYear) {
+    months.sort((a, b) => (a.month < b.month ? -1 : 1));
+    years.push({ year, months, yearTotal: roundCents(months.reduce((sum, m) => sum + m.pnlAbs, 0)) });
+  }
+  years.sort((a, b) => (a.year < b.year ? 1 : -1)); // most recent year first, matching the dashboard convention elsewhere
+
+  return years;
 }

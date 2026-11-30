@@ -3,6 +3,7 @@ import { AddExecutionModal } from "@/components/capital/AddExecutionModal";
 import { CapitalOverview } from "@/components/capital/CapitalOverview";
 import { CashFlowsTable } from "@/components/capital/CashFlowsTable";
 import { ImportLegacyButton } from "@/components/capital/ImportLegacyButton";
+import { MonthlyPnlSection } from "@/components/capital/MonthlyPnlSection";
 import { TradeExecutionsTable } from "@/components/capital/TradeExecutionsTable";
 import { DataFreshnessStrip } from "@/components/DataFreshnessStrip";
 import { PageHeader } from "@/components/PageHeader";
@@ -60,6 +61,8 @@ export default async function UsTradingCapitalPage() {
         cashBalance={data.cashBalance}
         netContributions={data.netContributions}
       />
+
+      <MonthlyPnlSection years={data.monthlyRealizedPnl} />
 
       <details className="group rounded-xl border border-border bg-panel" open>
         <summary className="flex cursor-pointer select-none list-none items-center justify-between gap-3 px-5 py-4">

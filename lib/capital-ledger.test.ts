@@ -3,12 +3,13 @@ import type { CashFlowRow, TradeExecutionRow } from "./db/schema-types";
 import {
   computeCashBalance,
   computeEquity,
+  computeMonthlyRealizedPnl,
   computeNetContributions,
   computePositions,
   computeXirrForCapitalTracker,
   wouldCashGoNegative,
 } from "./capital-ledger";
-import type { OpenLot } from "./fifo";
+import type { ClosedLot, OpenLot } from "./fifo";
 
 let seq = 0;
 function cashFlow(overrides: Partial<CashFlowRow>): CashFlowRow {
@@ -228,6 +229,60 @@ describe("computeXirrForCapitalTracker", () => {
     expect(
       computeXirrForCapitalTracker([cashFlow({ type: "dividend", amount: 100 })], 5000, "2026-01-01"),
     ).toBeNull();
+  });
+});
+
+function closedLot(overrides: Partial<ClosedLot>): ClosedLot {
+  return {
+    buyExecutionId: "buy-1",
+    sellExecutionId: "sell-1",
+    symbol: "AAPL",
+    buyDate: "2026-01-01",
+    sellDate: "2026-01-15",
+    qty: 10,
+    buyPrice: 100,
+    sellPrice: 110,
+    fees: 0,
+    pnlAbs: 100,
+    pnlPct: 10,
+    holdingDays: 14,
+    rMultiple: null,
+    strategyTagId: null,
+    stopLoss: null,
+    alertId: null,
+    ...overrides,
+  };
+}
+
+describe("computeMonthlyRealizedPnl", () => {
+  it("is empty with no closed lots", () => {
+    expect(computeMonthlyRealizedPnl([])).toEqual([]);
+  });
+
+  it("sums multiple closed lots within the same month", () => {
+    const years = computeMonthlyRealizedPnl([
+      closedLot({ sellDate: "2026-03-05", pnlAbs: 100 }),
+      closedLot({ sellDate: "2026-03-20", pnlAbs: -40 }),
+    ]);
+    expect(years).toEqual([
+      {
+        year: "2026",
+        months: [{ month: "2026-03", pnlAbs: 60, closedTrades: 2 }],
+        yearTotal: 60,
+      },
+    ]);
+  });
+
+  it("groups months ascending within a year and years descending (most recent first)", () => {
+    const years = computeMonthlyRealizedPnl([
+      closedLot({ sellDate: "2025-11-01", pnlAbs: 50 }),
+      closedLot({ sellDate: "2026-01-01", pnlAbs: 200 }),
+      closedLot({ sellDate: "2026-03-01", pnlAbs: -30 }),
+    ]);
+    expect(years.map((y) => y.year)).toEqual(["2026", "2025"]);
+    expect(years[0].months.map((m) => m.month)).toEqual(["2026-01", "2026-03"]);
+    expect(years[0].yearTotal).toBe(170);
+    expect(years[1].yearTotal).toBe(50);
   });
 });
 

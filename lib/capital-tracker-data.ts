@@ -10,7 +10,14 @@
  * price and unrealized P&L once a quote arrives.
  */
 
-import { computeCashBalance, computeNetContributions, computePositions, type PositionRow } from "./capital-ledger";
+import {
+  computeCashBalance,
+  computeMonthlyRealizedPnl,
+  computeNetContributions,
+  computePositions,
+  type PositionRow,
+  type YearlyRealizedPnl,
+} from "./capital-ledger";
 import { listCashFlows } from "./db/cash-flows";
 import type { CashFlowRow, TradeExecutionRow } from "./db/schema-types";
 import { listStrategyTags } from "./db/strategy-tags";
@@ -31,6 +38,7 @@ export interface CapitalTrackerPageData {
   cashBalance: number;
   netContributions: number;
   strategyTagNames: string[];
+  monthlyRealizedPnl: YearlyRealizedPnl[];
 }
 
 export async function getCapitalTrackerPageData(userId: string): Promise<CapitalTrackerPageData> {
@@ -51,6 +59,7 @@ export async function getCapitalTrackerPageData(userId: string): Promise<Capital
   });
   const cashBalance = computeCashBalance(cashFlows, executions);
   const netContributions = computeNetContributions(cashFlows);
+  const monthlyRealizedPnl = computeMonthlyRealizedPnl(closedLots);
 
   return {
     cashFlows,
@@ -61,5 +70,6 @@ export async function getCapitalTrackerPageData(userId: string): Promise<Capital
     cashBalance,
     netContributions,
     strategyTagNames: strategyTags.map((t) => t.name),
+    monthlyRealizedPnl,
   };
 }
