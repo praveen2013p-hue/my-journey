@@ -23,7 +23,7 @@ import type { CashFlowRow, TradeExecutionRow } from "./db/schema-types";
 import { listStrategyTags } from "./db/strategy-tags";
 import { listSymbolMappingsForTickers } from "./db/symbol-map";
 import { listTradeExecutions } from "./db/trade-executions";
-import { matchFifoLots, type ClosedLot, type UnmatchedSell } from "./fifo";
+import { matchFifoLots, type ClosedLot, type OpenLot, type UnmatchedSell } from "./fifo";
 
 export interface CapitalTrackerPositionRow extends PositionRow {
   providerSymbol: string | null;
@@ -33,6 +33,7 @@ export interface CapitalTrackerPageData {
   cashFlows: CashFlowRow[];
   executions: TradeExecutionRow[];
   closedLots: ClosedLot[];
+  openLots: OpenLot[];
   positions: CapitalTrackerPositionRow[];
   unmatchedSells: UnmatchedSell[];
   cashBalance: number;
@@ -65,6 +66,7 @@ export async function getCapitalTrackerPageData(userId: string): Promise<Capital
     cashFlows,
     executions,
     closedLots,
+    openLots,
     positions,
     unmatchedSells,
     cashBalance,
