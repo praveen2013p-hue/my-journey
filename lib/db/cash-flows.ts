@@ -6,9 +6,10 @@
 
 import { getSupabaseServiceClient, isSupabaseConfigured } from "./config";
 import { mutateStore, readStore } from "./local-store";
-import type { CashFlowRow, CashFlowType } from "./schema-types";
+import type { CashFlowRow, CashFlowType, Market } from "./schema-types";
 
 export interface CreateCashFlowInput {
+  market: Market;
   date: string;
   type: CashFlowType;
   amount: number;
@@ -18,19 +19,22 @@ export interface CreateCashFlowInput {
 }
 
 /** Oldest first - the order XIRR cash flows and a running ledger want. */
-export async function listCashFlows(userId: string): Promise<CashFlowRow[]> {
+export async function listCashFlows(userId: string, market: Market): Promise<CashFlowRow[]> {
   if (isSupabaseConfigured()) {
     const supabase = getSupabaseServiceClient();
     const { data, error } = await supabase
       .from("cash_flows")
       .select("*")
       .eq("user_id", userId)
+      .eq("market", market)
       .order("date", { ascending: true });
     if (error) throw error;
     return data as CashFlowRow[];
   }
   const store = await readStore();
-  return store.cash_flows.filter((c) => c.user_id === userId).sort((a, b) => (a.date < b.date ? -1 : 1));
+  return store.cash_flows
+    .filter((c) => c.user_id === userId && c.market === market)
+    .sort((a, b) => (a.date < b.date ? -1 : 1));
 }
 
 export async function createCashFlow(userId: string, input: CreateCashFlowInput): Promise<CashFlowRow> {

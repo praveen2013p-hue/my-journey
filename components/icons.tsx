@@ -111,6 +111,15 @@ export function UsMarketBusinessIcon(props: SVGProps<SVGSVGElement>) {
   );
 }
 
+export function InMarketBusinessIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <Icon {...props}>
+      <rect x="2.5" y="6" width="19" height="12" rx="2" />
+      <path d="M9.5 9h5M9.5 11.3h5M11 9c1.5 0 2.5 0.95 2.5 2.15S12.5 13.3 11 13.3H9.5l4 3.2" />
+    </Icon>
+  );
+}
+
 export function LongTermHoldingIcon(props: SVGProps<SVGSVGElement>) {
   return (
     <Icon {...props}>

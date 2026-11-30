@@ -10,6 +10,7 @@ import {
   ChevronLeftIcon,
   ChevronRightIcon,
   DashboardIcon,
+  InMarketBusinessIcon,
   MenuIcon,
   MutualFundIcon,
   NetWorthIcon,
@@ -44,6 +45,7 @@ const SCANNER_ITEMS = [
 // investing.
 const TRADING_ITEMS = [
   { href: "/us-market-business", label: "US Market Business", Icon: UsMarketBusinessIcon },
+  { href: "/in-market-business", label: "Indian Market Business", Icon: InMarketBusinessIcon },
   { href: "/review", label: "Weekly Review", Icon: WeeklyReviewIcon },
   { href: "/performance", label: "Performance", Icon: PerformanceIcon },
 ];

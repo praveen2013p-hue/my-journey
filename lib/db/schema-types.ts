@@ -352,6 +352,7 @@ export type CashFlowType = "deposit" | "withdrawal" | "dividend" | "fee_other";
 export interface CashFlowRow {
   id: string;
   user_id: string;
+  market: Market;
   date: string;
   type: CashFlowType;
   amount: number;
@@ -375,6 +376,7 @@ export type TradeSide = "buy" | "sell";
 export interface TradeExecutionRow {
   id: string;
   user_id: string;
+  market: Market;
   date: string;
   symbol: string;
   side: TradeSide;

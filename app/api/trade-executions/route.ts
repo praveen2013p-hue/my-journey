@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { getOptionalSession } from "@/lib/auth/dal";
 import { wouldCashGoNegative, computeCashBalance } from "@/lib/capital-ledger";
 import { listCashFlows } from "@/lib/db/cash-flows";
-import type { TradeSide } from "@/lib/db/schema-types";
+import type { Market, TradeSide } from "@/lib/db/schema-types";
 import { resolveOrCreateSymbolMapping } from "@/lib/db/symbol-map";
 import { createTradeExecution, listTradeExecutions } from "@/lib/db/trade-executions";
 
@@ -12,12 +12,17 @@ function parseSide(value: unknown): TradeSide | null {
   return value === "buy" || value === "sell" ? value : null;
 }
 
+function parseMarket(value: unknown): Market | null {
+  return value === "IN" || value === "US" ? value : null;
+}
+
 /** Add a buy or sell execution. FIFO matching happens at read time (lib/fifo.ts) - this just appends to the ledger. */
 export async function POST(request: Request): Promise<NextResponse> {
   const session = await getOptionalSession();
   if (!session) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
 
   const body = await request.json().catch(() => null);
+  const market = parseMarket(body?.market);
   const date = typeof body?.date === "string" ? body.date : "";
   const symbol = typeof body?.symbol === "string" ? body.symbol.trim().toUpperCase() : "";
   const side = parseSide(body?.side);
@@ -31,6 +36,7 @@ export async function POST(request: Request): Promise<NextResponse> {
   const notes = typeof body?.notes === "string" && body.notes.trim() ? body.notes.trim() : null;
 
   if (
+    !market ||
     !date ||
     !symbol ||
     !side ||
@@ -48,8 +54,8 @@ export async function POST(request: Request): Promise<NextResponse> {
   let cashWarning = false;
   if (side === "buy") {
     const [cashFlows, executions] = await Promise.all([
-      listCashFlows(session.userId),
-      listTradeExecutions(session.userId),
+      listCashFlows(session.userId, market),
+      listTradeExecutions(session.userId, market),
     ]);
     const currentCash = computeCashBalance(cashFlows, executions);
     cashWarning = wouldCashGoNegative(currentCash, qty, price, fees);
@@ -57,12 +63,13 @@ export async function POST(request: Request): Promise<NextResponse> {
 
   // So the Positions view can resolve a live quote for this ticker the same
   // way Breakouts/Sectors do for alert-derived tickers (BRIEF.md §17.7).
-  // There's no exchange picker in this form, and Yahoo doesn't need one to
-  // price a US ticker - exchange is display-only metadata, so leave it
-  // unset rather than asserting a specific (often wrong, e.g. NYSE) exchange.
-  await resolveOrCreateSymbolMapping("US", symbol, null);
+  // There's no exchange picker in this form, and neither Yahoo nor Kite needs
+  // one to price a simple ticker - exchange is display-only metadata, so
+  // leave it unset rather than asserting a specific (often wrong) exchange.
+  await resolveOrCreateSymbolMapping(market, symbol, null);
 
   const execution = await createTradeExecution(session.userId, {
+    market,
     date,
     symbol,
     side,

@@ -1,27 +1,27 @@
 import Link from "next/link";
 import { ChevronLeftIcon, ChevronRightIcon } from "@/components/icons";
+import { BusinessEarningsCard } from "@/components/dashboard/BusinessEarningsCard";
 import { MarketSnapshotCard } from "@/components/dashboard/MarketSnapshotCard";
 import { RegimeCard } from "@/components/dashboard/RegimeCard";
-import { RiskScoreCard } from "@/components/dashboard/RiskScoreCard";
 import { TopSectorsCard } from "@/components/dashboard/TopSectorsCard";
 import { TriggersCard } from "@/components/dashboard/TriggersCard";
 import { DataFreshnessStrip } from "@/components/DataFreshnessStrip";
 import { PageHeader } from "@/components/PageHeader";
 import { verifySession } from "@/lib/auth/dal";
+import { getBusinessEarnings } from "@/lib/business-earnings-data";
 import { getDashboardData } from "@/lib/dashboard-data";
 import { getDistributionDayCount } from "@/lib/distribution-days";
 import { getFreshnessData } from "@/lib/freshness-data";
 import { getMarketSnapshot } from "@/lib/market-snapshot";
-import { getRiskScore } from "@/lib/risk-score";
 
 export default async function DashboardPage({
   searchParams,
 }: {
   searchParams: Promise<{ week?: string }>;
 }) {
-  await verifySession();
+  const session = await verifySession();
   const { week } = await searchParams;
-  const [freshness, data, indiaSnapshot, usSnapshot, indiaDistDays, usDistDays, indiaRisk, usRisk] =
+  const [freshness, data, indiaSnapshot, usSnapshot, indiaDistDays, usDistDays, indiaEarnings, usEarnings] =
     await Promise.all([
       getFreshnessData(),
       getDashboardData(week),
@@ -29,8 +29,8 @@ export default async function DashboardPage({
       getMarketSnapshot("US"),
       getDistributionDayCount("IN"),
       getDistributionDayCount("US"),
-      getRiskScore("IN"),
-      getRiskScore("US"),
+      getBusinessEarnings(session.userId, "IN"),
+      getBusinessEarnings(session.userId, "US"),
     ]);
 
   return (
@@ -64,7 +64,7 @@ export default async function DashboardPage({
         usDistributionDays={usDistDays.count}
       />
 
-      <RiskScoreCard india={indiaRisk} us={usRisk} />
+      <BusinessEarningsCard india={indiaEarnings} us={usEarnings} />
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <TriggersCard triggers={data.triggers} weekEnding={data.weekEnding} />

@@ -20,7 +20,7 @@ import {
   type YearlyRealizedPnl,
 } from "./capital-ledger";
 import { listCashFlows } from "./db/cash-flows";
-import type { CashFlowRow, TradeExecutionRow } from "./db/schema-types";
+import type { CashFlowRow, Market, TradeExecutionRow } from "./db/schema-types";
 import { listStrategyTags } from "./db/strategy-tags";
 import { listSymbolMappingsForTickers } from "./db/symbol-map";
 import { listTradeExecutions } from "./db/trade-executions";
@@ -43,21 +43,23 @@ export interface CapitalTrackerPageData {
   monthlyRealizedPnl: YearlyRealizedPnl[];
 }
 
-export async function getCapitalTrackerPageData(userId: string): Promise<CapitalTrackerPageData> {
+export async function getCapitalTrackerPageData(userId: string, market: Market): Promise<CapitalTrackerPageData> {
   const todayIso = new Date().toISOString().slice(0, 10);
 
   const [cashFlows, executions, strategyTags] = await Promise.all([
-    listCashFlows(userId),
-    listTradeExecutions(userId),
+    listCashFlows(userId, market),
+    listTradeExecutions(userId, market),
     listStrategyTags(userId),
   ]);
 
   const { closedLots, openLots, unmatchedSells } = matchFifoLots(executions);
   const basePositions = computePositions(openLots, new Map(), todayIso);
-  const mappings = await listSymbolMappingsForTickers("US", basePositions.map((p) => p.symbol));
+  const mappings = await listSymbolMappingsForTickers(market, basePositions.map((p) => p.symbol));
   const positions: CapitalTrackerPositionRow[] = basePositions.map((p) => {
     const mapping = mappings.get(p.symbol);
-    return { ...p, providerSymbol: mapping?.status === "mapped" ? mapping.yahoo_symbol : null };
+    const providerSymbol =
+      mapping?.status === "mapped" ? (market === "IN" ? mapping.kite_symbol : mapping.yahoo_symbol) : null;
+    return { ...p, providerSymbol };
   });
   const cashBalance = computeCashBalance(cashFlows, executions);
   const netContributions = computeNetContributions(cashFlows);

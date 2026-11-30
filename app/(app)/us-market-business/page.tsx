@@ -17,7 +17,7 @@ export default async function UsMarketBusinessPage() {
 
   const [freshness, data, legacyEntries] = await Promise.all([
     getFreshnessData(),
-    getCapitalTrackerPageData(session.userId),
+    getCapitalTrackerPageData(session.userId, "US"),
     listUsTradingCapitalEntries(session.userId),
   ]);
 
@@ -31,8 +31,8 @@ export default async function UsMarketBusinessPage() {
         subtitle="Deposits, trades and positions in your US swing-trading account"
         actions={
           <>
-            <AddCashFlowModal />
-            <AddExecutionModal strategyTagNames={data.strategyTagNames} />
+            <AddCashFlowModal market="US" />
+            <AddExecutionModal market="US" strategyTagNames={data.strategyTagNames} />
           </>
         }
       />
@@ -56,13 +56,14 @@ export default async function UsMarketBusinessPage() {
       )}
 
       <CapitalOverview
+        market="US"
         positions={data.positions}
         cashFlows={data.cashFlows}
         cashBalance={data.cashBalance}
         netContributions={data.netContributions}
       />
 
-      <MonthlyPnlSection years={data.monthlyRealizedPnl} />
+      <MonthlyPnlSection market="US" years={data.monthlyRealizedPnl} />
 
       <details className="group rounded-xl border border-border bg-panel" open>
         <summary className="flex cursor-pointer select-none list-none items-center justify-between gap-3 px-5 py-4">
@@ -72,7 +73,7 @@ export default async function UsMarketBusinessPage() {
           </span>
         </summary>
         <div className="border-t border-border p-3">
-          <CashFlowsTable cashFlows={data.cashFlows} />
+          <CashFlowsTable market="US" cashFlows={data.cashFlows} />
         </div>
       </details>
 
@@ -86,6 +87,7 @@ export default async function UsMarketBusinessPage() {
         <div className="border-t border-border p-3">
           <div className="mb-3 flex justify-end">
             <AddExecutionModal
+              market="US"
               strategyTagNames={data.strategyTagNames}
               initialSide="sell"
               buttonLabel="+ Log sell"
@@ -93,6 +95,7 @@ export default async function UsMarketBusinessPage() {
             />
           </div>
           <TradeExecutionsTable
+            market="US"
             executions={data.executions}
             closedLots={data.closedLots}
             openLots={data.openLots}

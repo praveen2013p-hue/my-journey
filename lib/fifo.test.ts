@@ -8,6 +8,7 @@ function execution(overrides: Partial<TradeExecutionRow>): TradeExecutionRow {
   return {
     id: `exec-${seq}`,
     user_id: "praveen2013p@gmail.com",
+    market: "US",
     date: "2026-01-01",
     symbol: "AAPL",
     side: "buy",
