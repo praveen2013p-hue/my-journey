@@ -171,12 +171,16 @@ export function TradeExecutionsTable({
     // A still-open buy (withSell: true - that's exactly the case where there's
     // remaining qty to close) reads as "Trade Open," not "Buy" - "Buy" is a
     // historical execution side, meaningful once a trade has actually closed
-    // (shown inside a Completed row's Details, withSell: false there).
-    const statusLabel = isBuy ? (withSell ? "Trade Open" : "Buy") : "Sell";
+    // (shown inside a Completed row's Details, withSell: false there). Its own
+    // gold chip (same "active/highlighted" accent as Breakouts' "New") keeps
+    // it visually distinct from both green Completed and red Unmatched.
+    const isOpen = isBuy && withSell;
+    const statusLabel = isOpen ? "Trade Open" : isBuy ? "Buy" : "Sell";
+    const statusVariant = isOpen ? "gold" : isBuy ? "green" : "red";
     const out = [
       <tr key={execution.id} className="border-b border-border/60">
         <td className="whitespace-nowrap px-3 py-2.5">
-          <Chip variant={isBuy ? "green" : "red"}>{statusLabel}</Chip>
+          <Chip variant={statusVariant}>{statusLabel}</Chip>
         </td>
         <td className="whitespace-nowrap px-3 py-2.5 font-semibold">{execution.symbol}</td>
         <td className="whitespace-nowrap px-3 py-2.5">{isBuy ? execution.date : "—"}</td>
