@@ -76,23 +76,30 @@ export default async function UsTradingCapitalPage() {
         </div>
       </details>
 
-      <section className="flex flex-col gap-3">
-        <div className="flex items-center justify-between gap-3">
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-muted">Trades</h2>
-          <AddExecutionModal
-            strategyTagNames={data.strategyTagNames}
-            initialSide="sell"
-            buttonLabel="+ Log sell"
-            symbolOptions={data.positions.map((p) => p.symbol)}
+      <details className="group rounded-xl border border-border bg-panel" open>
+        <summary className="flex cursor-pointer select-none list-none items-center justify-between gap-3 px-5 py-4">
+          <span className="text-xs font-semibold uppercase tracking-wider text-muted">Trades</span>
+          <span className="text-xs text-muted">
+            {data.executions.length} execution{data.executions.length === 1 ? "" : "s"}
+          </span>
+        </summary>
+        <div className="border-t border-border p-3">
+          <div className="mb-3 flex justify-end">
+            <AddExecutionModal
+              strategyTagNames={data.strategyTagNames}
+              initialSide="sell"
+              buttonLabel="+ Log sell"
+              symbolOptions={data.positions.map((p) => p.symbol)}
+            />
+          </div>
+          <TradeExecutionsTable
+            executions={data.executions}
+            closedLots={data.closedLots}
+            openLots={data.openLots}
+            unmatchedSells={data.unmatchedSells}
           />
         </div>
-        <TradeExecutionsTable
-          executions={data.executions}
-          closedLots={data.closedLots}
-          openLots={data.openLots}
-          unmatchedSells={data.unmatchedSells}
-        />
-      </section>
+      </details>
     </>
   );
 }

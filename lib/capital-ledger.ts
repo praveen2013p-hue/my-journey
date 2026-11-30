@@ -150,6 +150,10 @@ export interface MonthlyRealizedPnl {
   month: string;
   pnlAbs: number;
   closedTrades: number;
+  /** Sum of buyPrice*qty across that month's closed lots - the capital actually tied up in those trades. */
+  deployedCapital: number;
+  /** pnlAbs / deployedCapital, as a percent - null when deployedCapital is 0 (shouldn't happen with any closed trade, but avoids a 0/0). */
+  returnPct: number | null;
 }
 
 export interface YearlyRealizedPnl {
@@ -157,24 +161,32 @@ export interface YearlyRealizedPnl {
   /** Ascending, Jan -> Dec. */
   months: MonthlyRealizedPnl[];
   yearTotal: number;
+  yearDeployedCapital: number;
+  yearReturnPct: number | null;
 }
 
 /**
  * Booked (realized) P&L grouped by the month/year a position was sold -
  * direct ask: "see month wise how much profit I have made and in which
- * year." This is realized profit only (from closed lots' sellDate), not a
- * month-end mark-to-market of still-open positions - the app doesn't keep
- * historical daily prices to value a position as of a past month's close
- * (that's `daily_snapshots`, schema-only until a future phase), so faking
- * that number would be worse than not showing it.
+ * year", plus "i am not able to see how much % return i made on the
+ * deployed capital for that month." This is realized profit only (from
+ * closed lots' sellDate), not a month-end mark-to-market of still-open
+ * positions - the app doesn't keep historical daily prices to value a
+ * position as of a past month's close (that's `daily_snapshots`,
+ * schema-only until a future phase), so faking that number would be worse
+ * than not showing it. "Deployed capital" is the buy-side cost basis of
+ * that month's closed lots (buyPrice*qty, same basis FIFO's own per-lot
+ * pnlPct uses) - the return is on the capital actually tied up in those
+ * specific trades, not on the account's whole equity.
  */
 export function computeMonthlyRealizedPnl(closedLots: ClosedLot[]): YearlyRealizedPnl[] {
-  const byMonth = new Map<string, { pnlAbs: number; closedTrades: number }>();
+  const byMonth = new Map<string, { pnlAbs: number; closedTrades: number; deployedCapital: number }>();
   for (const lot of closedLots) {
     const month = lot.sellDate.slice(0, 7);
-    const agg = byMonth.get(month) ?? { pnlAbs: 0, closedTrades: 0 };
+    const agg = byMonth.get(month) ?? { pnlAbs: 0, closedTrades: 0, deployedCapital: 0 };
     agg.pnlAbs += lot.pnlAbs;
     agg.closedTrades += 1;
+    agg.deployedCapital += lot.buyPrice * lot.qty;
     byMonth.set(month, agg);
   }
 
@@ -182,14 +194,28 @@ export function computeMonthlyRealizedPnl(closedLots: ClosedLot[]): YearlyRealiz
   for (const [month, agg] of byMonth) {
     const year = month.slice(0, 4);
     const months = monthsByYear.get(year) ?? [];
-    months.push({ month, pnlAbs: roundCents(agg.pnlAbs), closedTrades: agg.closedTrades });
+    months.push({
+      month,
+      pnlAbs: roundCents(agg.pnlAbs),
+      closedTrades: agg.closedTrades,
+      deployedCapital: roundCents(agg.deployedCapital),
+      returnPct: agg.deployedCapital > 0 ? Math.round((agg.pnlAbs / agg.deployedCapital) * 10000) / 100 : null,
+    });
     monthsByYear.set(year, months);
   }
 
   const years: YearlyRealizedPnl[] = [];
   for (const [year, months] of monthsByYear) {
     months.sort((a, b) => (a.month < b.month ? -1 : 1));
-    years.push({ year, months, yearTotal: roundCents(months.reduce((sum, m) => sum + m.pnlAbs, 0)) });
+    const yearTotal = roundCents(months.reduce((sum, m) => sum + m.pnlAbs, 0));
+    const yearDeployedCapital = roundCents(months.reduce((sum, m) => sum + m.deployedCapital, 0));
+    years.push({
+      year,
+      months,
+      yearTotal,
+      yearDeployedCapital,
+      yearReturnPct: yearDeployedCapital > 0 ? Math.round((yearTotal / yearDeployedCapital) * 10000) / 100 : null,
+    });
   }
   years.sort((a, b) => (a.year < b.year ? 1 : -1)); // most recent year first, matching the dashboard convention elsewhere
 
