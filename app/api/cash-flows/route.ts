@@ -20,11 +20,29 @@ export async function POST(request: Request): Promise<NextResponse> {
   const type = parseType(body?.type);
   const amount = Number(body?.amount);
   const note = typeof body?.note === "string" && body.note.trim() ? body.note.trim() : null;
+  const inrAmountRaw = body?.inr_amount;
+  const inrAmount = inrAmountRaw === null || inrAmountRaw === undefined || inrAmountRaw === "" ? null : Number(inrAmountRaw);
+  const fxRateRaw = body?.fx_rate;
+  const fxRate = fxRateRaw === null || fxRateRaw === undefined || fxRateRaw === "" ? null : Number(fxRateRaw);
 
-  if (!date || !type || !Number.isFinite(amount) || amount <= 0) {
+  if (
+    !date ||
+    !type ||
+    !Number.isFinite(amount) ||
+    amount <= 0 ||
+    (inrAmount !== null && (!Number.isFinite(inrAmount) || inrAmount <= 0)) ||
+    (fxRate !== null && (!Number.isFinite(fxRate) || fxRate <= 0))
+  ) {
     return NextResponse.json({ error: "invalid_params" }, { status: 400 });
   }
 
-  const cashFlow = await createCashFlow(session.userId, { date, type, amount, note });
+  const cashFlow = await createCashFlow(session.userId, {
+    date,
+    type,
+    amount,
+    inr_amount: inrAmount,
+    fx_rate: fxRate,
+    note,
+  });
   return NextResponse.json({ cashFlow }, { status: 201 });
 }

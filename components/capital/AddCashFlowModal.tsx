@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import type { CashFlowType } from "@/lib/db/schema-types";
+import { convertInrToUsd } from "@/lib/us-trading-capital-stats";
 
 const TYPE_LABELS: Record<CashFlowType, string> = {
   deposit: "Deposit",
@@ -14,18 +15,42 @@ const TYPE_LABELS: Record<CashFlowType, string> = {
 export function AddCashFlowModal() {
   const router = useRouter();
   const [open, setOpen] = useState(false);
+  const [type, setType] = useState<CashFlowType>("deposit");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
+
+  const [inrText, setInrText] = useState("");
+  const [fxText, setFxText] = useState("");
+  const [amountText, setAmountText] = useState("");
+  const [amountManuallyEdited, setAmountManuallyEdited] = useState(false);
+
+  /** inr_amount/fx_rate auto-fill the USD amount, unless the user has typed into that field directly - always overridable, since deposits don't always convert at a clean rate. */
+  function recomputeAmount(nextInrText: string, nextFxText: string) {
+    if (amountManuallyEdited) return;
+    const inr = Number(nextInrText);
+    const fx = Number(nextFxText);
+    const usd = nextInrText.trim() !== "" && nextFxText.trim() !== "" ? convertInrToUsd(inr, fx) : null;
+    setAmountText(usd !== null ? String(usd) : "");
+  }
+
+  function resetForm() {
+    setType("deposit");
+    setInrText("");
+    setFxText("");
+    setAmountText("");
+    setAmountManuallyEdited(false);
+  }
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError(null);
     const data = new FormData(e.currentTarget);
     const date = String(data.get("date") ?? "");
-    const type = String(data.get("type") ?? "");
     const amount = Number(data.get("amount"));
     const note = String(data.get("note") ?? "").trim();
+    const inrAmount = type === "deposit" && inrText.trim() !== "" ? Number(inrText) : null;
+    const fxRate = type === "deposit" && fxText.trim() !== "" ? Number(fxText) : null;
 
     if (!date || !type || !Number.isFinite(amount) || amount <= 0) {
       setError("Pick a date, type and a positive amount.");
@@ -37,11 +62,12 @@ export function AddCashFlowModal() {
       const res = await fetch("/api/cash-flows", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ date, type, amount, note: note || null }),
+        body: JSON.stringify({ date, type, amount, inr_amount: inrAmount, fx_rate: fxRate, note: note || null }),
       });
       if (!res.ok) throw new Error("Couldn't save this entry.");
       setOpen(false);
       formRef.current?.reset();
+      resetForm();
       router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong.");
@@ -101,7 +127,8 @@ export function AddCashFlowModal() {
                   <select
                     id="type"
                     name="type"
-                    defaultValue="deposit"
+                    value={type}
+                    onChange={(e) => setType(e.target.value as CashFlowType)}
                     className="min-h-[44px] w-full rounded-lg border border-border-strong bg-field px-3 py-2 text-text"
                   >
                     {(Object.keys(TYPE_LABELS) as CashFlowType[]).map((t) => (
@@ -112,6 +139,49 @@ export function AddCashFlowModal() {
                   </select>
                 </div>
               </div>
+
+              {type === "deposit" && (
+                <div className="grid grid-cols-2 gap-3 rounded-lg border border-border-strong bg-panel-alt p-3">
+                  <div>
+                    <label htmlFor="inr_amount" className="mb-1 block text-xs text-muted">
+                      INR sent <span className="text-muted">(optional)</span>
+                    </label>
+                    <input
+                      id="inr_amount"
+                      name="inr_amount"
+                      type="number"
+                      step="any"
+                      min="0"
+                      value={inrText}
+                      onChange={(e) => {
+                        setInrText(e.target.value);
+                        recomputeAmount(e.target.value, fxText);
+                      }}
+                      placeholder="e.g. 83500"
+                      className="min-h-[44px] w-full rounded-lg border border-border-strong bg-field px-3 py-2 text-text"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="fx_rate" className="mb-1 block text-xs text-muted">
+                      Rate (₹ per $) <span className="text-muted">(optional)</span>
+                    </label>
+                    <input
+                      id="fx_rate"
+                      name="fx_rate"
+                      type="number"
+                      step="any"
+                      min="0"
+                      value={fxText}
+                      onChange={(e) => {
+                        setFxText(e.target.value);
+                        recomputeAmount(inrText, e.target.value);
+                      }}
+                      placeholder="e.g. 83.50"
+                      className="min-h-[44px] w-full rounded-lg border border-border-strong bg-field px-3 py-2 text-text"
+                    />
+                  </div>
+                </div>
+              )}
 
               <div>
                 <label htmlFor="amount" className="mb-1 block text-xs text-muted">
@@ -124,8 +194,18 @@ export function AddCashFlowModal() {
                   step="any"
                   min="0"
                   required
+                  value={amountText}
+                  onChange={(e) => {
+                    setAmountText(e.target.value);
+                    setAmountManuallyEdited(true);
+                  }}
                   className="min-h-[44px] w-full rounded-lg border border-border-strong bg-field px-3 py-2 text-text"
                 />
+                {type === "deposit" && (
+                  <p className="mt-1 text-xs text-muted">
+                    Auto-fills from INR sent ÷ rate - edit directly if your bank charged a different rate.
+                  </p>
+                )}
               </div>
 
               <div>
