@@ -11,7 +11,7 @@ describe("resolveOrCreateSymbolMapping", () => {
     const row = await resolveOrCreateSymbolMapping("IN", "SBIN", "NSE");
     expect(row.status).toBe("mapped");
     expect(row.kite_symbol).toBe("SBIN");
-    expect(row.yahoo_symbol).toBe("SBIN");
+    expect(row.yahoo_symbol).toBe("SBIN.NS"); // Yahoo needs the NSE suffix for Indian tickers
   });
 
   it("leaves a ticker with a special character unmapped for manual review", async () => {

@@ -9,6 +9,13 @@ import { weekEndingForAlert } from "../time";
 beforeEach(async () => {
   await __resetStoreForTests();
   await seedSectorMapIfEmpty(SECTOR_MAP_SEED);
+  // IN now resolves to the real Yahoo provider otherwise (no KITE_API_KEY
+  // in tests) - these tests want the mock provider's synthetic history.
+  process.env.FORCE_MOCK_IN = "true";
+});
+
+afterEach(() => {
+  delete process.env.FORCE_MOCK_IN;
 });
 
 describe("backfillSectorIndexHistory (India, uses the mock provider - no KITE_API_KEY in tests)", () => {

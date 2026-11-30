@@ -1,4 +1,4 @@
-import type { Market } from "../db/schema-types";
+import type { Market, SymbolMapRow } from "../db/schema-types";
 import { KiteMarketDataProvider } from "./kite";
 import { MockMarketDataProvider } from "./mock";
 import type { MarketDataProvider } from "./types";
@@ -10,20 +10,52 @@ const kite = new KiteMarketDataProvider();
 
 /**
  * India uses the real Kite provider once KITE_API_KEY/KITE_API_SECRET
- * are set (BRIEF.md §2/§10) - mock only before that. Once configured,
- * this never falls back to mock again just because today's daily Kite
- * login has expired: KiteMarketDataProvider's own methods already return
- * empty on no/expired session, and the quotes cache's existing "show the
- * last good value, marked stale" behaviour is the correct fallback for
- * that (§10's "fall back to last close, never crash") - swapping to
- * fabricated mock numbers here instead would be worse, not better. US
- * uses the real Yahoo provider by default since it's free; set
- * `FORCE_MOCK_US=true` to use the mock instead (e.g. for an offline demo).
+ * are set (BRIEF.md §2/§10) - otherwise free, delayed Yahoo quotes
+ * (direct ask: "I do not want to spend money for zerodha API, I can wait
+ * for delay"), never fabricated mock numbers for individual stocks. Once
+ * Kite is configured, this never falls back just because today's daily
+ * Kite login has expired: KiteMarketDataProvider's own methods already
+ * return empty on no/expired session, and the quotes cache's existing
+ * "show the last good value, marked stale" behaviour is the correct
+ * fallback for that (§10's "fall back to last close, never crash").
+ *
+ * US uses the real Yahoo provider by default since it's free; set
+ * `FORCE_MOCK_US=true` to use the mock instead (e.g. for an offline demo,
+ * or in tests - every test touching US quotes already does this).
+ *
+ * `FORCE_MOCK_IN=true` is the India equivalent, for the same reason -
+ * tests that previously relied on "no KITE_API_KEY in tests" implicitly
+ * falling back to mock now need to say so explicitly, since that
+ * fallback is Yahoo (a real network call) instead.
+ *
+ * Index-level data (Dashboard market snapshot, sector board) still needs
+ * Kite specifically - Yahoo has no reliable mapping for most of the 28
+ * NSE sector indices this app tracks - so those stay on Kite/unavailable,
+ * unaffected by this function.
  */
 export function getProviderForMarket(market: Market): MarketDataProvider {
-  if (market === "IN") return process.env.KITE_API_KEY ? kite : mock;
+  if (market === "IN") {
+    if (process.env.FORCE_MOCK_IN === "true") return mock;
+    return process.env.KITE_API_KEY ? kite : yahoo;
+  }
   if (process.env.FORCE_MOCK_US === "true") return mock;
   return yahoo;
+}
+
+/**
+ * Picks the provider symbol matching whichever provider `getProviderForMarket`
+ * will actually use for this market right now - not hardcoded by market
+ * name, since India can resolve to either Kite or Yahoo depending on
+ * whether `KITE_API_KEY` is set. Every quote-fetching call site
+ * (Capital Tracker, Breakouts/Pullbacks, Performance, Sector constituents)
+ * should go through this instead of its own `market === "IN" ? kite_symbol
+ * : yahoo_symbol` ternary, so switching providers for India never needs a
+ * matching fix in five different files again.
+ */
+export function resolveProviderSymbol(market: Market, mapping: SymbolMapRow | undefined | null): string | null {
+  if (mapping?.status !== "mapped") return null;
+  const provider = getProviderForMarket(market);
+  return provider.name === "kite" ? mapping.kite_symbol : mapping.yahoo_symbol;
 }
 
 /** The concrete Kite/Yahoo singletons, for callers that need provider-specific methods (e.g. Dashboard's market-snapshot indices) beyond the shared MarketDataProvider interface. */

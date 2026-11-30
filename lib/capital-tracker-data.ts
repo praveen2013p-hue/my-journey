@@ -25,6 +25,7 @@ import { listStrategyTags } from "./db/strategy-tags";
 import { listSymbolMappingsForTickers } from "./db/symbol-map";
 import { listTradeExecutions } from "./db/trade-executions";
 import { matchFifoLots, type ClosedLot, type OpenLot, type UnmatchedSell } from "./fifo";
+import { resolveProviderSymbol } from "./providers";
 
 export interface CapitalTrackerPositionRow extends PositionRow {
   providerSymbol: string | null;
@@ -55,12 +56,10 @@ export async function getCapitalTrackerPageData(userId: string, market: Market):
   const { closedLots, openLots, unmatchedSells } = matchFifoLots(executions);
   const basePositions = computePositions(openLots, new Map(), todayIso);
   const mappings = await listSymbolMappingsForTickers(market, basePositions.map((p) => p.symbol));
-  const positions: CapitalTrackerPositionRow[] = basePositions.map((p) => {
-    const mapping = mappings.get(p.symbol);
-    const providerSymbol =
-      mapping?.status === "mapped" ? (market === "IN" ? mapping.kite_symbol : mapping.yahoo_symbol) : null;
-    return { ...p, providerSymbol };
-  });
+  const positions: CapitalTrackerPositionRow[] = basePositions.map((p) => ({
+    ...p,
+    providerSymbol: resolveProviderSymbol(market, mappings.get(p.symbol)),
+  }));
   const cashBalance = computeCashBalance(cashFlows, executions);
   const netContributions = computeNetContributions(cashFlows);
   const monthlyRealizedPnl = computeMonthlyRealizedPnl(closedLots);

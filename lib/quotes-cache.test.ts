@@ -1,8 +1,15 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { __clearQuoteCacheForTests, getCachedQuotes } from "./quotes-cache";
 
 beforeEach(() => {
   __clearQuoteCacheForTests();
+  // Otherwise IN now resolves to the real Yahoo provider (no KITE_API_KEY
+  // in tests) - a real network call these tests shouldn't make.
+  process.env.FORCE_MOCK_IN = "true";
+});
+
+afterEach(() => {
+  delete process.env.FORCE_MOCK_IN;
 });
 
 describe("getCachedQuotes", () => {
