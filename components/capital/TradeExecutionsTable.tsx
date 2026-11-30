@@ -168,10 +168,15 @@ export function TradeExecutionsTable({
    */
   function executionRows(execution: TradeExecutionRow, { withSell }: { withSell: boolean }) {
     const isBuy = execution.side === "buy";
+    // A still-open buy (withSell: true - that's exactly the case where there's
+    // remaining qty to close) reads as "Trade Open," not "Buy" - "Buy" is a
+    // historical execution side, meaningful once a trade has actually closed
+    // (shown inside a Completed row's Details, withSell: false there).
+    const statusLabel = isBuy ? (withSell ? "Trade Open" : "Buy") : "Sell";
     const out = [
       <tr key={execution.id} className="border-b border-border/60">
         <td className="whitespace-nowrap px-3 py-2.5">
-          <Chip variant={isBuy ? "green" : "red"}>{isBuy ? "Buy" : "Sell"}</Chip>
+          <Chip variant={isBuy ? "green" : "red"}>{statusLabel}</Chip>
         </td>
         <td className="whitespace-nowrap px-3 py-2.5 font-semibold">{execution.symbol}</td>
         <td className="whitespace-nowrap px-3 py-2.5">{isBuy ? execution.date : "—"}</td>
