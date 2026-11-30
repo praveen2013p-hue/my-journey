@@ -153,68 +153,46 @@ export function CapitalOverview({
     <div className="flex flex-col gap-5">
       <section className="rounded-xl border border-border bg-panel p-5 shadow-md" aria-label="Capital overview">
         <h2 className="mb-3.5 text-xs font-semibold uppercase tracking-wider text-muted">Overview</h2>
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-          <div className="flex min-w-0 flex-col gap-4">
-            {/* Hero: the one number everything else supports */}
-            <div className="min-w-0">
-              <div className="text-xs text-muted">Equity</div>
-              <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1.5">
-                <span className="truncate text-[34px] font-semibold leading-none tabular-nums" title={formatMoney("US", equity)}>
-                  {formatMoney("US", equity)}
-                </span>
-                <Chip variant={xirrPct !== null ? (xirrPct >= 0 ? "green" : "red") : "neutral"}>
-                  {xirrPct !== null ? `${formatPct(xirrPct)} XIRR` : "XIRR —"}
-                </Chip>
-              </div>
-            </div>
-
-            {/* Secondary: what built the hero number - the absolute-return way */}
-            <div className="grid grid-cols-2 gap-4 border-t border-border pt-3.5">
-              <div className="min-w-0">
-                <div className="text-xs text-muted">Net contributions</div>
-                <div className="mt-0.5 truncate text-lg font-semibold tabular-nums" title={formatMoney("US", netContributions)}>
-                  {formatMoney("US", netContributions)}
-                </div>
-              </div>
-              <div className="min-w-0">
-                <div className="text-xs text-muted">Absolute return</div>
-                <div
-                  className={`mt-0.5 flex min-w-0 flex-wrap items-baseline gap-x-1.5 text-lg font-semibold tabular-nums ${totalPnl !== null ? colorFor(totalPnl) : "text-muted"}`}
-                >
-                  <span className="truncate">{totalPnl !== null ? formatMoney("US", totalPnl) : "—"}</span>
-                  {totalPnlPct !== null && (
-                    <span className="min-w-0 truncate text-xs font-medium text-muted">({formatPct(totalPnlPct)})</span>
-                  )}
-                </div>
-              </div>
-            </div>
-
-            <div className="rounded-lg border border-border-strong bg-panel-alt p-3">
-              <div className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-muted">Breakdown</div>
-              <div className="grid grid-cols-2 gap-3">
-                <div className="min-w-0">
-                  <div className="text-xs text-muted">Cash</div>
-                  <div className="mt-0.5 truncate text-[17px] font-semibold tabular-nums">{formatMoney("US", cashBalance)}</div>
-                </div>
-                <div className="min-w-0">
-                  <div className="text-xs text-muted">Positions value</div>
-                  <div className="mt-0.5 truncate text-[17px] font-semibold tabular-nums">{formatMoney("US", positionsValue)}</div>
-                </div>
-              </div>
+        <div className="flex min-w-0 flex-col gap-4">
+          {/* Hero: the one number everything else supports - present value already includes booked profit, since it's cash + positions at today's price */}
+          <div className="min-w-0">
+            <div className="text-xs text-muted">Present value</div>
+            <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1.5">
+              <span className="truncate text-[34px] font-semibold leading-none tabular-nums" title={formatMoney("US", equity)}>
+                {formatMoney("US", equity)}
+              </span>
+              <Chip variant={xirrPct !== null ? (xirrPct >= 0 ? "green" : "red") : "neutral"}>
+                {xirrPct !== null ? `${formatPct(xirrPct)} XIRR` : "XIRR —"}
+              </Chip>
             </div>
           </div>
 
-          <div className="flex min-w-0 flex-col justify-center gap-2 rounded-lg border border-border-strong bg-panel-alt p-4 text-xs text-muted">
-            <p>
-              <b className="text-text">XIRR</b> annualizes your return across every deposit, each at its own date -
-              the fair way to compare performance when you add money at different times.
-            </p>
-            <p>
-              <b className="text-text">Absolute return</b> is simply current equity minus what you&apos;ve put in -
-              no adjustment for timing.
-            </p>
+          {/* Secondary: what built the hero number */}
+          <div className="grid grid-cols-2 gap-4 border-t border-border pt-3.5">
+            <div className="min-w-0">
+              <div className="text-xs text-muted">Total cash deposited</div>
+              <div className="mt-0.5 truncate text-lg font-semibold tabular-nums" title={formatMoney("US", netContributions)}>
+                {formatMoney("US", netContributions)}
+              </div>
+            </div>
+            <div className="min-w-0">
+              <div className="text-xs text-muted">Overall gain</div>
+              <div
+                className={`mt-0.5 flex min-w-0 flex-wrap items-baseline gap-x-1.5 text-lg font-semibold tabular-nums ${totalPnl !== null ? colorFor(totalPnl) : "text-muted"}`}
+              >
+                <span className="truncate">{totalPnl !== null ? formatMoney("US", totalPnl) : "—"}</span>
+                {totalPnlPct !== null && (
+                  <span className="min-w-0 truncate text-xs font-medium text-muted">({formatPct(totalPnlPct)})</span>
+                )}
+              </div>
+            </div>
           </div>
         </div>
+
+        <p className="mt-4 text-xs text-muted">
+          * XIRR: the annualized return on the capital you&apos;ve actually employed, accounting for when each
+          deposit/withdrawal happened - the fair way to compare performance when you add money at different times.
+        </p>
       </section>
 
       <section className="rounded-xl border border-border bg-panel p-5">
