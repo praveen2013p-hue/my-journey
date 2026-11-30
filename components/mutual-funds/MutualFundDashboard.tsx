@@ -4,19 +4,14 @@ import { formatMoney, formatPct } from "@/lib/format-money";
 import { computeBenchmarkSeries, monthLabel } from "@/lib/mutual-fund-stats";
 import type { MutualFundDashboard as Dashboard, MutualFundEntryView } from "@/lib/mutual-fund-stats";
 import { ChangeLine } from "@/components/ChangeLine";
-import { GoalTracker } from "./GoalTracker";
 import { WealthGrowthChartLazy } from "./WealthGrowthChartLazy";
 
 export function MutualFundDashboard({
   dashboard,
   rows,
-  profileId,
-  goalAmount,
 }: {
   dashboard: Dashboard;
   rows: MutualFundEntryView[];
-  profileId: string;
-  goalAmount: number | null;
 }) {
   if (dashboard.latestMonth === null) {
     return <EmptyState>No entries yet - add your first month below to start tracking.</EmptyState>;
@@ -94,13 +89,6 @@ export function MutualFundDashboard({
             </div>
             <div className="truncate text-lg font-semibold tabular-nums">{formatMoney("IN", dashboard.safeSwpMonthly!)}/mo</div>
           </div>
-
-          <GoalTracker
-            profileId={profileId}
-            goalAmount={goalAmount}
-            currentValue={dashboard.currentValue!}
-            xirrPct={dashboard.xirrPct}
-          />
         </div>
         <div className="min-w-0">
           <h3 className="mb-1 text-xs font-semibold uppercase tracking-wider text-muted">Wealth growth</h3>
