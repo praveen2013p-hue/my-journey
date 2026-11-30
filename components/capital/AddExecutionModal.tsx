@@ -3,10 +3,22 @@
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 
-export function AddExecutionModal({ strategyTagNames }: { strategyTagNames: string[] }) {
+export function AddExecutionModal({
+  strategyTagNames,
+  initialSide = "buy",
+  buttonLabel = "+ Add trade",
+  symbolOptions,
+}: {
+  strategyTagNames: string[];
+  /** Opens the form pre-set to this side - e.g. a "+ Log sell" button next to the Trades table. */
+  initialSide?: "buy" | "sell";
+  buttonLabel?: string;
+  /** When given, the symbol field offers these as a datalist (e.g. currently-held symbols for a sell-only entry point) instead of free text only. */
+  symbolOptions?: string[];
+}) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
-  const [side, setSide] = useState<"buy" | "sell">("buy");
+  const [side, setSide] = useState<"buy" | "sell">(initialSide);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [warning, setWarning] = useState<string | null>(null);
@@ -67,7 +79,7 @@ export function AddExecutionModal({ strategyTagNames }: { strategyTagNames: stri
         setOpen(false);
       }
       formRef.current?.reset();
-      setSide("buy");
+      setSide(initialSide);
       router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong.");
@@ -83,7 +95,7 @@ export function AddExecutionModal({ strategyTagNames }: { strategyTagNames: stri
         onClick={() => setOpen(true)}
         className="flex min-h-[44px] items-center gap-2 rounded-lg border border-gold bg-gold px-3.5 font-semibold text-bg hover:bg-gold-hover"
       >
-        + Add trade
+        {buttonLabel}
       </button>
 
       {open && (
@@ -91,11 +103,11 @@ export function AddExecutionModal({ strategyTagNames }: { strategyTagNames: stri
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
           role="dialog"
           aria-modal="true"
-          aria-label="Add trade execution"
+          aria-label={side === "sell" ? "Log sell" : "Add trade execution"}
         >
           <div className="w-full max-w-lg rounded-xl border border-border bg-panel p-6">
             <div className="mb-4 flex items-center justify-between">
-              <h2 className="text-lg font-semibold">Add trade</h2>
+              <h2 className="text-lg font-semibold">{side === "sell" ? "Log sell" : "Add trade"}</h2>
               <button
                 type="button"
                 onClick={() => setOpen(false)}
@@ -135,8 +147,16 @@ export function AddExecutionModal({ strategyTagNames }: { strategyTagNames: stri
                     required
                     autoComplete="off"
                     placeholder="e.g. AAPL"
+                    list={symbolOptions ? "capital-symbol-options" : undefined}
                     className="min-h-[44px] w-full rounded-lg border border-border-strong bg-field px-3 py-2 uppercase text-text"
                   />
+                  {symbolOptions && (
+                    <datalist id="capital-symbol-options">
+                      {symbolOptions.map((s) => (
+                        <option key={s} value={s} />
+                      ))}
+                    </datalist>
+                  )}
                 </div>
                 <div>
                   <label htmlFor="date" className="mb-1 block text-xs text-muted">
