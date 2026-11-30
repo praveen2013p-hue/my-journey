@@ -2,12 +2,8 @@
 
 import { useState } from "react";
 import type { YearlyRealizedPnl } from "@/lib/capital-ledger";
-import { formatMoney } from "@/lib/format-money";
+import { colorForSigned, formatMoney, formatPct } from "@/lib/format-money";
 import { MonthlyPnlRows } from "./MonthlyPnlRows";
-
-function colorFor(value: number): string {
-  return value > 0 ? "text-pos" : value < 0 ? "text-neg" : "text-muted";
-}
 
 /** Square year tiles in a grid - an alternative to the stacked list, click a tile to see that year's months below. */
 export function MonthlyPnlYearGrid({ groups }: { groups: YearlyRealizedPnl[] }) {
@@ -34,8 +30,8 @@ export function MonthlyPnlYearGrid({ groups }: { groups: YearlyRealizedPnl[] }) 
               <span className="text-[11px] text-muted">
                 {group.months.length} month{group.months.length === 1 ? "" : "s"}
               </span>
-              <span className={`text-[11px] font-medium ${colorFor(group.yearTotal)}`}>
-                {formatMoney("US", group.yearTotal)}
+              <span className={`text-[11px] font-medium ${colorForSigned(group.yearTotal)}`}>
+                {formatMoney("US", group.yearTotal)} ({formatPct(group.yearReturnPct)})
               </span>
             </button>
           );
@@ -48,8 +44,8 @@ export function MonthlyPnlYearGrid({ groups }: { groups: YearlyRealizedPnl[] }) 
           <MonthlyPnlRows months={selected.months} />
           <div className="mt-2 px-2 text-sm">
             <span className="text-muted">{selected.year} realized P&amp;L: </span>
-            <span className={`font-semibold ${colorFor(selected.yearTotal)}`}>
-              {formatMoney("US", selected.yearTotal)}
+            <span className={`font-semibold ${colorForSigned(selected.yearTotal)}`}>
+              {formatMoney("US", selected.yearTotal)} ({formatPct(selected.yearReturnPct)})
             </span>
           </div>
         </div>

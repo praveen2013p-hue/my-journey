@@ -260,7 +260,8 @@ describe("computeMonthlyRealizedPnl", () => {
     expect(computeMonthlyRealizedPnl([])).toEqual([]);
   });
 
-  it("sums multiple closed lots within the same month", () => {
+  it("sums multiple closed lots within the same month, incl. deployed capital and return %", () => {
+    // Both lots default to buyPrice 100 * qty 10 = $1,000 deployed each -> $2,000 for the month.
     const years = computeMonthlyRealizedPnl([
       closedLot({ sellDate: "2026-03-05", pnlAbs: 100 }),
       closedLot({ sellDate: "2026-03-20", pnlAbs: -40 }),
@@ -268,8 +269,10 @@ describe("computeMonthlyRealizedPnl", () => {
     expect(years).toEqual([
       {
         year: "2026",
-        months: [{ month: "2026-03", pnlAbs: 60, closedTrades: 2 }],
+        months: [{ month: "2026-03", pnlAbs: 60, closedTrades: 2, deployedCapital: 2000, returnPct: 3 }],
         yearTotal: 60,
+        yearDeployedCapital: 2000,
+        yearReturnPct: 3,
       },
     ]);
   });
@@ -284,6 +287,25 @@ describe("computeMonthlyRealizedPnl", () => {
     expect(years[0].months.map((m) => m.month)).toEqual(["2026-01", "2026-03"]);
     expect(years[0].yearTotal).toBe(170);
     expect(years[1].yearTotal).toBe(50);
+  });
+
+  it("weights the return % by each lot's own capital, not a plain average of per-lot returns", () => {
+    // A $10,000 trade making $100 (+1%) and a $100 trade making $50 (+50%) -
+    // naively averaging the two percentages would say +25.5%, but the
+    // month only actually returned $150 on $10,100 deployed - about +1.5%.
+    const years = computeMonthlyRealizedPnl([
+      closedLot({ sellDate: "2026-05-01", buyPrice: 100, qty: 100, pnlAbs: 100 }),
+      closedLot({ sellDate: "2026-05-10", buyPrice: 100, qty: 1, pnlAbs: 50 }),
+    ]);
+    const month = years[0].months[0];
+    expect(month.deployedCapital).toBe(10100);
+    expect(month.returnPct).toBeCloseTo(1.49, 2);
+  });
+
+  it("returnPct is null when there's no closed-lot capital to divide by (defensive - shouldn't happen in practice)", () => {
+    const years = computeMonthlyRealizedPnl([closedLot({ sellDate: "2026-06-01", buyPrice: 0, qty: 10, pnlAbs: 0 })]);
+    expect(years[0].months[0].returnPct).toBeNull();
+    expect(years[0].yearReturnPct).toBeNull();
   });
 });
 
