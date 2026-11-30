@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { Chip } from "@/components/Chip";
 import { EmptyState } from "@/components/EmptyState";
@@ -9,108 +8,10 @@ import type { CapitalTrackerPositionRow } from "@/lib/capital-tracker-data";
 import type { CashFlowRow } from "@/lib/db/schema-types";
 import { formatMoney, formatPct } from "@/lib/format-money";
 import { quoteKey, useQuotes } from "@/lib/use-quotes";
+import { InlineSellForm } from "./InlineSellForm";
 
 function colorFor(value: number): string {
   return value > 0 ? "text-pos" : value < 0 ? "text-neg" : "text-muted";
-}
-
-function CloseTradeForm({ symbol, maxQty, onDone }: { symbol: string; maxQty: number; onDone: () => void }) {
-  const router = useRouter();
-  const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const data = new FormData(e.currentTarget);
-    const date = String(data.get("date") ?? "");
-    const qty = Number(data.get("qty"));
-    const price = Number(data.get("price"));
-    const feesRaw = String(data.get("fees") ?? "").trim();
-
-    if (!date || !Number.isFinite(qty) || qty <= 0 || !Number.isFinite(price) || price <= 0) {
-      setError("Enter a valid date, quantity and price.");
-      return;
-    }
-
-    setSubmitting(true);
-    setError(null);
-    try {
-      const res = await fetch("/api/trade-executions", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ date, symbol, side: "sell", qty, price, fees: feesRaw || null }),
-      });
-      if (!res.ok) throw new Error("Couldn't close the trade.");
-      router.refresh();
-      onDone();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Something went wrong.");
-    } finally {
-      setSubmitting(false);
-    }
-  }
-
-  return (
-    <form
-      onSubmit={handleSubmit}
-      className="flex flex-wrap items-end gap-2 rounded-lg border border-border-strong bg-panel-alt p-2.5"
-    >
-      <label className="text-[10px] text-muted">
-        Sell date
-        <input
-          type="date"
-          name="date"
-          required
-          className="mt-0.5 block min-h-[36px] w-36 rounded-md border border-border-strong bg-field px-2 text-sm text-text"
-        />
-      </label>
-      <label className="text-[10px] text-muted">
-        Qty
-        <input
-          type="number"
-          step="any"
-          min="0"
-          max={maxQty}
-          name="qty"
-          required
-          defaultValue={maxQty}
-          className="mt-0.5 block min-h-[36px] w-20 rounded-md border border-border-strong bg-field px-2 text-sm text-text"
-        />
-      </label>
-      <label className="text-[10px] text-muted">
-        Sell price
-        <input
-          type="number"
-          step="any"
-          min="0"
-          name="price"
-          required
-          className="mt-0.5 block min-h-[36px] w-24 rounded-md border border-border-strong bg-field px-2 text-sm text-text"
-        />
-      </label>
-      <label className="text-[10px] text-muted">
-        Fees
-        <input
-          type="number"
-          step="any"
-          min="0"
-          name="fees"
-          className="mt-0.5 block min-h-[36px] w-20 rounded-md border border-border-strong bg-field px-2 text-sm text-text"
-        />
-      </label>
-      <button
-        type="submit"
-        disabled={submitting}
-        className="min-h-[36px] rounded-md border border-gold bg-gold px-2.5 text-sm font-semibold text-bg hover:bg-gold-hover disabled:opacity-60"
-      >
-        {submitting ? "Saving…" : "Confirm sell"}
-      </button>
-      <button type="button" onClick={onDone} className="text-xs text-muted hover:text-text">
-        Cancel
-      </button>
-      {error && <span className="text-xs text-neg">{error}</span>}
-    </form>
-  );
 }
 
 /**
@@ -259,7 +160,12 @@ export function CapitalOverview({
                     closing ? (
                       <tr key={`${p.symbol}-close`} className="border-b border-border/60">
                         <td colSpan={10} className="px-3 py-2.5">
-                          <CloseTradeForm symbol={p.symbol} maxQty={p.qty} onDone={() => setClosingSymbol(null)} />
+                          <InlineSellForm
+                            symbol={p.symbol}
+                            defaultQty={p.qty}
+                            maxQty={p.qty}
+                            onDone={() => setClosingSymbol(null)}
+                          />
                         </td>
                       </tr>
                     ) : null,

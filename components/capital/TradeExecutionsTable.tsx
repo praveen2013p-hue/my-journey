@@ -6,6 +6,7 @@ import { Chip } from "@/components/Chip";
 import { EmptyState } from "@/components/EmptyState";
 import type { TradeExecutionRow } from "@/lib/db/schema-types";
 import { formatMoney } from "@/lib/format-money";
+import { InlineSellForm } from "./InlineSellForm";
 
 function fmtQty(value: number): string {
   return value.toLocaleString("en-US", { maximumFractionDigits: 4 });
@@ -135,6 +136,7 @@ function EditExecutionForm({ execution, onDone }: { execution: TradeExecutionRow
 export function TradeExecutionsTable({ executions }: { executions: TradeExecutionRow[] }) {
   const router = useRouter();
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [sellingId, setSellingId] = useState<string | null>(null);
 
   async function handleDelete(id: string) {
     if (!confirm("Delete this execution? FIFO matching will be recomputed without it. This can't be undone.")) return;
@@ -177,9 +179,24 @@ export function TradeExecutionsTable({ executions }: { executions: TradeExecutio
               </td>
               <td className="whitespace-nowrap px-3 py-2.5 text-right">
                 <div className="flex justify-end gap-2">
+                  {exec.side === "buy" && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingId(null);
+                        setSellingId(sellingId === exec.id ? null : exec.id);
+                      }}
+                      className="rounded-md border border-border-strong bg-panel-alt px-2 py-1 text-xs font-medium hover:bg-panel"
+                    >
+                      Sell
+                    </button>
+                  )}
                   <button
                     type="button"
-                    onClick={() => setEditingId(editingId === exec.id ? null : exec.id)}
+                    onClick={() => {
+                      setSellingId(null);
+                      setEditingId(editingId === exec.id ? null : exec.id);
+                    }}
                     className="rounded-md border border-border-strong bg-panel-alt px-2 py-1 text-xs font-medium hover:bg-panel"
                   >
                     Edit
@@ -198,6 +215,13 @@ export function TradeExecutionsTable({ executions }: { executions: TradeExecutio
               <tr key={`${exec.id}-edit`} className="border-b border-border/60">
                 <td colSpan={7} className="px-3 py-2.5">
                   <EditExecutionForm execution={exec} onDone={() => setEditingId(null)} />
+                </td>
+              </tr>
+            ) : null,
+            sellingId === exec.id ? (
+              <tr key={`${exec.id}-sell`} className="border-b border-border/60">
+                <td colSpan={7} className="px-3 py-2.5">
+                  <InlineSellForm symbol={exec.symbol} defaultQty={exec.qty} onDone={() => setSellingId(null)} />
                 </td>
               </tr>
             ) : null,
