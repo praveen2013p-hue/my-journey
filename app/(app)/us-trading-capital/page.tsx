@@ -86,7 +86,12 @@ export default async function UsTradingCapitalPage() {
             symbolOptions={data.positions.map((p) => p.symbol)}
           />
         </div>
-        <TradeExecutionsTable executions={data.executions} />
+        <TradeExecutionsTable
+          executions={data.executions}
+          closedLots={data.closedLots}
+          openLots={data.openLots}
+          unmatchedSells={data.unmatchedSells}
+        />
       </section>
     </>
   );

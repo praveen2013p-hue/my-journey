@@ -6,7 +6,7 @@
  */
 
 import type { CashFlowRow, TradeExecutionRow } from "./db/schema-types";
-import type { ClosedLot, OpenLot } from "./fifo";
+import type { ClosedLot, OpenLot, UnmatchedSell } from "./fifo";
 import { daysBetween } from "./trade-stats";
 import { computeXirr, daysSinceEpoch } from "./xirr";
 
@@ -194,4 +194,52 @@ export function computeMonthlyRealizedPnl(closedLots: ClosedLot[]): YearlyRealiz
   years.sort((a, b) => (a.year < b.year ? 1 : -1)); // most recent year first, matching the dashboard convention elsewhere
 
   return years;
+}
+
+export type TradeLogRow =
+  | { kind: "completed"; closedLot: ClosedLot }
+  | { kind: "open"; execution: TradeExecutionRow; remainingQty: number }
+  | { kind: "unmatched_sell"; execution: TradeExecutionRow; unmatchedQty: number };
+
+/**
+ * Builds the Trades log's rows (direct ask: "if i log the sell trade on
+ * the same trade on which i have bought... there should not be a separate
+ * entry for the sell rather it should be like trade Completed and then
+ * show return made in ... days"). A buy that's fully sold off disappears
+ * as its own row and surfaces only as one or more "completed" rows (one
+ * per matched sell, from FIFO's closedLots) - a buy still holding any
+ * open quantity keeps its own row (as before), since there's nothing to
+ * summarize yet. A sell is only ever shown on its own when part of it
+ * couldn't be matched to any buy (oversold) - that's a data problem to
+ * flag, not ordinary closed-trade history.
+ */
+export function buildTradeLog(
+  executions: TradeExecutionRow[],
+  closedLots: ClosedLot[],
+  openLots: OpenLot[],
+  unmatchedSells: UnmatchedSell[],
+): TradeLogRow[] {
+  const openQtyByBuyExecutionId = new Map(openLots.map((l) => [l.buyExecutionId, l.qty]));
+  const unmatchedQtyBySellExecutionId = new Map(unmatchedSells.map((u) => [u.sellExecutionId, u.qty]));
+
+  const rows: TradeLogRow[] = closedLots.map((closedLot) => ({ kind: "completed", closedLot }));
+
+  for (const execution of executions) {
+    if (execution.side === "buy") {
+      const remainingQty = openQtyByBuyExecutionId.get(execution.id);
+      if (remainingQty !== undefined && remainingQty > 0) {
+        rows.push({ kind: "open", execution, remainingQty });
+      }
+    } else {
+      const unmatchedQty = unmatchedQtyBySellExecutionId.get(execution.id);
+      if (unmatchedQty !== undefined && unmatchedQty > 0) {
+        rows.push({ kind: "unmatched_sell", execution, unmatchedQty });
+      }
+    }
+  }
+
+  function rowDate(row: TradeLogRow): string {
+    return row.kind === "completed" ? row.closedLot.sellDate : row.execution.date;
+  }
+  return rows.sort((a, b) => (rowDate(a) < rowDate(b) ? 1 : rowDate(a) > rowDate(b) ? -1 : 0));
 }

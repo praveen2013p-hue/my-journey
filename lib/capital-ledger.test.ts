@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { CashFlowRow, TradeExecutionRow } from "./db/schema-types";
 import {
+  buildTradeLog,
   computeCashBalance,
   computeEquity,
   computeMonthlyRealizedPnl,
@@ -9,7 +10,7 @@ import {
   computeXirrForCapitalTracker,
   wouldCashGoNegative,
 } from "./capital-ledger";
-import type { ClosedLot, OpenLot } from "./fifo";
+import type { ClosedLot, OpenLot, UnmatchedSell } from "./fifo";
 
 let seq = 0;
 function cashFlow(overrides: Partial<CashFlowRow>): CashFlowRow {
@@ -283,6 +284,62 @@ describe("computeMonthlyRealizedPnl", () => {
     expect(years[0].months.map((m) => m.month)).toEqual(["2026-01", "2026-03"]);
     expect(years[0].yearTotal).toBe(170);
     expect(years[1].yearTotal).toBe(50);
+  });
+});
+
+function unmatchedSell(overrides: Partial<UnmatchedSell>): UnmatchedSell {
+  return {
+    sellExecutionId: "sell-1",
+    symbol: "AAPL",
+    date: "2026-01-20",
+    qty: 2,
+    ...overrides,
+  };
+}
+
+describe("buildTradeLog", () => {
+  it("a fully-closed buy shows only as one completed row, not a separate buy row", () => {
+    const buy = execution({ side: "buy", qty: 10, date: "2026-01-01" });
+    const sell = execution({ side: "sell", qty: 10, date: "2026-01-15" });
+    const lot = closedLot({ buyExecutionId: buy.id, sellExecutionId: sell.id, qty: 10 });
+    const rows = buildTradeLog([buy, sell], [lot], [], []);
+    expect(rows).toEqual([{ kind: "completed", closedLot: lot }]);
+  });
+
+  it("a buy with nothing sold against it shows as one open row", () => {
+    const buy = execution({ side: "buy", qty: 10, date: "2026-01-01" });
+    const lot = openLot({ buyExecutionId: buy.id, qty: 10, buyDate: "2026-01-01" });
+    const rows = buildTradeLog([buy], [], [lot], []);
+    expect(rows).toEqual([{ kind: "open", execution: buy, remainingQty: 10 }]);
+  });
+
+  it("a partially-sold buy shows both its open row (remaining qty) and a completed row (sold portion)", () => {
+    const buy = execution({ side: "buy", qty: 10, date: "2026-01-01" });
+    const sell = execution({ side: "sell", qty: 4, date: "2026-01-10" });
+    const open = openLot({ buyExecutionId: buy.id, qty: 6, buyDate: "2026-01-01" });
+    const lot = closedLot({ buyExecutionId: buy.id, sellExecutionId: sell.id, qty: 4 });
+    const rows = buildTradeLog([buy, sell], [lot], [open], []);
+    expect(rows).toContainEqual({ kind: "open", execution: buy, remainingQty: 6 });
+    expect(rows).toContainEqual({ kind: "completed", closedLot: lot });
+    expect(rows).toHaveLength(2);
+  });
+
+  it("an oversold sell shows the unmatched portion as its own row", () => {
+    const sell = execution({ side: "sell", qty: 10, date: "2026-01-20" });
+    const unmatched = unmatchedSell({ sellExecutionId: sell.id, qty: 10 });
+    const rows = buildTradeLog([sell], [], [], [unmatched]);
+    expect(rows).toEqual([{ kind: "unmatched_sell", execution: sell, unmatchedQty: 10 }]);
+  });
+
+  it("sorts rows by their most relevant date, newest first", () => {
+    const oldBuy = execution({ side: "buy", qty: 5, date: "2025-01-01" });
+    const openRow = openLot({ buyExecutionId: oldBuy.id, qty: 5, buyDate: "2025-01-01" });
+    const lot = closedLot({ buyDate: "2025-06-01", sellDate: "2026-03-01" });
+    const unmatchedSellExec = execution({ side: "sell", qty: 1, date: "2025-09-01" });
+    const unmatched = unmatchedSell({ sellExecutionId: unmatchedSellExec.id, date: "2025-09-01", qty: 1 });
+
+    const rows = buildTradeLog([oldBuy, unmatchedSellExec], [lot], [openRow], [unmatched]);
+    expect(rows.map((r) => r.kind)).toEqual(["completed", "unmatched_sell", "open"]);
   });
 });
 
