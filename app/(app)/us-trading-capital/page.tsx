@@ -77,7 +77,15 @@ export default async function UsTradingCapitalPage() {
       </details>
 
       <section className="flex flex-col gap-3">
-        <h2 className="text-xs font-semibold uppercase tracking-wider text-muted">Trades</h2>
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-xs font-semibold uppercase tracking-wider text-muted">Trades</h2>
+          <AddExecutionModal
+            strategyTagNames={data.strategyTagNames}
+            initialSide="sell"
+            buttonLabel="+ Log sell"
+            symbolOptions={data.positions.map((p) => p.symbol)}
+          />
+        </div>
         <TradeExecutionsTable executions={data.executions} />
       </section>
     </>
