@@ -20,6 +20,9 @@ function roundCents(value: number): number {
   return Math.round(value * 100) / 100;
 }
 
+/** Below this, a remaining qty/sell is treated as fully consumed - guards against float residue (e.g. 0.1 - 0.1 share lots leaving 1e-16) instead of leaving a lot "open" forever or a complete sell flagged as unmatched. */
+const QTY_EPSILON = 1e-9;
+
 /** Buy-side only - mirrors lib/trade-stats.ts's rMultiple, self-contained here since fifo.ts has no TradeRow to depend on. */
 function rMultiple(buyPrice: number, stopLoss: number | null, sellPrice: number): number | null {
   if (stopLoss === null) return null;
@@ -164,10 +167,13 @@ export function matchFifoLots(executions: TradeExecutionRow[]): FifoResult {
 
       lot.remainingQty -= matchedQty;
       remainingSellQty -= matchedQty;
-      if (lot.remainingQty <= 0) queue.shift();
+      if (lot.remainingQty <= QTY_EPSILON) {
+        lot.remainingQty = 0;
+        queue.shift();
+      }
     }
 
-    if (remainingSellQty > 0) {
+    if (remainingSellQty > QTY_EPSILON) {
       unmatchedSells.push({ sellExecutionId: exec.id, symbol: exec.symbol, date: exec.date, qty: remainingSellQty });
     }
   }

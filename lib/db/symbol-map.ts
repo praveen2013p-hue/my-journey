@@ -51,7 +51,7 @@ function isSimpleTicker(ticker: string): boolean {
 export async function resolveOrCreateSymbolMapping(
   market: Market,
   tvTicker: string,
-  exchange: string,
+  exchange: string | null,
 ): Promise<SymbolMapRow> {
   const existing = await getSymbolMapping(market, tvTicker);
   if (existing) return existing;

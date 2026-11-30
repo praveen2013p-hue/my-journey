@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Chip } from "@/components/Chip";
 import { EmptyState } from "@/components/EmptyState";
 import { computeXirrForCapitalTracker } from "@/lib/capital-ledger";
@@ -133,21 +133,28 @@ export function CapitalOverview({
   const [closingSymbol, setClosingSymbol] = useState<string | null>(null);
   const quotes = useQuotes(positions.map((p) => ({ market: "US", symbol: p.providerSymbol })));
 
-  const livePositions = positions.map((p) => {
-    const live = p.providerSymbol ? (quotes.get(quoteKey("US", p.providerSymbol))?.price ?? null) : null;
-    const currentPrice = live ?? p.currentPrice;
-    const marketValue = currentPrice !== null ? currentPrice * p.qty : p.costBasis;
-    const unrealizedPnlAbs = marketValue - p.costBasis;
-    const unrealizedPnlPct = p.costBasis > 0 ? (unrealizedPnlAbs / p.costBasis) * 100 : null;
-    return { ...p, currentPrice, marketValue, unrealizedPnlAbs, unrealizedPnlPct };
-  });
+  const livePositions = useMemo(
+    () =>
+      positions.map((p) => {
+        const live = p.providerSymbol ? (quotes.get(quoteKey("US", p.providerSymbol))?.price ?? null) : null;
+        const currentPrice = live ?? p.currentPrice;
+        const marketValue = currentPrice !== null ? currentPrice * p.qty : p.costBasis;
+        const unrealizedPnlAbs = marketValue - p.costBasis;
+        const unrealizedPnlPct = p.costBasis > 0 ? (unrealizedPnlAbs / p.costBasis) * 100 : null;
+        return { ...p, currentPrice, marketValue, unrealizedPnlAbs, unrealizedPnlPct };
+      }),
+    [positions, quotes],
+  );
 
-  const positionsValue = livePositions.reduce((sum, p) => sum + p.marketValue, 0);
-  const equity = cashBalance + positionsValue;
-  const totalPnl = netContributions > 0 ? equity - netContributions : null;
-  const totalPnlPct = totalPnl !== null && netContributions > 0 ? (totalPnl / netContributions) * 100 : null;
-  const todayIso = new Date().toISOString().slice(0, 10);
-  const xirrPct = computeXirrForCapitalTracker(cashFlows, equity, todayIso);
+  const { equity, totalPnl, totalPnlPct, xirrPct } = useMemo(() => {
+    const positionsValue = livePositions.reduce((sum, p) => sum + p.marketValue, 0);
+    const equity = cashBalance + positionsValue;
+    const totalPnl = equity - netContributions;
+    const totalPnlPct = netContributions > 0 ? (totalPnl / netContributions) * 100 : null;
+    const todayIso = new Date().toISOString().slice(0, 10);
+    const xirrPct = computeXirrForCapitalTracker(cashFlows, equity, todayIso);
+    return { equity, totalPnl, totalPnlPct, xirrPct };
+  }, [livePositions, cashBalance, netContributions, cashFlows]);
 
   return (
     <div className="flex flex-col gap-5">
@@ -178,9 +185,9 @@ export function CapitalOverview({
             <div className="min-w-0">
               <div className="text-xs text-muted">Overall gain</div>
               <div
-                className={`mt-0.5 flex min-w-0 flex-wrap items-baseline gap-x-1.5 text-lg font-semibold tabular-nums ${totalPnl !== null ? colorFor(totalPnl) : "text-muted"}`}
+                className={`mt-0.5 flex min-w-0 flex-wrap items-baseline gap-x-1.5 text-lg font-semibold tabular-nums ${colorFor(totalPnl)}`}
               >
-                <span className="truncate">{totalPnl !== null ? formatMoney("US", totalPnl) : "—"}</span>
+                <span className="truncate">{formatMoney("US", totalPnl)}</span>
                 {totalPnlPct !== null && (
                   <span className="min-w-0 truncate text-xs font-medium text-muted">({formatPct(totalPnlPct)})</span>
                 )}

@@ -14,7 +14,7 @@ import { computeCashBalance, computeNetContributions, computePositions, type Pos
 import { listCashFlows } from "./db/cash-flows";
 import type { CashFlowRow, TradeExecutionRow } from "./db/schema-types";
 import { listStrategyTags } from "./db/strategy-tags";
-import { getSymbolMapping } from "./db/symbol-map";
+import { listSymbolMappingsForTickers } from "./db/symbol-map";
 import { listTradeExecutions } from "./db/trade-executions";
 import { matchFifoLots, type ClosedLot, type UnmatchedSell } from "./fifo";
 
@@ -44,12 +44,11 @@ export async function getCapitalTrackerPageData(userId: string): Promise<Capital
 
   const { closedLots, openLots, unmatchedSells } = matchFifoLots(executions);
   const basePositions = computePositions(openLots, new Map(), todayIso);
-  const positions: CapitalTrackerPositionRow[] = await Promise.all(
-    basePositions.map(async (p) => {
-      const mapping = await getSymbolMapping("US", p.symbol);
-      return { ...p, providerSymbol: mapping?.status === "mapped" ? mapping.yahoo_symbol : null };
-    }),
-  );
+  const mappings = await listSymbolMappingsForTickers("US", basePositions.map((p) => p.symbol));
+  const positions: CapitalTrackerPositionRow[] = basePositions.map((p) => {
+    const mapping = mappings.get(p.symbol);
+    return { ...p, providerSymbol: mapping?.status === "mapped" ? mapping.yahoo_symbol : null };
+  });
   const cashBalance = computeCashBalance(cashFlows, executions);
   const netContributions = computeNetContributions(cashFlows);
 

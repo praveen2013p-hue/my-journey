@@ -161,4 +161,17 @@ describe("matchFifoLots", () => {
     expect(result.closedLots[0].symbol).toBe("AAPL");
     expect(result.openLots).toEqual([expect.objectContaining({ symbol: "MSFT", qty: 5 })]);
   });
+
+  it("fully closes a fractional-share lot even when float subtraction leaves a tiny positive residue", () => {
+    // 0.1 + 0.1 + 0.1 === 0.30000000000000004 in IEEE 754 - selling the
+    // "same" 0.3 shares in one sell then leaves a residue of ~5.5e-17,
+    // which a naive `remainingQty <= 0` check does not treat as closed.
+    const buyQty = 0.1 + 0.1 + 0.1;
+    const buy = execution({ side: "buy", qty: buyQty, price: 100, date: "2026-01-01" });
+    const sell = execution({ side: "sell", qty: 0.3, price: 110, date: "2026-01-02" });
+    const result = matchFifoLots([buy, sell]);
+    expect(result.openLots).toHaveLength(0);
+    expect(result.unmatchedSells).toHaveLength(0);
+    expect(result.closedLots).toHaveLength(1);
+  });
 });
