@@ -1,19 +1,49 @@
+"use client";
+
+import { useEffect, useState } from "react";
 import { EmptyState } from "@/components/EmptyState";
 import type { YearlyRealizedPnl } from "@/lib/capital-ledger";
-import { formatMoney } from "@/lib/format-money";
-import { monthLabel } from "@/lib/month-utils";
+import { MonthlyPnlYearGrid } from "./MonthlyPnlYearGrid";
+import { MonthlyPnlYearSection } from "./MonthlyPnlYearSection";
 
-function colorFor(value: number): string {
-  return value > 0 ? "text-pos" : value < 0 ? "text-neg" : "text-muted";
-}
+type ViewMode = "list" | "grid";
+
+const VIEW_STORAGE_KEY = "mj.capitalTracker.monthlyPnlView";
 
 /**
  * Booked profit by month, grouped by year (direct ask: "see month wise how
  * much profit I have made and in which year"). This is realized P&L from
  * closed trades only - the app doesn't keep historical daily prices, so it
  * can't also show what an open position was worth at a past month's end.
+ *
+ * List (stacked, collapsible-per-year) vs Grid (square year tiles, click to
+ * see that year's months) - a look preference, not new data, same toggle as
+ * Mutual Funds/NPS (components/mutual-funds/YearGroupsView.tsx).
  */
 export function MonthlyPnlSection({ years }: { years: YearlyRealizedPnl[] }) {
+  const [view, setView] = useState<ViewMode>("list");
+
+  useEffect(() => {
+    try {
+      const stored = window.localStorage.getItem(VIEW_STORAGE_KEY);
+      if (stored === "list" || stored === "grid") {
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        setView(stored);
+      }
+    } catch {
+      // localStorage unavailable (private window etc.) - default to list.
+    }
+  }, []);
+
+  function choose(next: ViewMode) {
+    setView(next);
+    try {
+      window.localStorage.setItem(VIEW_STORAGE_KEY, next);
+    } catch {
+      // ignore
+    }
+  }
+
   if (years.length === 0) {
     return (
       <section className="rounded-xl border border-border bg-panel p-5">
@@ -25,41 +55,37 @@ export function MonthlyPnlSection({ years }: { years: YearlyRealizedPnl[] }) {
 
   return (
     <section className="flex flex-col gap-3">
-      <h2 className="text-xs font-semibold uppercase tracking-wider text-muted">Realized P&amp;L by month</h2>
-      {years.map((group, i) => (
-        <details key={group.year} className="group rounded-xl border border-border bg-panel" open={i === 0}>
-          <summary className="flex cursor-pointer select-none list-none items-center justify-between gap-3 px-5 py-4">
-            <span className="text-base font-semibold">{group.year}</span>
-            <span className={`text-sm font-semibold tabular-nums ${colorFor(group.yearTotal)}`}>
-              {formatMoney("US", group.yearTotal)}
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="text-xs font-semibold uppercase tracking-wider text-muted">Realized P&amp;L by month</h2>
+        <div className="flex gap-2">
+          {(["list", "grid"] as ViewMode[]).map((mode) => (
+            <span
+              key={mode}
+              role="button"
+              tabIndex={0}
+              onClick={() => choose(mode)}
+              onKeyDown={(e) => e.key === "Enter" && choose(mode)}
+              className={`cursor-pointer rounded-full border px-3.5 py-1.5 text-sm font-medium capitalize ${
+                view === mode
+                  ? "border-gold-border bg-gold-wash-strong text-gold-light"
+                  : "border-border-strong text-muted"
+              }`}
+            >
+              {mode}
             </span>
-          </summary>
-          <div className="border-t border-border p-3">
-            <div className="overflow-x-auto">
-              <table className="w-full border-collapse">
-                <thead>
-                  <tr className="border-b border-border text-xs text-muted">
-                    <th className="whitespace-nowrap px-3 py-2.5 text-left font-semibold">Month</th>
-                    <th className="whitespace-nowrap px-3 py-2.5 text-right font-semibold">Closed trades</th>
-                    <th className="whitespace-nowrap px-3 py-2.5 text-right font-semibold">Realized P&amp;L</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {[...group.months].reverse().map((m) => (
-                    <tr key={m.month} className="border-b border-border/60">
-                      <td className="whitespace-nowrap px-3 py-2.5 font-medium">{monthLabel(m.month)}</td>
-                      <td className="whitespace-nowrap px-3 py-2.5 text-right">{m.closedTrades}</td>
-                      <td className={`whitespace-nowrap px-3 py-2.5 text-right tabular-nums ${colorFor(m.pnlAbs)}`}>
-                        {formatMoney("US", m.pnlAbs)}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </details>
-      ))}
+          ))}
+        </div>
+      </div>
+
+      {view === "grid" ? (
+        <MonthlyPnlYearGrid groups={years} />
+      ) : (
+        <div className="flex flex-col gap-3">
+          {years.map((group, i) => (
+            <MonthlyPnlYearSection key={group.year} group={group} defaultOpen={i === 0} />
+          ))}
+        </div>
+      )}
     </section>
   );
 }
