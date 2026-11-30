@@ -1,9 +1,9 @@
 /**
- * Pure P&L / stats math for the Journal summary cards (BRIEF.md §7.4) and
- * the Performance page's trade stats (§15.1). No I/O here - callers pass
- * in trades (already filtered to one market, since India ₹ and US $ are
- * never combined) and live prices; this file only does arithmetic, so it
- * can be unit-tested without a database or network call.
+ * Pure P&L / stats math for the Performance page's trade stats (§15.1) and
+ * Weekly Review's weekly win rate. No I/O here - callers pass in trades
+ * (already filtered to one market, since India ₹ and US $ are never
+ * combined); this file only does arithmetic, so it can be unit-tested
+ * without a database or network call.
  */
 
 import type { TradeRow } from "./db/schema-types";
@@ -27,14 +27,6 @@ export interface ClosedTradeResult {
   rMultiple: number | null;
 }
 
-export interface OpenTradeResult {
-  trade: TradeRow;
-  livePrice: number | null;
-  pnlAbs: number | null;
-  pnlPct: number | null;
-  holdingDays: number;
-}
-
 /** This app only ever tracks a buy then a sell (no short-side field) - risk per share is buy price minus stop, so a stop at or above the buy price has no defined risk to divide by. */
 export function rMultiple(trade: TradeRow, sellPrice: number): number | null {
   if (trade.stop_loss === null) return null;
@@ -56,16 +48,6 @@ export function closedTradePnl(trade: TradeRow): ClosedTradeResult | null {
     holdingDays: daysBetween(trade.buy_date, sellDate),
     rMultiple: rMultiple(trade, sellPrice),
   };
-}
-
-export function openTradePnl(
-  trade: TradeRow,
-  livePrice: number | null,
-  todayIsoDate: string,
-): OpenTradeResult {
-  const pnlAbs = livePrice !== null ? (livePrice - trade.buy_price) * trade.quantity : null;
-  const pnlPct = livePrice !== null ? ((livePrice - trade.buy_price) / trade.buy_price) * 100 : null;
-  return { trade, livePrice, pnlAbs, pnlPct, holdingDays: daysBetween(trade.buy_date, todayIsoDate) };
 }
 
 export interface TradeStatsSummary {
@@ -172,58 +154,6 @@ export interface StrategyResult {
   winRate: number | null;
   avgReturnPct: number;
   totalPnl: number;
-}
-
-export interface YearlyBreakdownGroup<T> {
-  year: string;
-  /** Same order as the input for that year (caller controls overall ordering, e.g. newest-first). */
-  trades: T[];
-  totalPnl: number;
-  winRate: number;
-  avgHoldingDays: number;
-}
-
-/**
- * Groups closed trades by the year each one closed, with one-pass
- * per-year totals - like a mutual fund's yearly statement (direct ask,
- * not in BRIEF.md §7.4 - DECISIONS.md). Generic over T so a caller can
- * pass a richer row type (e.g. Journal's ClosedTradeRowView, which also
- * carries exchange/strategy name for display) without this file needing
- * to know about it. A row with no sell_date (shouldn't happen for a
- * truly closed trade, but the type doesn't guarantee it) is grouped
- * under "Unknown" rather than throwing.
- */
-export function computeYearlyBreakdown<T extends { trade: TradeRow; pnlAbs: number; holdingDays: number }>(
-  closedTrades: T[],
-): YearlyBreakdownGroup<T>[] {
-  const byYear = new Map<string, T[]>();
-  for (const row of closedTrades) {
-    const year = row.trade.sell_date?.slice(0, 4) ?? "Unknown";
-    const list = byYear.get(year) ?? [];
-    list.push(row);
-    byYear.set(year, list);
-  }
-
-  const groups: YearlyBreakdownGroup<T>[] = [];
-  for (const [year, trades] of byYear) {
-    let totalPnl = 0;
-    let wins = 0;
-    let totalDays = 0;
-    for (const t of trades) {
-      totalPnl += t.pnlAbs;
-      if (t.pnlAbs > 0) wins += 1;
-      totalDays += t.holdingDays;
-    }
-    groups.push({
-      year,
-      trades,
-      totalPnl,
-      winRate: (wins / trades.length) * 100,
-      avgHoldingDays: totalDays / trades.length,
-    });
-  }
-
-  return groups.sort((a, b) => (a.year < b.year ? 1 : -1));
 }
 
 /** Groups closed trades by strategy tag (BRIEF.md §7.4 "per-strategy results table"). */

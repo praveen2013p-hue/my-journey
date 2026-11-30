@@ -2,8 +2,9 @@
  * Server-side data assembly for the Weekly Review page (BRIEF.md §7.5):
  * "Auto-generated page per week... Deterministic summaries only (no AI
  * calls)." Everything here is a plain aggregation of data already stored
- * by the webhook and the Journal - no judgment calls, no generated text
- * beyond simple templated sentences built in the page component.
+ * by the webhook and the trade log (`trades` table) - no judgment calls,
+ * no generated text beyond simple templated sentences built in the page
+ * component.
  */
 
 import { addDays, format, subDays } from "date-fns";

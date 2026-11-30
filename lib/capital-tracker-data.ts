@@ -1,11 +1,12 @@
 /**
- * Server-side data assembly for the Capital & Return Tracker page (direct
- * ask, replaces the old monthly US Trading Capital tracker - DECISIONS.md).
- * Mirrors the pattern in lib/breakouts-data.ts / lib/journal-data.ts: this
- * does the DB reads and FIFO matching, the page component just renders.
+ * Server-side data assembly for the Capital & Return Tracker page ("US
+ * Market Business" - direct ask, replaces the old monthly US Trading
+ * Capital tracker - DECISIONS.md). Mirrors the pattern in
+ * lib/breakouts-data.ts: this does the DB reads and FIFO matching, the
+ * page component just renders.
  *
  * Live prices for open positions are deliberately left to the client via
- * `useQuotes`, the same mechanism Journal/Breakouts use - this module
+ * `useQuotes`, the same mechanism Breakouts/Sectors use - this module
  * returns positions valued at cost only; the client overlays the live
  * price and unrealized P&L once a quote arrives.
  */

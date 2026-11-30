@@ -56,10 +56,10 @@ export async function POST(request: Request): Promise<NextResponse> {
   }
 
   // So the Positions view can resolve a live quote for this ticker the same
-  // way Journal does for alert-derived tickers (BRIEF.md §17.7). There's no
-  // exchange picker in this form, and Yahoo doesn't need one to price a US
-  // ticker - exchange is display-only metadata, so leave it unset rather
-  // than asserting a specific (often wrong, e.g. NYSE) exchange.
+  // way Breakouts/Sectors do for alert-derived tickers (BRIEF.md §17.7).
+  // There's no exchange picker in this form, and Yahoo doesn't need one to
+  // price a US ticker - exchange is display-only metadata, so leave it
+  // unset rather than asserting a specific (often wrong, e.g. NYSE) exchange.
   await resolveOrCreateSymbolMapping("US", symbol, null);
 
   const execution = await createTradeExecution(session.userId, {

@@ -101,7 +101,7 @@ export function NetWorthIcon(props: SVGProps<SVGSVGElement>) {
   );
 }
 
-export function UsTradingCapitalIcon(props: SVGProps<SVGSVGElement>) {
+export function UsMarketBusinessIcon(props: SVGProps<SVGSVGElement>) {
   return (
     <Icon {...props}>
       <rect x="2.5" y="6" width="19" height="12" rx="2" />
@@ -129,7 +129,7 @@ export function PencilIcon(props: SVGProps<SVGSVGElement>) {
   );
 }
 
-export function JournalIcon(props: SVGProps<SVGSVGElement>) {
+export function TradingIcon(props: SVGProps<SVGSVGElement>) {
   return (
     <Icon {...props}>
       <path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z" />

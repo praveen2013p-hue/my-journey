@@ -1,7 +1,7 @@
 /**
  * Generic "yyyy-mm-01" string helpers shared by every month-by-month
  * tracker (Mutual Funds, NPS, ...) - plain integer/string arithmetic,
- * never a `Date` object (the same reason as `lib/journal-calendar.ts`: a
+ * never a `Date` object (the same reason as elsewhere in this codebase: a
  * `Date`-based computation that happens to be read back with local
  * getters is a latent timezone bug, so this avoids `Date` entirely).
  */

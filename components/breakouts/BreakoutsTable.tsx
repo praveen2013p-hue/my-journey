@@ -4,7 +4,7 @@ import dynamic from "next/dynamic";
 import { useMemo, useState } from "react";
 import { Chip, gradeVariant } from "@/components/Chip";
 import { TradingViewLink } from "@/components/TradingViewLink";
-import { AddToButton } from "@/components/journal/AddToButton";
+import { AddToButton } from "@/components/trades/AddToButton";
 import type { BreakoutRow } from "@/lib/breakouts-data";
 import type { SignalType } from "@/lib/db/schema-types";
 import { quoteKey, useQuotes } from "@/lib/use-quotes";

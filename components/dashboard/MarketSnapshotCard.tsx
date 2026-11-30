@@ -40,7 +40,7 @@ function DistributionDaysLine({ count }: { count: number | null }) {
   );
 }
 
-/** Dashboard's "Market snapshot" widget - broad index levels, not individual stocks. Replaces the old Open trades/P&L widget (that data already lives on the Journal page). */
+/** Dashboard's "Market snapshot" widget - broad index levels, not individual stocks. Replaces the old Open trades/P&L widget (that data already lives on the Performance/Weekly Review pages). */
 export function MarketSnapshotCard({
   india,
   us,

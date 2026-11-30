@@ -1,7 +1,8 @@
 /**
  * India ₹ and US $ amounts are never combined (BRIEF.md §2) and each uses
- * its own digit grouping (lakhs/crores vs thousands) - shared by Journal,
- * the Dashboard open-trades widget, and Performance.
+ * its own digit grouping (lakhs/crores vs thousands) - shared across the
+ * whole app (Performance, Weekly Review, US Market Business, Mutual
+ * Funds, NPS, Net Worth, ...).
  */
 
 import type { Market } from "./db/schema-types";

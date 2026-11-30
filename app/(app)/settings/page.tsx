@@ -4,7 +4,7 @@ import { StrategyTagsManager } from "@/components/settings/StrategyTagsManager";
 import { UnresolvedSectorSymbols } from "@/components/settings/UnresolvedSectorSymbols";
 import { DataFreshnessStrip } from "@/components/DataFreshnessStrip";
 import { PageHeader } from "@/components/PageHeader";
-import { JournalIcon, RefreshIcon, SectorsIcon, SettingsIcon } from "@/components/icons";
+import { RefreshIcon, SectorsIcon, SettingsIcon, TradingIcon } from "@/components/icons";
 import { verifySession } from "@/lib/auth/dal";
 import { isOwnerEmail } from "@/lib/auth/allowed-emails";
 import { getAlertHealth } from "@/lib/alert-health";
@@ -47,7 +47,7 @@ function parseBackfillResult(raw: string | undefined): BackfillResult | null {
 const CATEGORIES = [
   { id: "general", label: "General", icon: SettingsIcon },
   { id: "market-data", label: "Market Data", icon: SectorsIcon },
-  { id: "trading", label: "Trading", icon: JournalIcon },
+  { id: "trading", label: "Trading", icon: TradingIcon },
   { id: "maintenance", label: "Maintenance", icon: RefreshIcon },
 ] as const;
 
@@ -358,8 +358,8 @@ export default async function SettingsPage({
       <CategorySection
         id="trading"
         title="Trading"
-        description="Strategy tags for the Journal, and the health of your incoming alerts"
-        icon={JournalIcon}
+        description="Strategy tags for your trades, and the health of your incoming alerts"
+        icon={TradingIcon}
       >
         <StrategyTagsManager tags={strategyTags} />
 

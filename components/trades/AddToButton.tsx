@@ -6,11 +6,12 @@ import { PlusIcon } from "@/components/icons";
 import type { Market } from "@/lib/db/schema-types";
 
 /**
- * Per-row "Add to ▾" action for Breakouts/Pullbacks (BRIEF.md-adjacent
- * feature request): a small extensible menu, Journal today, a Watchlist
- * placeholder for later. Journal add is a quick form prefilled from the
- * alert (ticker/market/trigger price/alert_id) so logging a trade from
- * the table doesn't need the full Add Trade modal.
+ * Per-row "Add to ▾" action for Breakouts/Pullbacks/Sectors: a small
+ * extensible menu, Trade Log today, a Watchlist placeholder for later.
+ * Trade Log add is a quick form prefilled from the alert (ticker/market/
+ * trigger price/alert_id) logged into the same `trades` table Performance
+ * and Weekly Review read from, so a trade shows up there without needing
+ * a dedicated add-trade page of its own.
  */
 export function AddToButton({
   market,
@@ -85,7 +86,7 @@ export function AddToButton({
           stop_loss: stopLoss,
         }),
       });
-      if (!res.ok) throw new Error("Couldn't add to Journal.");
+      if (!res.ok) throw new Error("Couldn't log the trade.");
       setModalOpen(false);
       setSaved(true);
       router.refresh();
@@ -120,7 +121,7 @@ export function AddToButton({
             }}
             className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-sm hover:bg-panel-alt"
           >
-            <PlusIcon /> Journal
+            <PlusIcon /> Trade Log
           </button>
           <button
             type="button"
@@ -138,12 +139,12 @@ export function AddToButton({
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
           role="dialog"
           aria-modal="true"
-          aria-label="Add to Journal"
+          aria-label="Add to Trade Log"
         >
           <div className="w-full max-w-sm rounded-xl border border-border bg-panel p-5">
             <div className="mb-3 flex items-center justify-between">
               <h2 className="text-base font-semibold">
-                Add {ticker} to Journal · {market === "IN" ? "India ₹" : "US $"}
+                Add {ticker} to Trade Log · {market === "IN" ? "India ₹" : "US $"}
               </h2>
               <button
                 type="button"
