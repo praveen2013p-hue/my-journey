@@ -1,20 +1,16 @@
 import { redirect } from "next/navigation";
+import { LoginForm } from "@/components/LoginForm";
 import { LoginQuoteRotator } from "@/components/LoginQuoteRotator";
+import { isAccessCodeConfigured } from "@/lib/auth/access-code";
 import { getAllowedEmails } from "@/lib/auth/allowed-emails";
 import { getOptionalSession } from "@/lib/auth/dal";
 import { getAppSettings } from "@/lib/db/settings";
 import { listActiveQuotes, seedQuotesIfEmpty } from "@/lib/db/quotes";
 import { QUOTE_SEED } from "@/lib/quotes-seed";
 
-export default async function LoginPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ error?: string }>;
-}) {
+export default async function LoginPage() {
   const session = await getOptionalSession();
   if (session) redirect("/dashboard");
-
-  const { error } = await searchParams;
 
   await seedQuotesIfEmpty(QUOTE_SEED);
   const [appSettings, quoteRows] = await Promise.all([getAppSettings(), listActiveQuotes()]);
@@ -28,6 +24,7 @@ export default async function LoginPage({
   const initialIndex = quotes.length > 0 ? Math.floor(Math.random() * quotes.length) : 0;
 
   const allowedEmails = getAllowedEmails();
+  const accessCodeConfigured = isAccessCodeConfigured();
 
   return (
     <div className="relative min-h-screen w-full overflow-hidden bg-bg">
@@ -67,9 +64,10 @@ export default async function LoginPage({
           <div className="mt-1.5 text-sm text-muted">Patience. Process. Compounding.</div>
         </div>
 
-        {error === "not_allowed" && (
-          <p className="rounded-lg border border-neg-border bg-neg-wash px-3 py-2 text-sm text-neg">
-            That Google account isn&apos;t on the approved list for this workspace.
+        {!accessCodeConfigured && (
+          <p className="rounded-lg border border-warn-border bg-warn-wash px-3 py-2 text-sm text-warn">
+            No <code>LOGIN_ACCESS_CODE</code> configured yet — anyone with this link can sign in. Set it in your
+            environment to require a code.
           </p>
         )}
 
@@ -78,19 +76,7 @@ export default async function LoginPage({
             No <code>ALLOWED_EMAILS</code> configured yet — set it in your environment to sign in.
           </p>
         ) : (
-          <div className="flex flex-col gap-2.5">
-            {allowedEmails.map((email) => (
-              <form key={email} action="/api/auth/mock-login" method="POST">
-                <input type="hidden" name="email" value={email} />
-                <button
-                  type="submit"
-                  className="flex min-h-[48px] w-full items-center justify-center gap-2.5 rounded-[10px] border border-gold bg-gold font-semibold text-bg hover:bg-gold-hover"
-                >
-                  Continue as {email}
-                </button>
-              </form>
-            ))}
-          </div>
+          <LoginForm allowedEmails={allowedEmails} />
         )}
 
         <p className="text-xs text-muted">
