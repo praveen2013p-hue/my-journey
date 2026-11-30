@@ -98,11 +98,18 @@ function NavLink({
       // (DECISIONS.md). Off by default; a real click still navigates
       // immediately, it just isn't pre-warmed.
       prefetch={false}
-      className={`flex min-h-[44px] items-center gap-3 rounded-lg px-3 py-2.5 font-medium transition-colors ${
+      className={`relative flex min-h-[44px] items-center gap-3 rounded-xl px-3 py-2.5 font-medium transition-all duration-200 ${
         collapsed ? "justify-center px-2.5" : ""
-      } ${isActive ? "bg-gold-wash text-gold-light" : "text-muted hover:bg-panel-alt hover:text-text"}`}
+      } ${
+        isActive
+          ? "bg-gold-wash-strong text-gold-light shadow-sm ring-1 ring-inset ring-gold-border/60"
+          : "text-muted hover:bg-panel-alt hover:text-text hover:ring-1 hover:ring-inset hover:ring-border-strong"
+      }`}
       onClick={onNavigate}
     >
+      {isActive && !collapsed && (
+        <span className="absolute left-0.5 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-full bg-gold" />
+      )}
       <Icon />
       {!collapsed && <span>{label}</span>}
     </Link>
@@ -183,8 +190,10 @@ function MutualFundsTreeNav({
       <Link
         href="/mutual-funds"
         prefetch={false}
-        className={`flex min-h-[44px] items-center justify-center rounded-lg px-2.5 font-medium transition-colors ${
-          isOnMutualFunds ? "bg-gold-wash text-gold-light" : "text-muted hover:bg-panel-alt hover:text-text"
+        className={`flex min-h-[44px] items-center justify-center rounded-xl px-2.5 font-medium transition-all duration-200 ${
+          isOnMutualFunds
+            ? "bg-gold-wash-strong text-gold-light shadow-sm ring-1 ring-inset ring-gold-border/60"
+            : "text-muted hover:bg-panel-alt hover:text-text hover:ring-1 hover:ring-inset hover:ring-border-strong"
         }`}
       >
         <MutualFundIcon />
@@ -197,10 +206,15 @@ function MutualFundsTreeNav({
       <button
         type="button"
         onClick={() => setUserToggledExpanded(!expanded)}
-        className={`flex min-h-[44px] w-full items-center gap-3 rounded-lg px-3 py-2.5 font-medium transition-colors ${
-          isOnMutualFunds && !activeProfileId ? "bg-gold-wash text-gold-light" : "text-muted hover:bg-panel-alt hover:text-text"
+        className={`relative flex min-h-[44px] w-full items-center gap-3 rounded-xl px-3 py-2.5 font-medium transition-all duration-200 ${
+          isOnMutualFunds && !activeProfileId
+            ? "bg-gold-wash-strong text-gold-light shadow-sm ring-1 ring-inset ring-gold-border/60"
+            : "text-muted hover:bg-panel-alt hover:text-text hover:ring-1 hover:ring-inset hover:ring-border-strong"
         }`}
       >
+        {isOnMutualFunds && !activeProfileId && (
+          <span className="absolute left-0.5 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-full bg-gold" />
+        )}
         <MutualFundIcon />
         <span className="flex-1 text-left">Mutual Funds</span>
         <ChevronRightIcon className={`transition-transform ${expanded ? "rotate-90" : ""}`} />
@@ -215,8 +229,10 @@ function MutualFundsTreeNav({
                 key={profile.id}
                 href={`/mutual-funds?profile=${profile.id}`}
                 prefetch={false}
-                className={`flex min-h-[36px] items-center rounded-lg px-3 text-sm transition-colors ${
-                  isActive ? "bg-gold-wash text-gold-light" : "text-muted hover:bg-panel-alt hover:text-text"
+                className={`flex min-h-[36px] items-center rounded-lg px-3 text-sm transition-all duration-200 ${
+                  isActive
+                    ? "bg-gold-wash-strong text-gold-light ring-1 ring-inset ring-gold-border/60"
+                    : "text-muted hover:bg-panel-alt hover:text-text"
                 }`}
               >
                 {profile.name}
