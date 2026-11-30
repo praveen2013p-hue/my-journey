@@ -6,8 +6,9 @@
  */
 
 import type { CashFlowRow, TradeExecutionRow } from "./db/schema-types";
-import type { OpenLot } from "./fifo";
+import type { ClosedLot, OpenLot } from "./fifo";
 import { daysBetween } from "./trade-stats";
+import { computeXirr, daysSinceEpoch } from "./xirr";
 
 function roundCents(value: number): number {
   return Math.round(value * 100) / 100;
@@ -112,4 +113,85 @@ export function computeNetContributions(cashFlows: CashFlowRow[]): number {
     else if (cf.type === "withdrawal") net -= cf.amount;
   }
   return roundCents(net);
+}
+
+/**
+ * Annualized return across every deposit/withdrawal, each dated, plus
+ * today's equity as the terminal value (direct ask: deposits land on
+ * different dates, so a plain % on money in vs money out is wrong -
+ * same XIRR mechanics already used for Mutual Funds/NPS/the old US
+ * Trading Capital tracker, via lib/xirr.ts's tested bisection solver).
+ * Dividend/fee_other rows are excluded - they're not money moving to/
+ * from the investor's own pocket, they already show up via equity.
+ * Null when there isn't yet at least one contribution to solve a rate
+ * from (same cases lib/xirr.ts's computeXirr documents).
+ */
+export function computeXirrForCapitalTracker(
+  cashFlows: CashFlowRow[],
+  currentEquity: number,
+  todayIso: string,
+): number | null {
+  const contributionFlows = cashFlows
+    .filter((cf) => cf.type === "deposit" || cf.type === "withdrawal")
+    .sort((a, b) => (a.date < b.date ? -1 : 1))
+    .map((cf) => ({
+      days: daysSinceEpoch(cf.date),
+      amount: cf.type === "deposit" ? -cf.amount : cf.amount,
+    }));
+
+  if (contributionFlows.length === 0) return null;
+
+  const rate = computeXirr([...contributionFlows, { days: daysSinceEpoch(todayIso), amount: currentEquity }]);
+  return rate !== null ? rate * 100 : null;
+}
+
+export interface MonthlyRealizedPnl {
+  /** "yyyy-mm" */
+  month: string;
+  pnlAbs: number;
+  closedTrades: number;
+}
+
+export interface YearlyRealizedPnl {
+  year: string;
+  /** Ascending, Jan -> Dec. */
+  months: MonthlyRealizedPnl[];
+  yearTotal: number;
+}
+
+/**
+ * Booked (realized) P&L grouped by the month/year a position was sold -
+ * direct ask: "see month wise how much profit I have made and in which
+ * year." This is realized profit only (from closed lots' sellDate), not a
+ * month-end mark-to-market of still-open positions - the app doesn't keep
+ * historical daily prices to value a position as of a past month's close
+ * (that's `daily_snapshots`, schema-only until a future phase), so faking
+ * that number would be worse than not showing it.
+ */
+export function computeMonthlyRealizedPnl(closedLots: ClosedLot[]): YearlyRealizedPnl[] {
+  const byMonth = new Map<string, { pnlAbs: number; closedTrades: number }>();
+  for (const lot of closedLots) {
+    const month = lot.sellDate.slice(0, 7);
+    const agg = byMonth.get(month) ?? { pnlAbs: 0, closedTrades: 0 };
+    agg.pnlAbs += lot.pnlAbs;
+    agg.closedTrades += 1;
+    byMonth.set(month, agg);
+  }
+
+  const monthsByYear = new Map<string, MonthlyRealizedPnl[]>();
+  for (const [month, agg] of byMonth) {
+    const year = month.slice(0, 4);
+    const months = monthsByYear.get(year) ?? [];
+    months.push({ month, pnlAbs: roundCents(agg.pnlAbs), closedTrades: agg.closedTrades });
+    monthsByYear.set(year, months);
+  }
+
+  const years: YearlyRealizedPnl[] = [];
+  for (const [year, months] of monthsByYear) {
+    months.sort((a, b) => (a.month < b.month ? -1 : 1));
+    years.push({ year, months, yearTotal: roundCents(months.reduce((sum, m) => sum + m.pnlAbs, 0)) });
+  }
+  years.sort((a, b) => (a.year < b.year ? 1 : -1)); // most recent year first, matching the dashboard convention elsewhere
+
+  return years;
 }

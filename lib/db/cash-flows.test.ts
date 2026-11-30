@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { createCashFlow, deleteCashFlow, listCashFlows } from "./cash-flows";
+import { createCashFlow, deleteCashFlow, listCashFlows, updateCashFlow } from "./cash-flows";
 import { __resetStoreForTests } from "./local-store";
 
 beforeEach(async () => {
@@ -79,5 +79,36 @@ describe("cash flows", () => {
     const [listed] = await listCashFlows("u1");
     expect(listed.inr_amount).toBe(83500);
     expect(listed.fx_rate).toBe(83.5);
+  });
+
+  it("updates a cash flow's editable fields", async () => {
+    const row = await createCashFlow("u1", {
+      date: "2026-01-01",
+      type: "deposit",
+      amount: 1000,
+      inr_amount: null,
+      fx_rate: null,
+      note: null,
+    });
+    const updated = await updateCashFlow("u1", row.id, { amount: 1200, note: "corrected" });
+    expect(updated?.amount).toBe(1200);
+    expect(updated?.note).toBe("corrected");
+    const [listed] = await listCashFlows("u1");
+    expect(listed.amount).toBe(1200);
+  });
+
+  it("never updates another user's cash flow", async () => {
+    const row = await createCashFlow("u1", {
+      date: "2026-01-01",
+      type: "deposit",
+      amount: 1000,
+      inr_amount: null,
+      fx_rate: null,
+      note: null,
+    });
+    const result = await updateCashFlow("u2", row.id, { amount: 9999 });
+    expect(result).toBeNull();
+    const [unchanged] = await listCashFlows("u1");
+    expect(unchanged.amount).toBe(1000);
   });
 });

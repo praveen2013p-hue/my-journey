@@ -35,6 +35,21 @@ export async function POST(): Promise<NextResponse> {
         note: "Imported from US Trading Capital",
       });
       imported += 1;
+    } else if (entry.amount_added < 0) {
+      // The old tracker allowed a negative amount_added as a correction/reversal
+      // (negative_amount_note) - net cash effect is the same as a withdrawal, and
+      // dropping it silently would overstate "Total cash deposited" in the new tracker.
+      await createCashFlow(session.userId, {
+        date: entry.month,
+        type: "withdrawal",
+        amount: Math.abs(entry.amount_added),
+        inr_amount: null,
+        fx_rate: null,
+        note: entry.negative_amount_note
+          ? `Imported correction from US Trading Capital: ${entry.negative_amount_note}`
+          : "Imported correction from US Trading Capital",
+      });
+      imported += 1;
     }
     if (entry.withdrawal > 0) {
       await createCashFlow(session.userId, {

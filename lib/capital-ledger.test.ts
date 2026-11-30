@@ -3,11 +3,13 @@ import type { CashFlowRow, TradeExecutionRow } from "./db/schema-types";
 import {
   computeCashBalance,
   computeEquity,
+  computeMonthlyRealizedPnl,
   computeNetContributions,
   computePositions,
+  computeXirrForCapitalTracker,
   wouldCashGoNegative,
 } from "./capital-ledger";
-import type { OpenLot } from "./fifo";
+import type { ClosedLot, OpenLot } from "./fifo";
 
 let seq = 0;
 function cashFlow(overrides: Partial<CashFlowRow>): CashFlowRow {
@@ -165,6 +167,122 @@ describe("computeEquity", () => {
   it("falls back to cost basis for a position with no live price (never treats it as worth 0)", () => {
     const positions = [{ ...openLotAsPosition(), marketValue: null, costBasis: 1000 }];
     expect(computeEquity(2000, positions)).toBe(3000);
+  });
+});
+
+describe("computeXirrForCapitalTracker", () => {
+  it("matches the simple-interest rate for a single deposit held exactly one year", () => {
+    const rate = computeXirrForCapitalTracker(
+      [cashFlow({ date: "2025-01-01", type: "deposit", amount: 10000 })],
+      11000,
+      "2026-01-01",
+    );
+    expect(rate).not.toBeNull();
+    expect(rate!).toBeCloseTo(10, 1);
+  });
+
+  it("handles multiple deposits at different dates and sizes", () => {
+    const rate = computeXirrForCapitalTracker(
+      [
+        cashFlow({ date: "2025-01-01", type: "deposit", amount: 10000 }),
+        cashFlow({ date: "2025-07-01", type: "deposit", amount: 5000 }),
+      ],
+      16000,
+      "2026-01-01",
+    );
+    expect(rate).not.toBeNull();
+    expect(rate!).toBeGreaterThan(0);
+  });
+
+  it("treats a withdrawal as a positive cash flow back to the investor", () => {
+    const rate = computeXirrForCapitalTracker(
+      [
+        cashFlow({ date: "2025-01-01", type: "deposit", amount: 10000 }),
+        cashFlow({ date: "2025-06-01", type: "withdrawal", amount: 2000 }),
+      ],
+      9000,
+      "2026-01-01",
+    );
+    expect(rate).not.toBeNull();
+  });
+
+  it("ignores dividend and fee_other rows - they're not external cash flows", () => {
+    const rate = computeXirrForCapitalTracker(
+      [
+        cashFlow({ date: "2025-01-01", type: "deposit", amount: 10000 }),
+        cashFlow({ date: "2025-06-01", type: "dividend", amount: 500 }),
+        cashFlow({ date: "2025-07-01", type: "fee_other", amount: 50 }),
+      ],
+      11000,
+      "2026-01-01",
+    );
+    const withoutNoise = computeXirrForCapitalTracker(
+      [cashFlow({ date: "2025-01-01", type: "deposit", amount: 10000 })],
+      11000,
+      "2026-01-01",
+    );
+    expect(rate).toBeCloseTo(withoutNoise!, 5);
+  });
+
+  it("is null with no deposits or withdrawals at all", () => {
+    expect(computeXirrForCapitalTracker([], 5000, "2026-01-01")).toBeNull();
+    expect(
+      computeXirrForCapitalTracker([cashFlow({ type: "dividend", amount: 100 })], 5000, "2026-01-01"),
+    ).toBeNull();
+  });
+});
+
+function closedLot(overrides: Partial<ClosedLot>): ClosedLot {
+  return {
+    buyExecutionId: "buy-1",
+    sellExecutionId: "sell-1",
+    symbol: "AAPL",
+    buyDate: "2026-01-01",
+    sellDate: "2026-01-15",
+    qty: 10,
+    buyPrice: 100,
+    sellPrice: 110,
+    fees: 0,
+    pnlAbs: 100,
+    pnlPct: 10,
+    holdingDays: 14,
+    rMultiple: null,
+    strategyTagId: null,
+    stopLoss: null,
+    alertId: null,
+    ...overrides,
+  };
+}
+
+describe("computeMonthlyRealizedPnl", () => {
+  it("is empty with no closed lots", () => {
+    expect(computeMonthlyRealizedPnl([])).toEqual([]);
+  });
+
+  it("sums multiple closed lots within the same month", () => {
+    const years = computeMonthlyRealizedPnl([
+      closedLot({ sellDate: "2026-03-05", pnlAbs: 100 }),
+      closedLot({ sellDate: "2026-03-20", pnlAbs: -40 }),
+    ]);
+    expect(years).toEqual([
+      {
+        year: "2026",
+        months: [{ month: "2026-03", pnlAbs: 60, closedTrades: 2 }],
+        yearTotal: 60,
+      },
+    ]);
+  });
+
+  it("groups months ascending within a year and years descending (most recent first)", () => {
+    const years = computeMonthlyRealizedPnl([
+      closedLot({ sellDate: "2025-11-01", pnlAbs: 50 }),
+      closedLot({ sellDate: "2026-01-01", pnlAbs: 200 }),
+      closedLot({ sellDate: "2026-03-01", pnlAbs: -30 }),
+    ]);
+    expect(years.map((y) => y.year)).toEqual(["2026", "2025"]);
+    expect(years[0].months.map((m) => m.month)).toEqual(["2026-01", "2026-03"]);
+    expect(years[0].yearTotal).toBe(170);
+    expect(years[1].yearTotal).toBe(50);
   });
 });
 
