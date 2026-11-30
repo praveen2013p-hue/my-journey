@@ -8,6 +8,7 @@
 import type { CashFlowRow, TradeExecutionRow } from "./db/schema-types";
 import type { OpenLot } from "./fifo";
 import { daysBetween } from "./trade-stats";
+import { computeXirr, daysSinceEpoch } from "./xirr";
 
 function roundCents(value: number): number {
   return Math.round(value * 100) / 100;
@@ -112,4 +113,34 @@ export function computeNetContributions(cashFlows: CashFlowRow[]): number {
     else if (cf.type === "withdrawal") net -= cf.amount;
   }
   return roundCents(net);
+}
+
+/**
+ * Annualized return across every deposit/withdrawal, each dated, plus
+ * today's equity as the terminal value (direct ask: deposits land on
+ * different dates, so a plain % on money in vs money out is wrong -
+ * same XIRR mechanics already used for Mutual Funds/NPS/the old US
+ * Trading Capital tracker, via lib/xirr.ts's tested bisection solver).
+ * Dividend/fee_other rows are excluded - they're not money moving to/
+ * from the investor's own pocket, they already show up via equity.
+ * Null when there isn't yet at least one contribution to solve a rate
+ * from (same cases lib/xirr.ts's computeXirr documents).
+ */
+export function computeXirrForCapitalTracker(
+  cashFlows: CashFlowRow[],
+  currentEquity: number,
+  todayIso: string,
+): number | null {
+  const contributionFlows = cashFlows
+    .filter((cf) => cf.type === "deposit" || cf.type === "withdrawal")
+    .sort((a, b) => (a.date < b.date ? -1 : 1))
+    .map((cf) => ({
+      days: daysSinceEpoch(cf.date),
+      amount: cf.type === "deposit" ? -cf.amount : cf.amount,
+    }));
+
+  if (contributionFlows.length === 0) return null;
+
+  const rate = computeXirr([...contributionFlows, { days: daysSinceEpoch(todayIso), amount: currentEquity }]);
+  return rate !== null ? rate * 100 : null;
 }

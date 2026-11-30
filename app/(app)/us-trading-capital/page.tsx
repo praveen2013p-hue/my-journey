@@ -54,12 +54,24 @@ export default async function UsTradingCapitalPage() {
         </div>
       )}
 
-      <CapitalOverview positions={data.positions} cashBalance={data.cashBalance} netContributions={data.netContributions} />
+      <CapitalOverview
+        positions={data.positions}
+        cashFlows={data.cashFlows}
+        cashBalance={data.cashBalance}
+        netContributions={data.netContributions}
+      />
 
-      <section className="flex flex-col gap-3">
-        <h2 className="text-xs font-semibold uppercase tracking-wider text-muted">Deposits &amp; withdrawals</h2>
-        <CashFlowsTable cashFlows={data.cashFlows} />
-      </section>
+      <details className="group rounded-xl border border-border bg-panel" open>
+        <summary className="flex cursor-pointer select-none list-none items-center justify-between gap-3 px-5 py-4">
+          <span className="text-xs font-semibold uppercase tracking-wider text-muted">Deposits &amp; withdrawals</span>
+          <span className="text-xs text-muted">
+            {data.cashFlows.length} entr{data.cashFlows.length === 1 ? "y" : "ies"}
+          </span>
+        </summary>
+        <div className="border-t border-border p-3">
+          <CashFlowsTable cashFlows={data.cashFlows} />
+        </div>
+      </details>
 
       <section className="flex flex-col gap-3">
         <h2 className="text-xs font-semibold uppercase tracking-wider text-muted">Trades</h2>

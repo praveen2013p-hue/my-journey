@@ -50,6 +50,36 @@ export async function createCashFlow(userId: string, input: CreateCashFlowInput)
   });
 }
 
+export type CashFlowUpdateInput = Partial<
+  Pick<CashFlowRow, "date" | "type" | "amount" | "inr_amount" | "fx_rate" | "note">
+>;
+
+export async function updateCashFlow(
+  userId: string,
+  id: string,
+  input: CashFlowUpdateInput,
+): Promise<CashFlowRow | null> {
+  if (isSupabaseConfigured()) {
+    const supabase = getSupabaseServiceClient();
+    const { data, error } = await supabase
+      .from("cash_flows")
+      .update(input)
+      .eq("id", id)
+      .eq("user_id", userId)
+      .select()
+      .maybeSingle();
+    if (error) throw error;
+    return (data as CashFlowRow) ?? null;
+  }
+
+  return mutateStore((store) => {
+    const row = store.cash_flows.find((c) => c.id === id && c.user_id === userId);
+    if (!row) return null;
+    Object.assign(row, input);
+    return row;
+  });
+}
+
 export async function deleteCashFlow(userId: string, id: string): Promise<void> {
   if (isSupabaseConfigured()) {
     const supabase = getSupabaseServiceClient();
