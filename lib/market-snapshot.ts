@@ -5,20 +5,21 @@
  * Sensex, Nifty Midcap 100, Nifty Smallcap 100 for India; S&P 500,
  * Nasdaq, Dow Jones for US.
  *
- * India only ever uses Kite (never Yahoo): Yahoo has no reliable
- * Midcap/Smallcap-100 ticker, and this app's own stated principle for
- * India is "show unavailable, don't substitute a different provider's
- * numbers" (lib/providers/index.ts) - so when Zerodha isn't connected,
- * every India index shows "unavailable" rather than three real numbers
- * and two silently-wrong ones. `kite.getIndexQuotes` already returns an
- * empty map with no session, so this needs no connection check of its
+ * India tries Kite first (if connected), then falls back to Yahoo for
+ * Nifty 50 and Sensex specifically - direct ask: "Nifty 50 + sensex via
+ * yahoo", since those two have fixed, reliable Yahoo tickers (^NSEI,
+ * ^BSESN). Midcap 100/Smallcap 100 have no reliable Yahoo ticker, so they
+ * still show "unavailable" without Kite rather than guessing - the same
+ * honesty principle as before (lib/providers/index.ts), just no longer
+ * all-or-nothing across all four. `kite.getIndexQuotes` already returns
+ * an empty map with no session, so this needs no connection check of its
  * own. US goes through `getProviderForMarket` (not the Yahoo singleton
  * directly) so `FORCE_MOCK_US` keeps working the same way it does
  * everywhere else in the app, for tests and offline demos.
  */
 
 import type { Market } from "./db/schema-types";
-import { getProviderForMarket, kite } from "./providers";
+import { getIndiaIndexFallbackProvider, getProviderForMarket, kite } from "./providers";
 import { createTtlCache } from "./ttl-cache";
 
 export interface MarketSnapshotItem {
@@ -28,11 +29,11 @@ export interface MarketSnapshotItem {
   unavailable: boolean;
 }
 
-const INDIA_INDICES: Array<{ label: string; exchange: "NSE" | "BSE"; symbol: string }> = [
-  { label: "Nifty 50", exchange: "NSE", symbol: "NIFTY 50" },
-  { label: "Sensex", exchange: "BSE", symbol: "SENSEX" },
-  { label: "Nifty Midcap 100", exchange: "NSE", symbol: "NIFTY MIDCAP 100" },
-  { label: "Nifty Smallcap 100", exchange: "NSE", symbol: "NIFTY SMLCAP 100" },
+const INDIA_INDICES: Array<{ label: string; exchange: "NSE" | "BSE"; symbol: string; yahooSymbol: string | null }> = [
+  { label: "Nifty 50", exchange: "NSE", symbol: "NIFTY 50", yahooSymbol: "^NSEI" },
+  { label: "Sensex", exchange: "BSE", symbol: "SENSEX", yahooSymbol: "^BSESN" },
+  { label: "Nifty Midcap 100", exchange: "NSE", symbol: "NIFTY MIDCAP 100", yahooSymbol: null },
+  { label: "Nifty Smallcap 100", exchange: "NSE", symbol: "NIFTY SMLCAP 100", yahooSymbol: null },
 ];
 
 const US_INDICES: Array<{ label: string; symbol: string }> = [
@@ -47,9 +48,17 @@ function changePct(price: number, previousClose: number | null): number | null {
 }
 
 async function getIndiaSnapshot(): Promise<MarketSnapshotItem[]> {
-  const quotes = await kite.getIndexQuotes(INDIA_INDICES.map((i) => ({ exchange: i.exchange, symbol: i.symbol })));
+  const kiteQuotes = await kite.getIndexQuotes(INDIA_INDICES.map((i) => ({ exchange: i.exchange, symbol: i.symbol })));
+
+  const missingWithYahoo = INDIA_INDICES.filter((i) => !kiteQuotes.get(`${i.exchange}:${i.symbol}`) && i.yahooSymbol);
+  const yahooQuotes =
+    missingWithYahoo.length > 0
+      ? await getIndiaIndexFallbackProvider().getQuotes(missingWithYahoo.map((i) => i.yahooSymbol!))
+      : new Map();
+
   return INDIA_INDICES.map((i) => {
-    const q = quotes.get(`${i.exchange}:${i.symbol}`);
+    const kiteQ = kiteQuotes.get(`${i.exchange}:${i.symbol}`);
+    const q = kiteQ ?? (i.yahooSymbol ? yahooQuotes.get(i.yahooSymbol) : undefined);
     return {
       label: i.label,
       value: q?.price ?? null,

@@ -30,8 +30,11 @@ const kite = new KiteMarketDataProvider();
  *
  * Index-level data (Dashboard market snapshot, sector board) still needs
  * Kite specifically - Yahoo has no reliable mapping for most of the 28
- * NSE sector indices this app tracks - so those stay on Kite/unavailable,
- * unaffected by this function.
+ * NSE sector indices this app tracks, and Nifty Midcap/Smallcap 100 have
+ * no Yahoo ticker either - so those stay on Kite/unavailable, unaffected
+ * by this function. Nifty 50 and Sensex are the exception
+ * (getIndiaIndexFallbackProvider below) since Yahoo does have fixed,
+ * reliable tickers for those two specifically (^NSEI, ^BSESN).
  */
 export function getProviderForMarket(market: Market): MarketDataProvider {
   if (market === "IN") {
@@ -40,6 +43,17 @@ export function getProviderForMarket(market: Market): MarketDataProvider {
   }
   if (process.env.FORCE_MOCK_US === "true") return mock;
   return yahoo;
+}
+
+/**
+ * Always Yahoo (direct ask: Nifty 50 + Sensex via Yahoo, free) for the
+ * two India indices that have a fixed, reliable Yahoo ticker - never Kite,
+ * which needs its own exchange:symbol format rather than Yahoo's
+ * ^-prefixed index tickers. Respects `FORCE_MOCK_IN` so tests/offline
+ * demos stay deterministic, same as every other India quote call site.
+ */
+export function getIndiaIndexFallbackProvider(): MarketDataProvider {
+  return process.env.FORCE_MOCK_IN === "true" ? mock : yahoo;
 }
 
 /**

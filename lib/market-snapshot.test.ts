@@ -7,10 +7,28 @@ describe("getMarketSnapshot", () => {
   });
 
   describe("India (no KITE_API_KEY in tests, so no Zerodha session)", () => {
-    it("marks every India index unavailable rather than substituting a different provider's numbers", async () => {
+    beforeEach(() => {
+      process.env.FORCE_MOCK_IN = "true";
+    });
+    afterEach(() => {
+      delete process.env.FORCE_MOCK_IN;
+    });
+
+    it("falls back to Yahoo for Nifty 50 and Sensex specifically, never substituting Midcap/Smallcap 100", async () => {
       const snapshot = await getMarketSnapshot("IN");
       expect(snapshot.map((i) => i.label)).toEqual(["Nifty 50", "Sensex", "Nifty Midcap 100", "Nifty Smallcap 100"]);
-      expect(snapshot.every((i) => i.unavailable && i.value === null && i.changePct === null)).toBe(true);
+
+      const nifty = snapshot.find((i) => i.label === "Nifty 50")!;
+      const sensex = snapshot.find((i) => i.label === "Sensex")!;
+      expect(nifty.unavailable).toBe(false);
+      expect(nifty.value).not.toBeNull();
+      expect(sensex.unavailable).toBe(false);
+      expect(sensex.value).not.toBeNull();
+
+      const midcap = snapshot.find((i) => i.label === "Nifty Midcap 100")!;
+      const smallcap = snapshot.find((i) => i.label === "Nifty Smallcap 100")!;
+      expect(midcap.unavailable && midcap.value === null && midcap.changePct === null).toBe(true);
+      expect(smallcap.unavailable && smallcap.value === null && smallcap.changePct === null).toBe(true);
     });
   });
 
