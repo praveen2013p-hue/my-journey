@@ -13,6 +13,7 @@ import { listTrades } from "./db/trades";
 import { getSymbolMapping } from "./db/symbol-map";
 import type { AlertRow, Market, TradeRow } from "./db/schema-types";
 import { getDailyHistoryWithBackfill } from "./price-history-backfill";
+import { resolveProviderSymbol } from "./providers";
 import { getCachedQuotes } from "./quotes-cache";
 import {
   computeGradeCalibration,
@@ -106,7 +107,7 @@ export async function getHoldVsSoldData(userId: string, market: Market, timeFram
   const symbolEntries = await Promise.all(
     tickers.map(async (ticker) => {
       const mapping = await getSymbolMapping(market, ticker);
-      const symbol = mapping?.status === "mapped" ? (market === "IN" ? mapping.kite_symbol : mapping.yahoo_symbol) : null;
+      const symbol = resolveProviderSymbol(market, mapping);
       return [ticker, symbol] as const;
     }),
   );
@@ -252,10 +253,7 @@ export async function getShortlistPerformanceData(
   await Promise.all(
     Array.from(new Set(alerts.map((a) => a.ticker))).map(async (ticker) => {
       const mapping = await getSymbolMapping(market, ticker);
-      symbolByTicker.set(
-        ticker,
-        mapping?.status === "mapped" ? (market === "IN" ? mapping.kite_symbol : mapping.yahoo_symbol) : null,
-      );
+      symbolByTicker.set(ticker, resolveProviderSymbol(market, mapping));
     }),
   );
   const knownSymbols = Array.from(new Set(Array.from(symbolByTicker.values()).filter((s): s is string => s !== null)));

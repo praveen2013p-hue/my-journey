@@ -1,6 +1,17 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { computeSectorIndexPriceChange1w, computeTradedValue } from "./traded-value";
 import { getProviderForMarket } from "./providers";
+
+beforeEach(() => {
+  // These tests want the mock provider's synthetic history (works for any
+  // symbol string, including non-real ones like "NIFTY_BANK_MOCK") - IN now
+  // resolves to the real Yahoo provider otherwise (no KITE_API_KEY in tests).
+  process.env.FORCE_MOCK_IN = "true";
+});
+
+afterEach(() => {
+  delete process.env.FORCE_MOCK_IN;
+});
 
 describe("computeTradedValue", () => {
   it("returns all nulls with no constituents, rather than a fake zero", async () => {

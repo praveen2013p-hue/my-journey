@@ -7,6 +7,7 @@
 
 import { getSupabaseServiceClient, isSupabaseConfigured } from "./config";
 import { mutateStore, readStore } from "./local-store";
+import { resolveProviderSymbol } from "../providers";
 import type { Market, SectorConstituentRow } from "./schema-types";
 import { listSymbolMappingsForTickers } from "./symbol-map";
 
@@ -165,8 +166,7 @@ export async function getConstituentQuoteRows(market: Market, sector: string): P
       return {
         ticker,
         exchange: mapping?.exchange ?? null,
-        providerSymbol:
-          mapping?.status === "mapped" ? (market === "IN" ? mapping.kite_symbol : mapping.yahoo_symbol) : null,
+        providerSymbol: resolveProviderSymbol(market, mapping),
       };
     })
     .sort((a, b) => a.ticker.localeCompare(b.ticker));

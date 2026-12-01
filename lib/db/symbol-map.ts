@@ -57,12 +57,15 @@ export async function resolveOrCreateSymbolMapping(
   if (existing) return existing;
 
   const simple = isSimpleTicker(tvTicker);
+  // Yahoo needs an NSE suffix for Indian tickers (e.g. RELIANCE.NS) - Kite's
+  // own getQuotes always assumes NSE too (lib/providers/kite.ts), so this
+  // mirrors that same "always NSE" assumption rather than tracking BSE.
   const newRow = {
     market,
     tv_ticker: tvTicker,
     exchange,
     kite_symbol: simple ? tvTicker : null,
-    yahoo_symbol: simple ? tvTicker : null,
+    yahoo_symbol: simple ? (market === "IN" ? `${tvTicker}.NS` : tvTicker) : null,
     status: (simple ? "mapped" : "unmapped") as "mapped" | "unmapped",
     notes: simple ? null : "Contains a special character - confirm the provider's exact symbol.",
   };

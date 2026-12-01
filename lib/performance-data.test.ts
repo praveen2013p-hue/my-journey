@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { getHoldVsSoldData, type ResolvedTimeFrame } from "./performance-data";
 import { createTrade } from "./db/trades";
 import { resolveOrCreateSymbolMapping } from "./db/symbol-map";
@@ -26,6 +26,13 @@ function closedTradeInput(overrides: Partial<Parameters<typeof createTrade>[1]> 
 
 beforeEach(async () => {
   await __resetStoreForTests();
+  // IN now resolves to the real Yahoo provider otherwise (no KITE_API_KEY
+  // in tests) - these tests want the mock provider's synthetic quotes.
+  process.env.FORCE_MOCK_IN = "true";
+});
+
+afterEach(() => {
+  delete process.env.FORCE_MOCK_IN;
 });
 
 describe("getHoldVsSoldData", () => {

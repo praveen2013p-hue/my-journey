@@ -72,7 +72,7 @@ describe("getConstituentQuoteRows", () => {
     expect(rows.map((r) => r.ticker)).toEqual(["BANKBARODA", "SBIN"]); // alphabetical, not upload order
     const sbin = rows.find((r) => r.ticker === "SBIN")!;
     expect(sbin.exchange).toBe("NSE");
-    expect(sbin.providerSymbol).toBe("SBIN");
+    expect(sbin.providerSymbol).toBe("SBIN.NS"); // Yahoo is the active IN provider in tests (no KITE_API_KEY)
   });
 
   it("leaves a ticker that's never appeared in an alert as unmapped (price unavailable), not a guess", async () => {

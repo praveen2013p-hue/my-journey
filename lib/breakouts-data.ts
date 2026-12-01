@@ -16,6 +16,7 @@ import type {
   SymbolMapRow,
 } from "./db/schema-types";
 import { listSymbolMappingsForTickers } from "./db/symbol-map";
+import { resolveProviderSymbol } from "./providers";
 import { computeRsRatingPercentiles } from "./rs-rating";
 
 export interface BreakoutsFilters {
@@ -143,7 +144,7 @@ function buildRow(
     market: alert.market,
     exchange: alert.exchange,
     ticker: alert.ticker,
-    providerSymbol: mapping?.status === "mapped" ? (alert.market === "IN" ? mapping.kite_symbol : mapping.yahoo_symbol) : null,
+    providerSymbol: resolveProviderSymbol(alert.market, mapping),
     grade: alert.grade,
     weekEnding: alert.week_ending,
     triggerPrice: alert.trigger_price,
