@@ -413,3 +413,32 @@ export interface DailySnapshotRow {
   net_contributions: number;
   created_at: string;
 }
+
+export type BookStatus = "want_to_read" | "reading" | "finished";
+
+/** Shared between both allowed users (direct ask) - not per-user like Trades/Strategy Tags. */
+export interface BookRow {
+  id: string;
+  title: string;
+  author: string | null;
+  status: BookStatus | null;
+  /** The creating user's email, for attribution display only - not a foreign key, nothing scopes by it. */
+  created_by: string | null;
+  created_at: string;
+}
+
+/**
+ * Many per book - the actual technical-analysis learnings. `strategy_tag_name`
+ * is free text matched by name against strategy_tags (per-user), never a
+ * foreign key, since this table is shared and strategy_tags isn't - direct
+ * ask: "Match by name" rather than reference one person's exact tag row.
+ */
+export interface BookNoteRow {
+  id: string;
+  book_id: string;
+  insight: string;
+  page_ref: string | null;
+  strategy_tag_name: string | null;
+  created_by: string | null;
+  created_at: string;
+}
