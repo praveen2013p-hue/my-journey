@@ -5,8 +5,9 @@
  */
 
 import { listBooks } from "./db/books";
+import { listLifeEntries } from "./db/life-entries";
 import { listAllPersonalNotes } from "./db/personal-notes";
-import type { BookRow, PersonalNoteRow } from "./db/schema-types";
+import type { BookRow, LifeEntryCategory, LifeEntryRow, PersonalNoteRow } from "./db/schema-types";
 import { listStrategyTags } from "./db/strategy-tags";
 
 export interface PersonalNoteWithBook extends PersonalNoteRow {
@@ -14,17 +15,27 @@ export interface PersonalNoteWithBook extends PersonalNoteRow {
   bookAuthor: string | null;
 }
 
+export const LIFE_ENTRY_CATEGORIES: LifeEntryCategory[] = [
+  "travel",
+  "wishlist",
+  "dream",
+  "life",
+  "things_to_experience",
+];
+
 export interface PersonalSpacePageData {
   books: BookRow[];
   notes: PersonalNoteWithBook[];
   strategyTagNames: string[];
+  lifeEntriesByCategory: Record<LifeEntryCategory, LifeEntryRow[]>;
 }
 
 export async function getPersonalSpacePageData(userId: string): Promise<PersonalSpacePageData> {
-  const [books, notes, strategyTags] = await Promise.all([
+  const [books, notes, strategyTags, lifeEntries] = await Promise.all([
     listBooks(userId),
     listAllPersonalNotes(userId),
     listStrategyTags(userId),
+    listLifeEntries(userId),
   ]);
 
   const bookById = new Map(books.map((b) => [b.id, b]));
@@ -33,9 +44,14 @@ export async function getPersonalSpacePageData(userId: string): Promise<Personal
     return { ...n, bookTitle: book?.title ?? null, bookAuthor: book?.author ?? null };
   });
 
+  const lifeEntriesByCategory = Object.fromEntries(
+    LIFE_ENTRY_CATEGORIES.map((category) => [category, lifeEntries.filter((e) => e.category === category)]),
+  ) as Record<LifeEntryCategory, LifeEntryRow[]>;
+
   return {
     books,
     notes: notesWithBook,
     strategyTagNames: strategyTags.map((t) => t.name),
+    lifeEntriesByCategory,
   };
 }

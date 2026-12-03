@@ -27,6 +27,7 @@ import type {
   CashFlowRow,
   DailySnapshotRow,
   HolidayRow,
+  LifeEntryRow,
   MutualFundEntryRow,
   MutualFundProfileRow,
   NpsEntryRow,
@@ -79,6 +80,7 @@ export interface DevStoreShape {
   stock_notes: StockNoteRow[];
   books: BookRow[];
   personal_notes: PersonalNoteRow[];
+  life_entries: LifeEntryRow[];
   _seq: Record<string, number>;
 }
 
@@ -120,6 +122,7 @@ function emptyStore(): DevStoreShape {
     stock_notes: [],
     books: [],
     personal_notes: [],
+    life_entries: [],
     _seq: {},
   };
 }

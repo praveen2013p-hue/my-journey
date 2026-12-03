@@ -438,3 +438,22 @@ export interface PersonalNoteRow {
   strategy_tag_name: string | null;
   created_at: string;
 }
+
+export type LifeEntryCategory = "travel" | "wishlist" | "dream" | "life" | "things_to_experience";
+
+/**
+ * Personal Space's 5 simple tabs (direct ask: "Home | Travel | Books |
+ * Wishlist | Dream | Life | Things to Experience") - everything except
+ * Books, which has its own tables above. One table + `category`, not
+ * five tables, same "one table + a column" convention as `trades`'s
+ * `market` column elsewhere in this app.
+ */
+export interface LifeEntryRow {
+  id: string;
+  user_id: string;
+  category: LifeEntryCategory;
+  title: string;
+  note: string | null;
+  done: boolean;
+  created_at: string;
+}
