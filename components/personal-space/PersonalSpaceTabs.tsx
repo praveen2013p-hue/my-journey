@@ -1,0 +1,145 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import type { BookRow, LifeEntryCategory, LifeEntryRow } from "@/lib/db/schema-types";
+import type { PersonalNoteWithBook } from "@/lib/personal-space-data";
+import { AddBookModal } from "./AddBookModal";
+import { AddNoteModal } from "./AddNoteModal";
+import { CategorySummary, HomeSummary } from "./HomeSummary";
+import { LifeCategoryView } from "./LifeCategoryView";
+import { PersonalSpaceView } from "./PersonalSpaceView";
+
+export type PersonalSpaceTab = "home" | "travel" | "books" | "wishlist" | "dream" | "life" | "things_to_experience";
+
+const TABS: Array<{ key: PersonalSpaceTab; label: string }> = [
+  { key: "home", label: "Home" },
+  { key: "travel", label: "Travel" },
+  { key: "books", label: "Books" },
+  { key: "wishlist", label: "Wishlist" },
+  { key: "dream", label: "Dream" },
+  { key: "life", label: "Life" },
+  { key: "things_to_experience", label: "Things to Experience" },
+];
+
+const TAB_STORAGE_KEY = "mj.personalSpace.tab";
+
+const CATEGORY_LABELS: Record<LifeEntryCategory, string> = {
+  travel: "Travel",
+  wishlist: "Wishlist",
+  dream: "Dream",
+  life: "Life",
+  things_to_experience: "Things to Experience",
+};
+
+export function PersonalSpaceTabs({
+  books,
+  notes,
+  strategyTagNames,
+  lifeEntriesByCategory,
+}: {
+  books: BookRow[];
+  notes: PersonalNoteWithBook[];
+  strategyTagNames: string[];
+  lifeEntriesByCategory: Record<LifeEntryCategory, LifeEntryRow[]>;
+}) {
+  const [tab, setTab] = useState<PersonalSpaceTab>("home");
+
+  useEffect(() => {
+    try {
+      const stored = window.localStorage.getItem(TAB_STORAGE_KEY);
+      if (stored && TABS.some((t) => t.key === stored)) {
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        setTab(stored as PersonalSpaceTab);
+      }
+    } catch {
+      // localStorage unavailable (private window etc.) - default to "home".
+    }
+  }, []);
+
+  function choose(next: PersonalSpaceTab) {
+    setTab(next);
+    try {
+      window.localStorage.setItem(TAB_STORAGE_KEY, next);
+    } catch {
+      // ignore
+    }
+  }
+
+  const summaries: CategorySummary[] = [
+    {
+      tab: "travel",
+      label: "Travel",
+      count: lifeEntriesByCategory.travel.length,
+      latest: [...lifeEntriesByCategory.travel].reverse().slice(0, 3).map((e) => e.title),
+    },
+    {
+      tab: "books",
+      label: "Books",
+      count: notes.length,
+      latest: [...notes].reverse().slice(0, 3).map((n) => n.insight),
+    },
+    {
+      tab: "wishlist",
+      label: "Wishlist",
+      count: lifeEntriesByCategory.wishlist.length,
+      latest: [...lifeEntriesByCategory.wishlist].reverse().slice(0, 3).map((e) => e.title),
+    },
+    {
+      tab: "dream",
+      label: "Dream",
+      count: lifeEntriesByCategory.dream.length,
+      latest: [...lifeEntriesByCategory.dream].reverse().slice(0, 3).map((e) => e.title),
+    },
+    {
+      tab: "life",
+      label: "Life",
+      count: lifeEntriesByCategory.life.length,
+      latest: [...lifeEntriesByCategory.life].reverse().slice(0, 3).map((e) => e.title),
+    },
+    {
+      tab: "things_to_experience",
+      label: "Things to Experience",
+      count: lifeEntriesByCategory.things_to_experience.length,
+      latest: [...lifeEntriesByCategory.things_to_experience].reverse().slice(0, 3).map((e) => e.title),
+    },
+  ];
+
+  return (
+    <div className="flex flex-col gap-5">
+      <div className="flex flex-wrap gap-2 border-b border-border pb-4">
+        {TABS.map((t) => (
+          <span
+            key={t.key}
+            role="button"
+            tabIndex={0}
+            onClick={() => choose(t.key)}
+            onKeyDown={(e) => e.key === "Enter" && choose(t.key)}
+            className={`cursor-pointer rounded-full border px-3.5 py-1.5 text-sm font-medium ${
+              tab === t.key
+                ? "border-gold-border bg-gold-wash-strong text-gold-light"
+                : "border-border-strong text-muted"
+            }`}
+          >
+            {t.label}
+          </span>
+        ))}
+      </div>
+
+      {tab === "home" && <HomeSummary summaries={summaries} onNavigate={choose} />}
+
+      {tab === "books" && (
+        <>
+          <div className="flex justify-end gap-2.5">
+            <AddBookModal />
+            <AddNoteModal books={books} strategyTagNames={strategyTagNames} />
+          </div>
+          <PersonalSpaceView books={books} notes={notes} strategyTagNames={strategyTagNames} />
+        </>
+      )}
+
+      {tab !== "home" && tab !== "books" && (
+        <LifeCategoryView category={tab} label={CATEGORY_LABELS[tab]} entries={lifeEntriesByCategory[tab]} />
+      )}
+    </div>
+  );
+}

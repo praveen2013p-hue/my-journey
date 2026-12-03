@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { getPersonalSpacePageData } from "./personal-space-data";
 import { createPersonalNote } from "./db/personal-notes";
 import { createBook } from "./db/books";
+import { createLifeEntry } from "./db/life-entries";
 import { __resetStoreForTests } from "./db/local-store";
 import { findOrCreateStrategyTag } from "./db/strategy-tags";
 
@@ -51,5 +52,27 @@ describe("getPersonalSpacePageData", () => {
 
     const data = await getPersonalSpacePageData(USER_ID);
     expect(data.strategyTagNames).toEqual(["Stage 2 Breakout"]);
+  });
+
+  it("groups life entries by category and leaves empty categories as []", async () => {
+    await createLifeEntry(USER_ID, { category: "travel", title: "Japan", note: null });
+    await createLifeEntry(USER_ID, { category: "travel", title: "Peru", note: null });
+    await createLifeEntry(USER_ID, { category: "dream", title: "Run a marathon", note: null });
+
+    const data = await getPersonalSpacePageData(USER_ID);
+    expect(data.lifeEntriesByCategory.travel.map((e) => e.title)).toEqual(["Japan", "Peru"]);
+    expect(data.lifeEntriesByCategory.dream.map((e) => e.title)).toEqual(["Run a marathon"]);
+    expect(data.lifeEntriesByCategory.wishlist).toEqual([]);
+    expect(data.lifeEntriesByCategory.life).toEqual([]);
+    expect(data.lifeEntriesByCategory.things_to_experience).toEqual([]);
+  });
+
+  it("keeps life entries private to their owner", async () => {
+    await createLifeEntry(USER_ID, { category: "travel", title: "Mine", note: null });
+    await createLifeEntry("other-user-id", { category: "travel", title: "Not mine", note: null });
+
+    const data = await getPersonalSpacePageData(USER_ID);
+    expect(data.lifeEntriesByCategory.travel).toHaveLength(1);
+    expect(data.lifeEntriesByCategory.travel[0].title).toBe("Mine");
   });
 });
