@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { useMarketRegimes } from "@/lib/use-regime";
 import type { MutualFundProfileRow } from "@/lib/db/schema-types";
 import {
+  BookNotesIcon,
   BreakoutsIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
@@ -30,6 +31,7 @@ import {
 // three segments is the right number right now - Scanner/Trading/Investment
 // - and neither of these is a sibling of anything, so neither gets a label).
 const DASHBOARD_ITEM = { href: "/dashboard", label: "Dashboard", Icon: DashboardIcon };
+const BOOK_NOTES_ITEM = { href: "/book-notes", label: "Book Notes", Icon: BookNotesIcon };
 const SETTINGS_ITEM = { href: "/settings", label: "Settings", Icon: SettingsIcon };
 
 // "Scanner": finding new signals - pure market screening, no personal data.
@@ -508,6 +510,8 @@ export function Sidebar({
           pathname={pathname}
           onNavigate={() => setMobileOpen(false)}
         />
+
+        <NavLink item={BOOK_NOTES_ITEM} collapsed={collapsed} pathname={pathname} onNavigate={() => setMobileOpen(false)} />
 
         <NavLink item={SETTINGS_ITEM} collapsed={collapsed} pathname={pathname} onNavigate={() => setMobileOpen(false)} />
       </nav>

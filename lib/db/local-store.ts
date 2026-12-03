@@ -23,6 +23,8 @@ import type {
   AllowedUserRow,
   AppSettings,
   BackupLogRow,
+  BookNoteRow,
+  BookRow,
   CashFlowRow,
   DailySnapshotRow,
   HolidayRow,
@@ -77,6 +79,8 @@ export interface DevStoreShape {
   daily_snapshots: DailySnapshotRow[];
   stock_notes: StockNoteRow[];
   weekly_reflections: WeeklyReflectionRow[];
+  books: BookRow[];
+  book_notes: BookNoteRow[];
   _seq: Record<string, number>;
 }
 
@@ -117,6 +121,8 @@ function emptyStore(): DevStoreShape {
     daily_snapshots: [],
     stock_notes: [],
     weekly_reflections: [],
+    books: [],
+    book_notes: [],
     _seq: {},
   };
 }
