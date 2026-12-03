@@ -23,7 +23,6 @@ import type {
   AllowedUserRow,
   AppSettings,
   BackupLogRow,
-  BookNoteRow,
   BookRow,
   CashFlowRow,
   DailySnapshotRow,
@@ -31,6 +30,7 @@ import type {
   MutualFundEntryRow,
   MutualFundProfileRow,
   NpsEntryRow,
+  PersonalNoteRow,
   PriceCacheRow,
   PriceHistoryRow,
   ProviderSessionRow,
@@ -80,7 +80,7 @@ export interface DevStoreShape {
   stock_notes: StockNoteRow[];
   weekly_reflections: WeeklyReflectionRow[];
   books: BookRow[];
-  book_notes: BookNoteRow[];
+  personal_notes: PersonalNoteRow[];
   _seq: Record<string, number>;
 }
 
@@ -122,7 +122,7 @@ function emptyStore(): DevStoreShape {
     stock_notes: [],
     weekly_reflections: [],
     books: [],
-    book_notes: [],
+    personal_notes: [],
     _seq: {},
   };
 }

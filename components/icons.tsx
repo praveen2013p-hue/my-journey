@@ -249,7 +249,7 @@ export function CalendarIcon(props: SVGProps<SVGSVGElement>) {
   );
 }
 
-export function BookNotesIcon(props: SVGProps<SVGSVGElement>) {
+export function PersonalSpaceIcon(props: SVGProps<SVGSVGElement>) {
   return (
     <Icon {...props}>
       <path d="M12 6.5c-1.5-1.3-3.5-2-5.5-2-1 0-2 .15-2.9.5v13c.9-.35 1.9-.5 2.9-.5 2 0 4 .7 5.5 2" />

@@ -1,6 +1,6 @@
 import { SkeletonCards, SkeletonHeader } from "@/components/Skeleton";
 
-export default function BookNotesLoading() {
+export default function PersonalSpaceLoading() {
   return (
     <>
       <SkeletonHeader />

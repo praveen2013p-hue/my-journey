@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { getBookNotesPageData } from "./book-notes-data";
-import { createBookNote } from "./db/book-notes";
+import { getPersonalSpacePageData } from "./personal-space-data";
+import { createPersonalNote } from "./db/personal-notes";
 import { createBook } from "./db/books";
 import { __resetStoreForTests } from "./db/local-store";
 import { findOrCreateStrategyTag } from "./db/strategy-tags";
@@ -11,34 +11,45 @@ beforeEach(async () => {
   await __resetStoreForTests();
 });
 
-describe("getBookNotesPageData", () => {
-  it("joins each note with its book's title and author", async () => {
-    const book = await createBook({
+describe("getPersonalSpacePageData", () => {
+  it("joins a book-linked note with its book's title and author", async () => {
+    const book = await createBook(USER_ID, {
       title: "Trade Like a Stock Market Wizard",
       author: "Mark Minervini",
       status: "reading",
-      created_by: USER_ID,
     });
-    await createBookNote({
+    await createPersonalNote(USER_ID, {
       book_id: book.id,
       insight: "Cut losses at 7-8%",
       page_ref: null,
       strategy_tag_name: null,
-      created_by: USER_ID,
     });
 
-    const data = await getBookNotesPageData(USER_ID);
+    const data = await getPersonalSpacePageData(USER_ID);
     expect(data.books).toHaveLength(1);
     expect(data.notes).toHaveLength(1);
     expect(data.notes[0].bookTitle).toBe("Trade Like a Stock Market Wizard");
     expect(data.notes[0].bookAuthor).toBe("Mark Minervini");
   });
 
-  it("only returns the logged-in user's own Strategy Tag names for the datalist", async () => {
+  it("leaves bookTitle/bookAuthor null for a note with no book", async () => {
+    await createPersonalNote(USER_ID, {
+      book_id: null,
+      insight: "Where I want to be in 5 years",
+      page_ref: null,
+      strategy_tag_name: null,
+    });
+
+    const data = await getPersonalSpacePageData(USER_ID);
+    expect(data.notes[0].bookTitle).toBeNull();
+    expect(data.notes[0].bookAuthor).toBeNull();
+  });
+
+  it("only returns this user's own Strategy Tag names for the datalist", async () => {
     await findOrCreateStrategyTag(USER_ID, "Stage 2 Breakout");
     await findOrCreateStrategyTag("other-user-id", "Someone else's tag");
 
-    const data = await getBookNotesPageData(USER_ID);
+    const data = await getPersonalSpacePageData(USER_ID);
     expect(data.strategyTagNames).toEqual(["Stage 2 Breakout"]);
   });
 });

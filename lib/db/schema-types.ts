@@ -416,29 +416,30 @@ export interface DailySnapshotRow {
 
 export type BookStatus = "want_to_read" | "reading" | "finished";
 
-/** Shared between both allowed users (direct ask) - not per-user like Trades/Strategy Tags. */
+/** Private to one user (direct ask: "this is my personal space") - same per-user convention as Trades/Strategy Tags, not shared. */
 export interface BookRow {
   id: string;
+  user_id: string;
   title: string;
   author: string | null;
   status: BookStatus | null;
-  /** The creating user's email, for attribution display only - not a foreign key, nothing scopes by it. */
-  created_by: string | null;
   created_at: string;
 }
 
 /**
- * Many per book - the actual technical-analysis learnings. `strategy_tag_name`
- * is free text matched by name against strategy_tags (per-user), never a
- * foreign key, since this table is shared and strategy_tags isn't - direct
- * ask: "Match by name" rather than reference one person's exact tag row.
+ * Personal Space entries (direct ask: not just book learnings - life
+ * goals, what you're studying, where you see yourself in 5 years).
+ * `book_id` is optional - only set when an entry is actually about a
+ * book. `strategy_tag_name` is free text matched by name against
+ * strategy_tags, not a foreign key - lets an entry reuse a trading
+ * concept as a tag without a hard schema link to it.
  */
-export interface BookNoteRow {
+export interface PersonalNoteRow {
   id: string;
-  book_id: string;
+  user_id: string;
+  book_id: string | null;
   insight: string;
   page_ref: string | null;
   strategy_tag_name: string | null;
-  created_by: string | null;
   created_at: string;
 }

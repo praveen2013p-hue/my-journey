@@ -53,7 +53,7 @@ export function AddBookModal() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="flex min-h-[44px] items-center gap-2 rounded-lg border border-gold bg-gold px-3.5 font-semibold text-bg hover:bg-gold-hover"
+        className="flex min-h-[44px] items-center gap-2 rounded-lg border border-border-strong bg-panel-alt px-3.5 font-medium text-text hover:bg-panel"
       >
         + Add book
       </button>
@@ -67,7 +67,7 @@ export function AddBookModal() {
         >
           <div className="w-full max-w-md rounded-xl border border-border bg-panel p-6">
             <div className="mb-4 flex items-center justify-between">
-              <h2 className="text-lg font-semibold">Add book</h2>
+              <h2 className="font-serif text-xl font-semibold">Add book</h2>
               <button
                 type="button"
                 onClick={() => setOpen(false)}
