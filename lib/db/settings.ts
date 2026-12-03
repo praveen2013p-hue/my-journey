@@ -37,6 +37,7 @@ const DEFAULT_USER_SETTINGS: Omit<UserSettingsRow, "user_id"> = {
   nav_long_term_label: "Investment",
   nav_scanner_label: "Scanner",
   nav_trading_label: "Trading",
+  nav_journals_label: "Journals",
   updated_at: new Date(0).toISOString(),
 };
 
@@ -111,6 +112,12 @@ export async function setUserNavTradingLabel(userId: string, label: string): Pro
   const trimmed = label.trim();
   if (!trimmed) throw new Error("Category name can't be empty.");
   await patchUserSettings(userId, { nav_trading_label: trimmed });
+}
+
+export async function setUserNavJournalsLabel(userId: string, label: string): Promise<void> {
+  const trimmed = label.trim();
+  if (!trimmed) throw new Error("Category name can't be empty.");
+  await patchUserSettings(userId, { nav_journals_label: trimmed });
 }
 
 /**
