@@ -54,15 +54,6 @@ export function PullbacksIcon(props: SVGProps<SVGSVGElement>) {
   );
 }
 
-export function PerformanceIcon(props: SVGProps<SVGSVGElement>) {
-  return (
-    <Icon {...props}>
-      <path d="M4 19h16" />
-      <path d="M7 19V9M12 19V5M17 19v-7" />
-    </Icon>
-  );
-}
-
 export function SectorsIcon(props: SVGProps<SVGSVGElement>) {
   return (
     <Icon {...props}>
@@ -143,15 +134,6 @@ export function TradingIcon(props: SVGProps<SVGSVGElement>) {
     <Icon {...props}>
       <path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z" />
       <path d="M5 17a3 3 0 0 1 3-3h11" />
-    </Icon>
-  );
-}
-
-export function WeeklyReviewIcon(props: SVGProps<SVGSVGElement>) {
-  return (
-    <Icon {...props}>
-      <rect x="3" y="5" width="18" height="16" rx="2" />
-      <path d="M3 10h18M8 3v4M16 3v4" />
     </Icon>
   );
 }

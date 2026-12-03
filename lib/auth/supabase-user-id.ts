@@ -2,7 +2,7 @@
  * Maps the mock session's email to a real Supabase Auth user id.
  *
  * Every per-user table (`trades`, `strategy_tags`, `user_settings`,
- * `stock_notes`, `weekly_reflections`) has `user_id uuid references
+ * `stock_notes`, `books`, `personal_notes`) has `user_id uuid references
  * auth.users (id)` - a real foreign key. The mock-auth session (still in
  * use until real Google sign-in is wired up) only has an email string, not
  * a UUID, so inserting `user_id: email` would fail outright the moment

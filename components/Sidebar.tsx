@@ -16,14 +16,12 @@ import {
   NetWorthIcon,
   NpsIcon,
   PencilIcon,
-  PerformanceIcon,
   PersonalSpaceIcon,
   PullbacksIcon,
   SectorsIcon,
   SettingsIcon,
   ThemeIcon,
   UsMarketBusinessIcon,
-  WeeklyReviewIcon,
 } from "./icons";
 
 // Standalone "anchor" items that sit outside every section - a single
@@ -31,7 +29,6 @@ import {
 // three segments is the right number right now - Scanner/Trading/Investment
 // - and neither of these is a sibling of anything, so neither gets a label).
 const DASHBOARD_ITEM = { href: "/dashboard", label: "Dashboard", Icon: DashboardIcon };
-const PERSONAL_SPACE_ITEM = { href: "/personal-space", label: "Personal Space", Icon: PersonalSpaceIcon };
 const SETTINGS_ITEM = { href: "/settings", label: "Settings", Icon: SettingsIcon };
 
 // "Scanner": finding new signals - pure market screening, no personal data.
@@ -41,16 +38,17 @@ const SCANNER_ITEMS = [
   { href: "/sectors", label: "Sectors", Icon: SectorsIcon },
 ];
 
-// "Trading": everything about the user's own trades - capital and
-// reviewing results. US Market Business sits here (not under "Investment"
-// with Mutual Funds/NPS) since it's swing-trading capital, not long-term
-// investing.
+// "Trading": everything about the user's own trades - capital, not
+// long-term investing (that's "Investment" with Mutual Funds/NPS).
 const TRADING_ITEMS = [
   { href: "/us-market-business", label: "US Market Business", Icon: UsMarketBusinessIcon },
   { href: "/in-market-business", label: "Indian Market Business", Icon: InMarketBusinessIcon },
-  { href: "/review", label: "Weekly Review", Icon: WeeklyReviewIcon },
-  { href: "/performance", label: "Performance", Icon: PerformanceIcon },
 ];
+
+// "Journals": personal, reflective space - distinct from "Trading"'s
+// capital-tracking (direct ask: "shift the personal space in the Journals
+// section").
+const JOURNALS_ITEMS = [{ href: "/personal-space", label: "Personal Space", Icon: PersonalSpaceIcon }];
 
 const COLLAPSE_STORAGE_KEY = "mj.sidebar.collapsed";
 
@@ -63,6 +61,7 @@ interface SidebarProps {
   longTermHoldingLabel: string;
   scannerLabel: string;
   tradingLabel: string;
+  journalsLabel: string;
 }
 
 /** BRIEF.md §8: green = Stage 2, yellow = Stage 1, red = Stage 3 or 4. */
@@ -401,6 +400,7 @@ export function Sidebar({
   longTermHoldingLabel,
   scannerLabel,
   tradingLabel,
+  journalsLabel,
 }: SidebarProps) {
   const pathname = usePathname();
   const [collapsed, setCollapsed] = useState(false);
@@ -511,7 +511,10 @@ export function Sidebar({
           onNavigate={() => setMobileOpen(false)}
         />
 
-        <NavLink item={PERSONAL_SPACE_ITEM} collapsed={collapsed} pathname={pathname} onNavigate={() => setMobileOpen(false)} />
+        <SidebarSectionLabel label={journalsLabel} collapsed={collapsed} apiPath="/api/settings/nav-journals-label" />
+        {JOURNALS_ITEMS.map((item) => (
+          <NavLink key={item.href} item={item} collapsed={collapsed} pathname={pathname} onNavigate={() => setMobileOpen(false)} />
+        ))}
 
         <NavLink item={SETTINGS_ITEM} collapsed={collapsed} pathname={pathname} onNavigate={() => setMobileOpen(false)} />
       </nav>

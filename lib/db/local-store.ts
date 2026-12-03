@@ -46,7 +46,6 @@ import type {
   TradeRow,
   UsTradingCapitalEntryRow,
   UserSettingsRow,
-  WeeklyReflectionRow,
 } from "./schema-types";
 
 const STORE_PATH = path.join(os.tmpdir(), "my-journey-dev-store.json");
@@ -78,7 +77,6 @@ export interface DevStoreShape {
   price_cache: PriceCacheRow[];
   daily_snapshots: DailySnapshotRow[];
   stock_notes: StockNoteRow[];
-  weekly_reflections: WeeklyReflectionRow[];
   books: BookRow[];
   personal_notes: PersonalNoteRow[];
   _seq: Record<string, number>;
@@ -120,7 +118,6 @@ function emptyStore(): DevStoreShape {
     price_cache: [],
     daily_snapshots: [],
     stock_notes: [],
-    weekly_reflections: [],
     books: [],
     personal_notes: [],
     _seq: {},

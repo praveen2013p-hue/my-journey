@@ -182,8 +182,10 @@ export interface UserSettingsRow {
   nav_long_term_label: string;
   /** Sidebar section label above Breakouts/Pullbacks/Sectors - renameable, defaults to "Scanner". */
   nav_scanner_label: string;
-  /** Sidebar section label above US Market Business/Weekly Review/Performance - renameable, defaults to "Trading". */
+  /** Sidebar section label above US Market Business/Indian Market Business - renameable, defaults to "Trading". */
   nav_trading_label: string;
+  /** Sidebar section label above Personal Space - renameable, defaults to "Journals". */
+  nav_journals_label: string;
   updated_at: string;
 }
 
@@ -331,13 +333,6 @@ export interface StockNoteRow {
   market: Market;
   ticker: string;
   note: string | null;
-  updated_at: string;
-}
-
-export interface WeeklyReflectionRow {
-  user_id: string;
-  week_ending: string;
-  text: string | null;
   updated_at: string;
 }
 
