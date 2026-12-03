@@ -34,7 +34,7 @@ export async function PATCH(
     update.status = body.status;
   }
 
-  const book = await updateBook(id, update);
+  const book = await updateBook(session.userId, id, update);
   return NextResponse.json({ book });
 }
 
@@ -46,6 +46,6 @@ export async function DELETE(
   if (!session) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
 
   const { id } = await params;
-  await deleteBook(id);
+  await deleteBook(session.userId, id);
   return NextResponse.json({ ok: true });
 }

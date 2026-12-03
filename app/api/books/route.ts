@@ -24,6 +24,6 @@ export async function POST(request: Request): Promise<NextResponse> {
     return NextResponse.json({ error: "invalid_params" }, { status: 400 });
   }
 
-  const book = await createBook({ title, author, status, created_by: session.email });
+  const book = await createBook(session.userId, { title, author, status });
   return NextResponse.json({ book }, { status: 201 });
 }

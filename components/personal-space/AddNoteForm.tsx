@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-/** Adds a note to one already-known book - no book picker, since the caller already knows which book's "+ Add note" was clicked. */
+/** Adds a note already scoped to one book - no book picker, since the caller already knows which book's "+ Add note" was clicked. */
 export function AddNoteForm({
   bookId,
   strategyTagNames,
@@ -32,7 +32,7 @@ export function AddNoteForm({
 
     setSubmitting(true);
     try {
-      const res = await fetch("/api/book-notes", {
+      const res = await fetch("/api/personal-notes", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -64,7 +64,7 @@ export function AddNoteForm({
           required
           rows={3}
           autoFocus
-          className="mt-0.5 block w-full rounded-md border border-border-strong bg-field px-2 py-1.5 text-sm text-text"
+          className="mt-0.5 block w-full rounded-md border border-border-strong bg-field px-2 py-1.5 font-serif text-sm text-text"
         />
       </label>
       <div className="flex flex-wrap items-end gap-2">
@@ -78,16 +78,16 @@ export function AddNoteForm({
           />
         </label>
         <label className="text-[10px] text-muted">
-          Strategy tag <span className="text-muted">(optional)</span>
+          Tag <span className="text-muted">(optional)</span>
           <input
             type="text"
             name="strategy_tag_name"
-            list="book-notes-strategy-tags"
+            list="personal-space-note-form-tags"
             autoComplete="off"
             placeholder="Pick or type to create"
             className="mt-0.5 block min-h-[36px] w-44 rounded-md border border-border-strong bg-field px-2 text-sm text-text"
           />
-          <datalist id="book-notes-strategy-tags">
+          <datalist id="personal-space-note-form-tags">
             {strategyTagNames.map((name) => (
               <option key={name} value={name} />
             ))}
