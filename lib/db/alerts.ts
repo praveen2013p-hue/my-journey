@@ -431,51 +431,6 @@ export async function getLatestMrsForAllTickers(market: Market): Promise<Map<str
   return result;
 }
 
-/** Every requested alert, keyed by id - one batched fetch for the Quality Score calibration page instead of one getAlertById per closed trade. */
-export async function getAlertsByIds(ids: string[]): Promise<Map<string, AlertRow>> {
-  const result = new Map<string, AlertRow>();
-  if (ids.length === 0) return result;
-
-  if (isSupabaseConfigured()) {
-    const supabase = getSupabaseServiceClient();
-    const { data, error } = await supabase.from("alerts").select("*").in("id", ids);
-    if (error) throw error;
-    for (const row of data as AlertRow[]) result.set(row.id, row);
-    return result;
-  }
-
-  const store = await readStore();
-  const wanted = new Set(ids);
-  for (const row of store.alerts) {
-    if (wanted.has(row.id)) result.set(row.id, row);
-  }
-  return result;
-}
-
-export async function getAlertById(id: string): Promise<AlertRow | null> {
-  if (isSupabaseConfigured()) {
-    const supabase = getSupabaseServiceClient();
-    const { data, error } = await supabase.from("alerts").select("*").eq("id", id).maybeSingle();
-    if (error) throw error;
-    return (data as AlertRow) ?? null;
-  }
-  const store = await readStore();
-  return store.alerts.find((a) => a.id === id) ?? null;
-}
-
-/** Find the most recent prior breakout for a ticker, used by pullback rows (BRIEF.md §5a). */
-export async function findLatestBreakout(
-  market: Market,
-  ticker: string,
-  beforeWeekEnding: string,
-): Promise<AlertRow | null> {
-  const rows = await listAlerts({ market, signalType: "breakout" });
-  const matches = rows
-    .filter((r) => r.ticker === ticker && r.week_ending <= beforeWeekEnding)
-    .sort((a, b) => (a.week_ending < b.week_ending ? 1 : -1));
-  return matches[0] ?? null;
-}
-
 export interface TickerSuggestion {
   ticker: string;
   market: Market;

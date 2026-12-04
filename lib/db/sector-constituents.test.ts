@@ -7,7 +7,6 @@ import {
   listConstituents,
   listConstituentsBySector,
   listSectorsForTicker,
-  listSectorsWithConstituents,
   replaceConstituents,
 } from "./sector-constituents";
 
@@ -36,12 +35,8 @@ describe("replaceConstituents", () => {
     expect(sectors.sort()).toEqual(["Bank", "PSU Bank"]);
   });
 
-  it("listSectorsWithConstituents and getConstituentCounts reflect what's uploaded", async () => {
+  it("getConstituentCounts reflects what's uploaded", async () => {
     await replaceConstituents("IN", "PSU Bank", ["SBIN", "BANKBARODA"]);
-    const withData = await listSectorsWithConstituents("IN");
-    expect(withData.has("PSU Bank")).toBe(true);
-    expect(withData.has("IT")).toBe(false);
-
     const counts = await getConstituentCounts("IN");
     expect(counts["PSU Bank"]).toBe(2);
   });

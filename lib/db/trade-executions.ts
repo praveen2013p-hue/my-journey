@@ -1,10 +1,9 @@
 /**
  * Repository for `trade_executions` - one row per individual buy or sell
  * in the Capital & Return Tracker ("US Market Business", direct ask).
- * Distinct from the older `trades` table (lib/db/trades.ts), which
- * Performance/Weekly Review still read from - the two are unrelated data
- * sets. Same dual Supabase/local-store pattern as every other repository
- * in `lib/db/` (DECISIONS.md).
+ * Distinct from the older `trades` table (lib/db/trades.ts) - the two are
+ * unrelated data sets. Same dual Supabase/local-store pattern as every
+ * other repository in `lib/db/` (DECISIONS.md).
  */
 
 import { getSupabaseServiceClient, isSupabaseConfigured } from "./config";

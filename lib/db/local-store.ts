@@ -33,7 +33,6 @@ import type {
   NpsEntryRow,
   PersonalNoteRow,
   PriceCacheRow,
-  PriceHistoryRow,
   ProviderSessionRow,
   QuoteRow,
   SectorConstituentRow,
@@ -64,7 +63,6 @@ export interface DevStoreShape {
   provider_session: ProviderSessionRow[];
   quotes: QuoteRow[];
   backup_log: BackupLogRow[];
-  price_history: PriceHistoryRow[];
   holidays: HolidayRow[];
   user_settings: UserSettingsRow[];
   strategy_tags: StrategyTagRow[];
@@ -106,7 +104,6 @@ function emptyStore(): DevStoreShape {
     provider_session: [],
     quotes: [],
     backup_log: [],
-    price_history: [],
     holidays: [],
     user_settings: [],
     strategy_tags: [],
@@ -168,11 +165,10 @@ export function readStore(): Promise<DevStoreShape> {
  *
  * Skips the actual disk write when `fn` didn't change anything (e.g. a
  * "find or create" call that found an existing row). This matters beyond
- * performance: `data/dev-store.json` sits inside the project directory,
- * so writing it on every request — even read-only "does this exist yet"
- * checks — touches a file Next's dev server watches, which re-triggers a
- * Fast Refresh reload, which re-runs the same request, which writes
- * again: an infinite reload loop. Only a real change should touch the file.
+ * performance: even though the store file lives in `os.tmpdir()` rather
+ * than the project directory, writing it on every request — even
+ * read-only "does this exist yet" checks — is still wasted I/O on the
+ * hot path of every single request. Only a real change should touch the file.
  */
 export function mutateStore<T>(
   fn: (store: DevStoreShape) => T,

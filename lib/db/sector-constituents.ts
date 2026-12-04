@@ -80,20 +80,6 @@ export async function listSectorsForTicker(market: Market, ticker: string): Prom
   return store.sector_constituents.filter((c) => c.market === market && c.ticker === ticker).map((c) => c.sector);
 }
 
-/** Which sectors (for this market) have at least one uploaded constituent - the rest show "no constituents uploaded". */
-export async function listSectorsWithConstituents(market: Market): Promise<Set<string>> {
-  if (isSupabaseConfigured()) {
-    const supabase = getSupabaseServiceClient();
-    const { data, error } = await supabase.from("sector_constituents").select("sector").eq("market", market);
-    if (error) throw error;
-    return new Set(data.map((r) => r.sector));
-  }
-  const store = await readStore();
-  return new Set(
-    store.sector_constituents.filter((c) => c.market === market).map((c) => c.sector),
-  );
-}
-
 /** Every sector's constituent tickers for a market, in one query - used to compute breadth stats across all sectors at once. */
 export async function listConstituentsBySector(market: Market): Promise<Map<string, string[]>> {
   const bySector = new Map<string, string[]>();
