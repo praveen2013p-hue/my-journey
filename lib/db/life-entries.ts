@@ -12,6 +12,16 @@ export interface CreateLifeEntryInput {
   category: LifeEntryCategory;
   title: string;
   note: string | null;
+  location: string | null;
+  start_date: string | null;
+  end_date: string | null;
+  cost: number | null;
+  photo_url: string | null;
+  price: number | null;
+  link: string | null;
+  priority: "low" | "medium" | "high" | null;
+  category_tag: string | null;
+  target_date: string | null;
 }
 
 /** Every category for this user, oldest first - the Home tab and each category view re-sort/group client-side. */
@@ -47,7 +57,24 @@ export async function createLifeEntry(userId: string, input: CreateLifeEntryInpu
   });
 }
 
-export type LifeEntryUpdateInput = Partial<Pick<LifeEntryRow, "title" | "note" | "done">>;
+export type LifeEntryUpdateInput = Partial<
+  Pick<
+    LifeEntryRow,
+    | "title"
+    | "note"
+    | "done"
+    | "location"
+    | "start_date"
+    | "end_date"
+    | "cost"
+    | "photo_url"
+    | "price"
+    | "link"
+    | "priority"
+    | "category_tag"
+    | "target_date"
+  >
+>;
 
 export async function updateLifeEntry(
   userId: string,

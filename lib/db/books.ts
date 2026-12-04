@@ -12,6 +12,8 @@ export interface CreateBookInput {
   title: string;
   author: string | null;
   status: BookStatus | null;
+  genre: string | null;
+  total_pages: number | null;
 }
 
 /** Newest first - the order a "recently added" list wants. */
@@ -33,7 +35,15 @@ export async function listBooks(userId: string): Promise<BookRow[]> {
 }
 
 export async function createBook(userId: string, input: CreateBookInput): Promise<BookRow> {
-  const row = { user_id: userId, ...input };
+  const row = {
+    user_id: userId,
+    ...input,
+    rating: null,
+    review: null,
+    key_takeaway: null,
+    current_page: null,
+    finished_at: input.status === "finished" ? new Date().toISOString() : null,
+  };
   if (isSupabaseConfigured()) {
     const supabase = getSupabaseServiceClient();
     const { data, error } = await supabase.from("books").insert(row).select().single();
@@ -47,14 +57,41 @@ export async function createBook(userId: string, input: CreateBookInput): Promis
   });
 }
 
-export type BookUpdateInput = Partial<Pick<BookRow, "title" | "author" | "status">>;
+export type BookUpdateInput = Partial<
+  Pick<
+    BookRow,
+    "title" | "author" | "status" | "rating" | "review" | "key_takeaway" | "genre" | "current_page" | "total_pages"
+  >
+>;
+
+/**
+ * Sets `finished_at` the first time status becomes 'finished' (never
+ * overwritten again after that, even if status later changes away and
+ * back) - the timestamp the reading-stats panel groups by.
+ */
+function withFinishedAt(current: Pick<BookRow, "status" | "finished_at">, input: BookUpdateInput) {
+  if (input.status === "finished" && current.status !== "finished" && !current.finished_at) {
+    return { ...input, finished_at: new Date().toISOString() };
+  }
+  return input;
+}
 
 export async function updateBook(userId: string, id: string, input: BookUpdateInput): Promise<BookRow | null> {
   if (isSupabaseConfigured()) {
     const supabase = getSupabaseServiceClient();
+    const { data: existing, error: fetchError } = await supabase
+      .from("books")
+      .select("status, finished_at")
+      .eq("id", id)
+      .eq("user_id", userId)
+      .maybeSingle();
+    if (fetchError) throw fetchError;
+    if (!existing) return null;
+
+    const patch = withFinishedAt(existing, input);
     const { data, error } = await supabase
       .from("books")
-      .update(input)
+      .update(patch)
       .eq("id", id)
       .eq("user_id", userId)
       .select()
@@ -65,7 +102,7 @@ export async function updateBook(userId: string, id: string, input: BookUpdateIn
   return mutateStore((store) => {
     const row = store.books.find((b) => b.id === id && b.user_id === userId);
     if (!row) return null;
-    Object.assign(row, input);
+    Object.assign(row, withFinishedAt(row, input));
     return row;
   });
 }

@@ -12,13 +12,35 @@ beforeEach(async () => {
   await __resetStoreForTests();
 });
 
+function bookInput(overrides: Partial<Parameters<typeof createBook>[1]> = {}) {
+  return { title: "Book", author: null, status: null, genre: null, total_pages: null, ...overrides };
+}
+
+function entryInput(overrides: Partial<Parameters<typeof createLifeEntry>[1]> = {}) {
+  return {
+    category: "travel" as const,
+    title: "Entry",
+    note: null,
+    location: null,
+    start_date: null,
+    end_date: null,
+    cost: null,
+    photo_url: null,
+    price: null,
+    link: null,
+    priority: null,
+    category_tag: null,
+    target_date: null,
+    ...overrides,
+  };
+}
+
 describe("getPersonalSpacePageData", () => {
   it("joins a book-linked note with its book's title and author", async () => {
-    const book = await createBook(USER_ID, {
-      title: "Trade Like a Stock Market Wizard",
-      author: "Mark Minervini",
-      status: "reading",
-    });
+    const book = await createBook(
+      USER_ID,
+      bookInput({ title: "Trade Like a Stock Market Wizard", author: "Mark Minervini", status: "reading" }),
+    );
     await createPersonalNote(USER_ID, {
       book_id: book.id,
       insight: "Cut losses at 7-8%",
@@ -55,9 +77,9 @@ describe("getPersonalSpacePageData", () => {
   });
 
   it("groups life entries by category and leaves empty categories as []", async () => {
-    await createLifeEntry(USER_ID, { category: "travel", title: "Japan", note: null });
-    await createLifeEntry(USER_ID, { category: "travel", title: "Peru", note: null });
-    await createLifeEntry(USER_ID, { category: "dream", title: "Run a marathon", note: null });
+    await createLifeEntry(USER_ID, entryInput({ title: "Japan" }));
+    await createLifeEntry(USER_ID, entryInput({ title: "Peru" }));
+    await createLifeEntry(USER_ID, entryInput({ category: "dream", title: "Run a marathon" }));
 
     const data = await getPersonalSpacePageData(USER_ID);
     expect(data.lifeEntriesByCategory.travel.map((e) => e.title)).toEqual(["Japan", "Peru"]);
@@ -68,8 +90,8 @@ describe("getPersonalSpacePageData", () => {
   });
 
   it("keeps life entries private to their owner", async () => {
-    await createLifeEntry(USER_ID, { category: "travel", title: "Mine", note: null });
-    await createLifeEntry("other-user-id", { category: "travel", title: "Not mine", note: null });
+    await createLifeEntry(USER_ID, entryInput({ title: "Mine" }));
+    await createLifeEntry("other-user-id", entryInput({ title: "Not mine" }));
 
     const data = await getPersonalSpacePageData(USER_ID);
     expect(data.lifeEntriesByCategory.travel).toHaveLength(1);

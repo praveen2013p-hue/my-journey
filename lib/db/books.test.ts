@@ -14,6 +14,8 @@ function bookInput(overrides: Partial<Parameters<typeof createBook>[1]> = {}) {
     title: "Trade Like a Stock Market Wizard",
     author: "Mark Minervini",
     status: null,
+    genre: null,
+    total_pages: null,
     ...overrides,
   };
 }
@@ -51,6 +53,53 @@ describe("books", () => {
   it("allows a null status without ever requiring one", async () => {
     const book = await createBook(USER_ID, bookInput({ status: null }));
     expect(book.status).toBeNull();
+  });
+
+  it("stores genre and total_pages on create", async () => {
+    const book = await createBook(USER_ID, bookInput({ genre: "Trading", total_pages: 320 }));
+    expect(book.genre).toBe("Trading");
+    expect(book.total_pages).toBe(320);
+    expect(book.rating).toBeNull();
+    expect(book.review).toBeNull();
+    expect(book.key_takeaway).toBeNull();
+    expect(book.current_page).toBeNull();
+  });
+
+  it("updates rating, review, key_takeaway, genre and current_page", async () => {
+    const book = await createBook(USER_ID, bookInput());
+    const updated = await updateBook(USER_ID, book.id, {
+      rating: 5,
+      review: "Loved it",
+      key_takeaway: "Cut losses fast",
+      genre: "Trading",
+      current_page: 42,
+    });
+    expect(updated?.rating).toBe(5);
+    expect(updated?.review).toBe("Loved it");
+    expect(updated?.key_takeaway).toBe("Cut losses fast");
+    expect(updated?.genre).toBe("Trading");
+    expect(updated?.current_page).toBe(42);
+  });
+
+  it("sets finished_at the first time status becomes 'finished'", async () => {
+    const book = await createBook(USER_ID, bookInput());
+    expect(book.finished_at).toBeNull();
+    const updated = await updateBook(USER_ID, book.id, { status: "finished" });
+    expect(updated?.finished_at).not.toBeNull();
+  });
+
+  it("never overwrites finished_at once set, even if status changes away and back", async () => {
+    const book = await createBook(USER_ID, bookInput());
+    const first = await updateBook(USER_ID, book.id, { status: "finished" });
+    const firstFinishedAt = first?.finished_at;
+    await updateBook(USER_ID, book.id, { status: "reading" });
+    const again = await updateBook(USER_ID, book.id, { status: "finished" });
+    expect(again?.finished_at).toBe(firstFinishedAt);
+  });
+
+  it("sets finished_at immediately when created with status 'finished'", async () => {
+    const book = await createBook(USER_ID, bookInput({ status: "finished" }));
+    expect(book.finished_at).not.toBeNull();
   });
 
   it("deleting a book cascades to its notes", async () => {

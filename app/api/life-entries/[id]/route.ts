@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getOptionalSession } from "@/lib/auth/dal";
 import { deleteLifeEntry, updateLifeEntry, type LifeEntryUpdateInput } from "@/lib/db/life-entries";
+import { parsePartialLifeEntryFields } from "../shared";
 
 export const dynamic = "force-dynamic";
 
@@ -27,6 +28,12 @@ export async function PATCH(
   if (body?.done !== undefined) {
     update.done = Boolean(body.done);
   }
+
+  const fields = parsePartialLifeEntryFields(body);
+  if (fields === "invalid") {
+    return NextResponse.json({ error: "invalid_params" }, { status: 400 });
+  }
+  Object.assign(update, fields);
 
   const entry = await updateLifeEntry(session.userId, id, update);
   return NextResponse.json({ entry });

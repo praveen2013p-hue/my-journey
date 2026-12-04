@@ -409,6 +409,17 @@ export interface BookRow {
   title: string;
   author: string | null;
   status: BookStatus | null;
+  /** Null until rated. 1-5, only meaningful once the book is finished, but not enforced - a mid-read rating is harmless. */
+  rating: number | null;
+  review: string | null;
+  /** The one big takeaway, shown prominently on the card - distinct from freeform personal_notes insights, which can be many and scattered across chapters. */
+  key_takeaway: string | null;
+  genre: string | null;
+  /** Reading progress, only meaningful while status is 'reading'. Both null until the user starts tracking pages for this book. */
+  current_page: number | null;
+  total_pages: number | null;
+  /** Set once, the first time status becomes 'finished' - drives the reading-stats panel ("finished this year", pace). Never touched again after that, even if status later changes. */
+  finished_at: string | null;
   created_at: string;
 }
 
@@ -438,6 +449,18 @@ export type LifeEntryCategory = "travel" | "wishlist" | "dream" | "life" | "thin
  * Books, which has its own tables above. One table + `category`, not
  * five tables, same "one table + a column" convention as `trades`'s
  * `market` column elsewhere in this app.
+ *
+ * The fields below `done` are category-specific "tools" (direct ask: each
+ * section should have the tools a dedicated site for that topic would
+ * have) - each is only ever populated for the category it belongs to and
+ * stays null everywhere else, same polymorphic-columns approach as
+ * Mutual Funds/NPS's sip/lumpsum/stp/other breakdown:
+ *   travel:               location, start_date, end_date, cost, photo_url
+ *   wishlist:              price, link, priority
+ *   dream, life:           category_tag, target_date
+ *   things_to_experience:  category_tag, location, priority
+ * `done` keeps meaning "complete" for this category - "visited" for
+ * travel, "achieved" for dream, etc. - same as before this phase.
  */
 export interface LifeEntryRow {
   id: string;
@@ -446,5 +469,17 @@ export interface LifeEntryRow {
   title: string;
   note: string | null;
   done: boolean;
+  location: string | null;
+  start_date: string | null;
+  end_date: string | null;
+  cost: number | null;
+  /** A single resized/compressed photo, stored as a data URL - no object storage in this app yet, and one small photo per entry doesn't need one. */
+  photo_url: string | null;
+  price: number | null;
+  link: string | null;
+  priority: "low" | "medium" | "high" | null;
+  /** Free-text category tag (e.g. "Career", "Health", "Adventure") - for dream/life/things_to_experience, not a fixed enum since these are personal and open-ended. */
+  category_tag: string | null;
+  target_date: string | null;
   created_at: string;
 }
