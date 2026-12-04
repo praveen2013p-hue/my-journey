@@ -23,7 +23,7 @@ export function HomeSummary({
           key={s.tab}
           type="button"
           onClick={() => onNavigate(s.tab)}
-          className="flex flex-col gap-2 rounded-xl border border-border bg-panel p-4 text-left hover:border-border-strong"
+          className="mj-fade-in flex flex-col gap-2 rounded-xl border border-border bg-panel p-4 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-border-strong hover:shadow-lg hover:shadow-black/10"
         >
           <div className="flex items-center justify-between">
             <h3 className="font-serif text-base font-semibold">{s.label}</h3>

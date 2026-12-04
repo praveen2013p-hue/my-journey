@@ -1,15 +1,27 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import type { BookRow, LifeEntryCategory, LifeEntryRow } from "@/lib/db/schema-types";
 import type { PersonalNoteWithBook } from "@/lib/personal-space-data";
+import type { YearInReviewData } from "@/lib/year-in-review-data";
 import { AddBookModal } from "./AddBookModal";
 import { AddNoteModal } from "./AddNoteModal";
 import { CategorySummary, HomeSummary } from "./HomeSummary";
 import { LifeCategoryView } from "./LifeCategoryView";
+import { PersonalMemoriesPanel } from "./PersonalMemoriesPanel";
 import { PersonalSpaceView } from "./PersonalSpaceView";
+import { YearInReviewView } from "./YearInReviewView";
 
-export type PersonalSpaceTab = "home" | "travel" | "books" | "wishlist" | "dream" | "life" | "things_to_experience";
+export type PersonalSpaceTab =
+  | "home"
+  | "travel"
+  | "books"
+  | "wishlist"
+  | "dream"
+  | "life"
+  | "things_to_experience"
+  | "year_in_review";
 
 const TABS: Array<{ key: PersonalSpaceTab; label: string }> = [
   { key: "home", label: "Home" },
@@ -19,6 +31,7 @@ const TABS: Array<{ key: PersonalSpaceTab; label: string }> = [
   { key: "dream", label: "Dream" },
   { key: "life", label: "Life" },
   { key: "things_to_experience", label: "Things to Experience" },
+  { key: "year_in_review", label: "Year in Review" },
 ];
 
 const TAB_STORAGE_KEY = "mj.personalSpace.tab";
@@ -31,18 +44,25 @@ const CATEGORY_LABELS: Record<LifeEntryCategory, string> = {
   things_to_experience: "Things to Experience",
 };
 
+function isLifeEntryCategory(tab: PersonalSpaceTab): tab is LifeEntryCategory {
+  return tab in CATEGORY_LABELS;
+}
+
 export function PersonalSpaceTabs({
   books,
   notes,
   strategyTagNames,
   lifeEntriesByCategory,
+  yearInReview,
 }: {
   books: BookRow[];
   notes: PersonalNoteWithBook[];
   strategyTagNames: string[];
   lifeEntriesByCategory: Record<LifeEntryCategory, LifeEntryRow[]>;
+  yearInReview: YearInReviewData;
 }) {
   const [tab, setTab] = useState<PersonalSpaceTab>("home");
+  const searchParams = useSearchParams();
 
   const genreOptions = useMemo(
     () => Array.from(new Set(books.map((b) => b.genre).filter((g): g is string => Boolean(g)))).sort(),
@@ -50,15 +70,25 @@ export function PersonalSpaceTabs({
   );
 
   useEffect(() => {
+    // A link into a specific tab (e.g. from universal search) always wins
+    // over whatever was last open here - that's the whole point of a deep
+    // link. Only fall back to the remembered tab when there's no `?tab=`.
+    const fromUrl = searchParams.get("tab");
+    if (fromUrl && TABS.some((t) => t.key === fromUrl)) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setTab(fromUrl as PersonalSpaceTab);
+      return;
+    }
     try {
       const stored = window.localStorage.getItem(TAB_STORAGE_KEY);
       if (stored && TABS.some((t) => t.key === stored)) {
-        // eslint-disable-next-line react-hooks/set-state-in-effect
         setTab(stored as PersonalSpaceTab);
       }
     } catch {
       // localStorage unavailable (private window etc.) - default to "home".
     }
+    // Only meant to run once, on first mount - searchParams is read once above.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   function choose(next: PersonalSpaceTab) {
@@ -119,10 +149,10 @@ export function PersonalSpaceTabs({
             tabIndex={0}
             onClick={() => choose(t.key)}
             onKeyDown={(e) => e.key === "Enter" && choose(t.key)}
-            className={`cursor-pointer rounded-full border px-3.5 py-1.5 text-sm font-medium ${
+            className={`cursor-pointer rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors duration-150 ${
               tab === t.key
                 ? "border-gold-border bg-gold-wash-strong text-gold-light"
-                : "border-border-strong text-muted"
+                : "border-border-strong text-muted hover:text-text"
             }`}
           >
             {t.label}
@@ -130,7 +160,12 @@ export function PersonalSpaceTabs({
         ))}
       </div>
 
-      {tab === "home" && <HomeSummary summaries={summaries} onNavigate={choose} />}
+      {tab === "home" && (
+        <div className="flex flex-col gap-4">
+          <PersonalMemoriesPanel lifeEntriesByCategory={lifeEntriesByCategory} books={books} />
+          <HomeSummary summaries={summaries} onNavigate={choose} />
+        </div>
+      )}
 
       {tab === "books" && (
         <>
@@ -142,7 +177,9 @@ export function PersonalSpaceTabs({
         </>
       )}
 
-      {tab !== "home" && tab !== "books" && (
+      {tab === "year_in_review" && <YearInReviewView data={yearInReview} />}
+
+      {isLifeEntryCategory(tab) && (
         <LifeCategoryView category={tab} label={CATEGORY_LABELS[tab]} entries={lifeEntriesByCategory[tab]} />
       )}
     </div>

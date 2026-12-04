@@ -154,3 +154,45 @@ textarea:focus-visible {
 ::selection {
   background: var(--color-gold-wash-strong);
 }
+
+/*
+ * Small motion utilities for a more premium feel (direct ask) - plain CSS,
+ * no animation library, since the app doesn't use one anywhere else.
+ * Respects prefers-reduced-motion like every native CSS transition should.
+ */
+@keyframes mj-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes mj-scale-in {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.mj-fade-in {
+  animation: mj-fade-in 0.25s ease-out;
+}
+
+.mj-scale-in {
+  animation: mj-scale-in 0.15s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mj-fade-in,
+  .mj-scale-in {
+    animation: none;
+  }
+}

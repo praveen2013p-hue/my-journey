@@ -5,6 +5,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useMarketRegimes } from "@/lib/use-regime";
 import type { MutualFundProfileRow } from "@/lib/db/schema-types";
+import { CommandPalette } from "./search/CommandPalette";
 import {
   BreakoutsIcon,
   ChevronLeftIcon,
@@ -449,6 +450,8 @@ export function Sidebar({
           {collapsed ? <ChevronRightIcon /> : <ChevronLeftIcon />}
         </button>
       </div>
+
+      <CommandPalette collapsed={collapsed} />
 
       <div
         className={`flex flex-col gap-1.5 rounded-[10px] border border-border bg-panel-alt p-2.5 text-xs text-muted ${collapsed ? "items-center px-1" : ""}`}

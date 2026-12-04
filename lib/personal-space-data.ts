@@ -9,6 +9,7 @@ import { listLifeEntries } from "./db/life-entries";
 import { listAllPersonalNotes } from "./db/personal-notes";
 import type { BookRow, LifeEntryCategory, LifeEntryRow, PersonalNoteRow } from "./db/schema-types";
 import { listStrategyTags } from "./db/strategy-tags";
+import { getYearInReviewData, type YearInReviewData } from "./year-in-review-data";
 
 export interface PersonalNoteWithBook extends PersonalNoteRow {
   bookTitle: string | null;
@@ -28,6 +29,7 @@ export interface PersonalSpacePageData {
   notes: PersonalNoteWithBook[];
   strategyTagNames: string[];
   lifeEntriesByCategory: Record<LifeEntryCategory, LifeEntryRow[]>;
+  yearInReview: YearInReviewData;
 }
 
 export async function getPersonalSpacePageData(userId: string): Promise<PersonalSpacePageData> {
@@ -48,10 +50,13 @@ export async function getPersonalSpacePageData(userId: string): Promise<Personal
     LIFE_ENTRY_CATEGORIES.map((category) => [category, lifeEntries.filter((e) => e.category === category)]),
   ) as Record<LifeEntryCategory, LifeEntryRow[]>;
 
+  const yearInReview = await getYearInReviewData(userId, books, lifeEntriesByCategory);
+
   return {
     books,
     notes: notesWithBook,
     strategyTagNames: strategyTags.map((t) => t.name),
     lifeEntriesByCategory,
+    yearInReview,
   };
 }

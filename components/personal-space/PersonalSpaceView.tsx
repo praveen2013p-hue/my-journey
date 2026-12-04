@@ -356,7 +356,7 @@ function BookCard({
       : null;
 
   return (
-    <section className="overflow-hidden rounded-xl border border-border bg-panel">
+    <section className="mj-fade-in overflow-hidden rounded-xl border border-border bg-panel transition-shadow duration-200 hover:shadow-lg hover:shadow-black/10">
       <div className="border-l-2 border-l-gold-border">
         <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-4">
           <div className="min-w-0">
