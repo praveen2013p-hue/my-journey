@@ -44,7 +44,13 @@ describe("personal notes", () => {
   });
 
   it("allows a note linked to a book", async () => {
-    const book = await createBook(USER_ID, { title: "Book A", author: null, status: null });
+    const book = await createBook(USER_ID, {
+      title: "Book A",
+      author: null,
+      status: null,
+      genre: null,
+      total_pages: null,
+    });
     const note = await createPersonalNote(USER_ID, noteInput({ book_id: book.id }));
     expect(note.book_id).toBe(book.id);
   });

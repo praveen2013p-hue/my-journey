@@ -10,7 +10,7 @@ export const STATUS_LABELS: Record<BookStatus, string> = {
   finished: "Finished",
 };
 
-export function AddBookModal() {
+export function AddBookModal({ genreOptions }: { genreOptions: string[] }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -24,6 +24,8 @@ export function AddBookModal() {
     const title = String(data.get("title") ?? "").trim();
     const author = String(data.get("author") ?? "").trim();
     const status = String(data.get("status") ?? "");
+    const genre = String(data.get("genre") ?? "").trim();
+    const totalPagesRaw = String(data.get("total_pages") ?? "").trim();
 
     if (!title) {
       setError("Enter a title.");
@@ -35,7 +37,13 @@ export function AddBookModal() {
       const res = await fetch("/api/books", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ title, author: author || null, status: status || null }),
+        body: JSON.stringify({
+          title,
+          author: author || null,
+          status: status || null,
+          genre: genre || null,
+          total_pages: totalPagesRaw ? Number(totalPagesRaw) : null,
+        }),
       });
       if (!res.ok) throw new Error("Couldn't save the book.");
       setOpen(false);
@@ -117,6 +125,37 @@ export function AddBookModal() {
                     </option>
                   ))}
                 </select>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label htmlFor="book-genre" className="mb-1 block text-xs text-muted">
+                    Genre <span className="text-muted">(optional)</span>
+                  </label>
+                  <input
+                    id="book-genre"
+                    name="genre"
+                    list="book-genre-options"
+                    autoComplete="off"
+                    className="min-h-[44px] w-full rounded-lg border border-border-strong bg-field px-3 py-2 text-text"
+                  />
+                  <datalist id="book-genre-options">
+                    {genreOptions.map((g) => (
+                      <option key={g} value={g} />
+                    ))}
+                  </datalist>
+                </div>
+                <div>
+                  <label htmlFor="book-total-pages" className="mb-1 block text-xs text-muted">
+                    Pages <span className="text-muted">(optional)</span>
+                  </label>
+                  <input
+                    id="book-total-pages"
+                    name="total_pages"
+                    type="number"
+                    min="1"
+                    className="min-h-[44px] w-full rounded-lg border border-border-strong bg-field px-3 py-2 text-text"
+                  />
+                </div>
               </div>
 
               {error && <p className="text-sm text-neg">{error}</p>}

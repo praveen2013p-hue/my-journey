@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getOptionalSession } from "@/lib/auth/dal";
 import { createLifeEntry } from "@/lib/db/life-entries";
 import type { LifeEntryCategory } from "@/lib/db/schema-types";
+import { parseLifeEntryFields } from "./shared";
 
 export const dynamic = "force-dynamic";
 
@@ -26,6 +27,11 @@ export async function POST(request: Request): Promise<NextResponse> {
     return NextResponse.json({ error: "invalid_params" }, { status: 400 });
   }
 
-  const entry = await createLifeEntry(session.userId, { category, title, note });
+  const fields = parseLifeEntryFields(body);
+  if (fields === "invalid") {
+    return NextResponse.json({ error: "invalid_params" }, { status: 400 });
+  }
+
+  const entry = await createLifeEntry(session.userId, { category, title, note, ...fields });
   return NextResponse.json({ entry }, { status: 201 });
 }

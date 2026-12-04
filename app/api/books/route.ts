@@ -19,11 +19,16 @@ export async function POST(request: Request): Promise<NextResponse> {
   const title = typeof body?.title === "string" ? body.title.trim() : "";
   const author = typeof body?.author === "string" && body.author.trim() ? body.author.trim() : null;
   const status = body?.status ? parseStatus(body.status) : null;
+  const genre = typeof body?.genre === "string" && body.genre.trim() ? body.genre.trim() : null;
+  const total_pages =
+    typeof body?.total_pages === "number" && Number.isFinite(body.total_pages) && body.total_pages > 0
+      ? body.total_pages
+      : null;
 
   if (!title) {
     return NextResponse.json({ error: "invalid_params" }, { status: 400 });
   }
 
-  const book = await createBook(session.userId, { title, author, status });
+  const book = await createBook(session.userId, { title, author, status, genre, total_pages });
   return NextResponse.json({ book }, { status: 201 });
 }

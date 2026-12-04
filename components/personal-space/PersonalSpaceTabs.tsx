@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { BookRow, LifeEntryCategory, LifeEntryRow } from "@/lib/db/schema-types";
 import type { PersonalNoteWithBook } from "@/lib/personal-space-data";
 import { AddBookModal } from "./AddBookModal";
@@ -43,6 +43,11 @@ export function PersonalSpaceTabs({
   lifeEntriesByCategory: Record<LifeEntryCategory, LifeEntryRow[]>;
 }) {
   const [tab, setTab] = useState<PersonalSpaceTab>("home");
+
+  const genreOptions = useMemo(
+    () => Array.from(new Set(books.map((b) => b.genre).filter((g): g is string => Boolean(g)))).sort(),
+    [books],
+  );
 
   useEffect(() => {
     try {
@@ -130,7 +135,7 @@ export function PersonalSpaceTabs({
       {tab === "books" && (
         <>
           <div className="flex justify-end gap-2.5">
-            <AddBookModal />
+            <AddBookModal genreOptions={genreOptions} />
             <AddNoteModal books={books} strategyTagNames={strategyTagNames} />
           </div>
           <PersonalSpaceView books={books} notes={notes} strategyTagNames={strategyTagNames} />
