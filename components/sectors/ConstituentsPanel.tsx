@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { CloseIcon } from "@/components/icons";
 import { AddToButton } from "@/components/trades/AddToButton";
+import { SectorTrendChart, type SectorTrendPoint } from "@/components/sectors/SectorTrendChart";
 import { TradingViewLink } from "@/components/TradingViewLink";
 import type { Market } from "@/lib/db/schema-types";
 import { quoteKey, useQuotes } from "@/lib/use-quotes";
@@ -43,6 +44,7 @@ export function ConstituentsPanel({
 }) {
   const requestKey = `${market}:${sector}`;
   const [loaded, setLoaded] = useState<{ key: string; rows: ConstituentRow[] } | null>(null);
+  const [history, setHistory] = useState<{ key: string; points: SectorTrendPoint[] } | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -59,9 +61,26 @@ export function ConstituentsPanel({
     };
   }, [market, sector, requestKey]);
 
-  // A stale `loaded` from the previous sector shows as "loading" instead
-  // of flashing the old sector's rows while the new fetch is in flight.
+  useEffect(() => {
+    let cancelled = false;
+    fetch(`/api/sectors/history?market=${market}&sector=${encodeURIComponent(sector)}`)
+      .then((res) => (res.ok ? res.json() : { points: [] }))
+      .then((data) => {
+        if (!cancelled) setHistory({ key: requestKey, points: data.points ?? [] });
+      })
+      .catch(() => {
+        if (!cancelled) setHistory({ key: requestKey, points: [] });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [market, sector, requestKey]);
+
+  // A stale `loaded`/`history` from the previous sector shows as "loading"
+  // instead of flashing the old sector's data while the new fetch is in flight.
   const rows = loaded?.key === requestKey ? loaded.rows : null;
+  const trendPoints = history?.key === requestKey ? history.points : null;
+  const hasTrend = (trendPoints ?? []).filter((p) => p.mrs !== null).length >= 2;
 
   const quotes = useQuotes((rows ?? []).map((r) => ({ market, symbol: r.providerSymbol })));
 
@@ -85,6 +104,16 @@ export function ConstituentsPanel({
         >
           <CloseIcon />
         </button>
+      </div>
+
+      <div className="rounded-lg border border-border-strong bg-panel p-3">
+        {trendPoints === null ? (
+          <p className="text-xs text-muted">Loading trend…</p>
+        ) : hasTrend ? (
+          <SectorTrendChart points={trendPoints} />
+        ) : (
+          <p className="text-xs text-muted">Not enough history yet for a trend chart.</p>
+        )}
       </div>
 
       {rows === null ? (

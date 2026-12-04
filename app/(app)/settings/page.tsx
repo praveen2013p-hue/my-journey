@@ -44,6 +44,28 @@ function parseBackfillResult(raw: string | undefined): BackfillResult | null {
   };
 }
 
+interface StockImportResult {
+  ok: boolean;
+  sectorsPopulated?: number;
+  stocksImported?: number;
+  stocksParsed?: number;
+  unmapped?: number;
+}
+
+/** Parses the `?stockImport=` summary the admin route redirects back with - "error" or "sectorsPopulated:stocksImported:stocksParsed:unmapped". */
+function parseStockImportResult(raw: string | undefined): StockImportResult | null {
+  if (!raw) return null;
+  if (raw === "error") return { ok: false };
+  const [sectorsPopulated, stocksImported, stocksParsed, unmapped] = raw.split(":");
+  return {
+    ok: true,
+    sectorsPopulated: Number(sectorsPopulated),
+    stocksImported: Number(stocksImported),
+    stocksParsed: Number(stocksParsed),
+    unmapped: Number(unmapped),
+  };
+}
+
 const CATEGORIES = [
   { id: "general", label: "General", icon: SettingsIcon },
   { id: "market-data", label: "Market Data", icon: SectorsIcon },
@@ -112,7 +134,7 @@ function SettingRow({
 export default async function SettingsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ zerodha?: string; backfill?: string; resolve?: string; q?: string }>;
+  searchParams: Promise<{ zerodha?: string; backfill?: string; resolve?: string; q?: string; stockImport?: string }>;
 }) {
   const session = await verifySession();
   const sp = await searchParams;
@@ -134,6 +156,7 @@ export default async function SettingsPage({
   const kiteConfigured = Boolean(process.env.KITE_API_KEY && process.env.KITE_API_SECRET);
   const isOwner = isOwnerEmail(session.email);
   const backfillResult = parseBackfillResult(sp.backfill);
+  const stockImportResult = parseStockImportResult(sp.stockImport);
 
   return (
     <>
@@ -303,6 +326,60 @@ export default async function SettingsPage({
           >
             <UnresolvedSectorSymbols email={session.email} q={sp.q} resolveStatus={sp.resolve} />
           </Suspense>
+        </SettingRow>
+
+        <SettingRow
+          title="Import full stock directory (TradingView CSV)"
+          badge={
+            <span className="rounded-full border border-border-strong bg-chip-neutral px-2 py-0.5 text-[10px] font-medium text-muted">
+              Approximate mapping
+            </span>
+          }
+        >
+          {stockImportResult && !stockImportResult.ok && (
+            <div className="mb-3 rounded-[10px] border border-neg-border bg-neg-wash px-4 py-2.5 text-sm font-medium text-neg">
+              Import failed - check the server logs. Safe to try again.
+            </div>
+          )}
+          {stockImportResult?.ok && (
+            <div className="mb-3 rounded-[10px] border border-pos-border bg-pos-wash px-4 py-2.5 text-sm text-pos">
+              Populated {stockImportResult.sectorsPopulated} sector{stockImportResult.sectorsPopulated === 1 ? "" : "s"}{" "}
+              with {stockImportResult.stocksImported} stocks (from {stockImportResult.stocksParsed} rows in the
+              file). {stockImportResult.unmapped} stock{stockImportResult.unmapped === 1 ? "" : "s"} had no
+              recognizable sector and were skipped.
+            </div>
+          )}
+          <p className="mb-3 text-xs text-muted">
+            One upload of a TradingView stock-screener export (needs Symbol, Description and Sector columns),
+            auto-split across every India sector it touches. This is a best-effort mapping from TradingView&apos;s
+            own broad sector categories to these 28 NSE-index sectors - not official index membership, which this
+            app has no data source for - and it replaces each touched sector&apos;s whole constituent list, same as
+            the single-sector upload above.
+          </p>
+          {!isOwner ? (
+            <span className="text-xs text-muted">Only the account owner can run this import.</span>
+          ) : (
+            <form
+              action="/api/admin/sector-constituents-import"
+              method="POST"
+              encType="multipart/form-data"
+              className="flex flex-wrap items-end gap-2.5"
+            >
+              <input
+                type="file"
+                name="file"
+                accept=".csv,text/csv,text/plain"
+                required
+                className="min-h-[44px] rounded-lg border border-border-strong bg-field px-3 py-2 text-text file:mr-3 file:rounded-md file:border-0 file:bg-panel-alt file:px-2.5 file:py-1 file:text-text"
+              />
+              <button
+                type="submit"
+                className="min-h-[44px] rounded-lg border border-gold bg-gold px-3.5 text-sm font-semibold text-bg hover:bg-gold-hover"
+              >
+                Import
+              </button>
+            </form>
+          )}
         </SettingRow>
 
         <SettingRow title="Zerodha connection">

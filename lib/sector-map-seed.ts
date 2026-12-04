@@ -27,7 +27,7 @@ const INDIA_SECTORS_WITH_KNOWN_SYMBOL: Record<string, string> = {
   Defence: "NSE:NIFTY_IND_DEFENCE",
 };
 
-const INDIA_SECTOR_NAMES = [
+export const INDIA_SECTOR_NAMES = [
   "Bank",
   "PSU Bank",
   "Private Bank",
