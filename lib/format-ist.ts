@@ -17,11 +17,3 @@ export function formatIst(value: string | Date | null): string {
   }).format(date);
   return `${formatted} IST`;
 }
-
-/** Minutes since `value`, or null if there's no value to measure. */
-export function minutesSince(value: string | Date | null, now: Date = new Date()): number | null {
-  if (!value) return null;
-  const date = typeof value === "string" ? new Date(value) : value;
-  if (Number.isNaN(date.getTime())) return null;
-  return (now.getTime() - date.getTime()) / 60_000;
-}

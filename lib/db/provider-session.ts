@@ -78,15 +78,3 @@ export async function saveZerodhaSession(accessToken: string, expiresAt: string)
     }
   });
 }
-
-export async function clearZerodhaSession(): Promise<void> {
-  if (isSupabaseConfigured()) {
-    const supabase = getSupabaseServiceClient();
-    const { error } = await supabase.from("provider_session").delete().eq("provider", "zerodha");
-    if (error) throw error;
-    return;
-  }
-  await mutateStore((store) => {
-    store.provider_session = store.provider_session.filter((p) => p.provider !== "zerodha");
-  });
-}

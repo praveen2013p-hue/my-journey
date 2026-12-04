@@ -9,9 +9,7 @@ import type { Market } from "@/lib/db/schema-types";
  * Per-row "Add to ▾" action for Breakouts/Pullbacks/Sectors: a small
  * extensible menu, Trade Log today, a Watchlist placeholder for later.
  * Trade Log add is a quick form prefilled from the alert (ticker/market/
- * trigger price/alert_id) logged into the same `trades` table Performance
- * and Weekly Review read from, so a trade shows up there without needing
- * a dedicated add-trade page of its own.
+ * trigger price/alert_id) logged into the `trades` table (lib/db/trades.ts).
  */
 export function AddToButton({
   market,

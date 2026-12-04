@@ -127,19 +127,3 @@ export async function listUnmappedSymbols(): Promise<SymbolMapRow[]> {
   const store = await readStore();
   return store.symbol_map.filter((s) => s.status === "unmapped");
 }
-
-export async function updateSymbolMapping(
-  id: number,
-  patch: Partial<Pick<SymbolMapRow, "kite_symbol" | "yahoo_symbol" | "status" | "notes">>,
-): Promise<void> {
-  if (isSupabaseConfigured()) {
-    const supabase = getSupabaseServiceClient();
-    const { error } = await supabase.from("symbol_map").update(patch).eq("id", id);
-    if (error) throw error;
-    return;
-  }
-  await mutateStore((store) => {
-    const row = store.symbol_map.find((s) => s.id === id);
-    if (row) Object.assign(row, patch);
-  });
-}

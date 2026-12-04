@@ -151,15 +151,6 @@ export interface BackupLogRow {
   detail: string | null;
 }
 
-export interface PriceHistoryRow {
-  id: number;
-  market: Market;
-  ticker: string;
-  date: string;
-  close: number;
-  adjustment_factor: number;
-}
-
 export interface HolidayRow {
   id: number;
   market: Market;
