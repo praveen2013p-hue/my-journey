@@ -19,6 +19,7 @@ export default async function PersonalSpacePage() {
         notes={data.notes}
         strategyTagNames={data.strategyTagNames}
         lifeEntriesByCategory={data.lifeEntriesByCategory}
+        yearInReview={data.yearInReview}
       />
     </>
   );
