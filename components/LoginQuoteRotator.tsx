@@ -34,7 +34,7 @@ export function LoginQuoteRotator({ quotes, initialIndex }: { quotes: Quote[]; i
       className="relative max-w-[760px] transition-opacity duration-300"
       style={{ opacity: visible ? 1 : 0 }}
     >
-      <blockquote className="m-0 font-serif text-[clamp(32px,5vw,64px)] font-medium leading-[1.12] text-[#ECE7DA]">
+      <blockquote className="m-0 font-serif text-[clamp(32px,5vw,64px)] font-medium leading-[1.12] text-text">
         {quote.text}
       </blockquote>
       <div className="mt-9 h-0.5 w-16 bg-gold" />
