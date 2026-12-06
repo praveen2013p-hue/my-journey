@@ -1,33 +1,25 @@
 /**
- * Phase 1 stand-in for "Continue with Google" (DECISIONS.md). Only ever
- * signs in one of the two ALLOWED_EMAILS — never arbitrary input — so it
- * poses no more risk than the mock session scheme itself already does
- * before real Supabase Google OAuth replaces this file.
- *
- * Checks the shared access code (direct ask: "I want my data to be fully
- * secured and safe") before the email allow-list - without it, anyone who
- * finds this URL could sign in as either account with no credential at
- * all, since the allow-list only checks the email the client submits.
+ * Username + password sign-in (DECISIONS.md) - replaces the Phase 1 "pick
+ * your email, type the shared access code" flow. Configured accounts come
+ * from lib/auth/login-credentials.ts (LOGIN_USERS env var, index-matched
+ * to ALLOWED_EMAILS); only ever signs in as one of those two accounts'
+ * real emails, never arbitrary input.
  */
 
 import { NextResponse } from "next/server";
-import { isAccessCodeValid } from "@/lib/auth/access-code";
-import { isEmailAllowed } from "@/lib/auth/allowed-emails";
+import { verifyLoginCredentials } from "@/lib/auth/login-credentials";
 import { createSessionCookieValue, SESSION_COOKIE_MAX_AGE, SESSION_COOKIE_NAME } from "@/lib/auth/session";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(request: Request): Promise<NextResponse> {
   const body = await request.json().catch(() => null);
-  const email = typeof body?.email === "string" ? body.email.trim().toLowerCase() : "";
-  const code = typeof body?.code === "string" ? body.code : "";
+  const username = typeof body?.username === "string" ? body.username : "";
+  const password = typeof body?.password === "string" ? body.password : "";
 
-  if (!(await isAccessCodeValid(code))) {
-    return NextResponse.json({ error: "invalid_code" }, { status: 403 });
-  }
-
-  if (!isEmailAllowed(email)) {
-    return NextResponse.json({ error: "not_allowed" }, { status: 403 });
+  const email = await verifyLoginCredentials(username, password);
+  if (!email) {
+    return NextResponse.json({ error: "invalid_credentials" }, { status: 403 });
   }
 
   const cookieValue = await createSessionCookieValue(email);

@@ -1,9 +1,8 @@
 import { redirect } from "next/navigation";
 import { LoginForm } from "@/components/LoginForm";
 import { LoginQuoteRotator } from "@/components/LoginQuoteRotator";
-import { isAccessCodeConfigured } from "@/lib/auth/access-code";
-import { getAllowedEmails } from "@/lib/auth/allowed-emails";
 import { getOptionalSession } from "@/lib/auth/dal";
+import { isLoginConfigured } from "@/lib/auth/login-credentials";
 import { getAppSettings } from "@/lib/db/settings";
 import { listActiveQuotes, seedQuotesIfEmpty } from "@/lib/db/quotes";
 import { QUOTE_SEED } from "@/lib/quotes-seed";
@@ -23,8 +22,7 @@ export default async function LoginPage() {
   // eslint-disable-next-line react-hooks/purity
   const initialIndex = quotes.length > 0 ? Math.floor(Math.random() * quotes.length) : 0;
 
-  const allowedEmails = getAllowedEmails();
-  const accessCodeConfigured = isAccessCodeConfigured();
+  const loginConfigured = isLoginConfigured();
 
   return (
     <div className="relative min-h-screen w-full overflow-hidden bg-bg">
@@ -64,25 +62,15 @@ export default async function LoginPage() {
           <div className="mt-1.5 text-sm text-muted">Patience. Process. Compounding.</div>
         </div>
 
-        {!accessCodeConfigured && (
+        {!loginConfigured ? (
           <p className="rounded-lg border border-warn-border bg-warn-wash px-3 py-2 text-sm text-warn">
-            No <code>LOGIN_ACCESS_CODE</code> configured yet — anyone with this link can sign in. Set it in your
-            environment to require a code.
-          </p>
-        )}
-
-        {allowedEmails.length === 0 ? (
-          <p className="rounded-lg border border-warn-border bg-warn-wash px-3 py-2 text-sm text-warn">
-            No <code>ALLOWED_EMAILS</code> configured yet — set it in your environment to sign in.
+            No <code>LOGIN_USERS</code> configured yet — set it in your environment to sign in.
           </p>
         ) : (
-          <LoginForm allowedEmails={allowedEmails} />
+          <LoginForm />
         )}
 
-        <p className="text-xs text-muted">
-          Private workspace. Only two approved Google accounts can enter.
-          {allowedEmails.length > 0 && " (Phase 1: pick your account above — real Google sign-in replaces this once Supabase is connected.)"}
-        </p>
+        <p className="text-xs text-muted">Private workspace. Only two approved accounts can enter.</p>
       </section>
     </div>
   );
