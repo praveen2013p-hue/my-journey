@@ -62,6 +62,16 @@ stop and ask for these.
   (`ALLOWED_EMAILS` env var) runs the same way it will for real auth, so
   swapping in Supabase Google sign-in later changes only how the cookie
   gets set, not how the rest of the app reads "who is logged in."
+- **Username + password sign-in** (`lib/auth/login-credentials.ts`,
+  replacing the earlier "pick your email, type a shared access code" flow):
+  configured as `LOGIN_USERS="username:password,username2:password2"`,
+  index-matched to `ALLOWED_EMAILS` - the Nth pair signs in as the Nth
+  allow-listed email. Each account now has its own credential instead of
+  one shared secret guarding a public email picker, and the login page no
+  longer lists either email in the page source. The underlying identity
+  (the real email every per-user table and Supabase `auth.users` row is
+  keyed by) is unchanged - this only changes what proves which account you
+  are.
 
 ## Breakouts/Pullbacks page and mock data
 
