@@ -483,3 +483,71 @@ export interface LifeEntryRow {
   target_date: string | null;
   created_at: string;
 }
+
+export type VaultItemCategory = "insurance" | "bank_account" | "loan";
+
+/**
+ * Family Vault (DECISIONS.md: "bring things at the same place... one
+ * simple login and password they have everything"). Deliberately SHARED
+ * across both of this app's accounts, not per-user - there is no
+ * `user_id` column, unlike every per-person table above; `created_by_user_id`
+ * is audit-only (who added/last touched it), not an access boundary.
+ *
+ * Same polymorphic-columns approach as LifeEntryRow - most fields are
+ * reused across all three categories with a documented per-category
+ * meaning:
+ *   insurance:    sub_kind = life|health|vehicle|home|other,
+ *                 amount_primary = sum assured, amount_secondary = premium,
+ *                 due_date = next premium due
+ *   bank_account: sub_kind = savings|current|fixed_deposit|recurring_deposit|other,
+ *                 amount_primary = FD/RD principal (null for savings/current),
+ *                 due_date = maturity date (FD/RD only)
+ *   loan:         sub_kind = home|personal|vehicle|credit_card|other,
+ *                 amount_primary = outstanding balance, amount_secondary = EMI,
+ *                 due_date = next EMI due
+ */
+export interface VaultItemRow {
+  id: string;
+  category: VaultItemCategory;
+  owner_label: string;
+  title: string;
+  institution: string;
+  sub_kind: string | null;
+  /** Never the plaintext policy/account number - see lib/vault/encryption.ts. Decrypted only on an explicit reveal request. */
+  identifier_enc: string | null;
+  amount_primary: number | null;
+  amount_secondary: number | null;
+  frequency: "monthly" | "quarterly" | "half_yearly" | "yearly" | "one_time" | null;
+  due_date: string | null;
+  nominee: string | null;
+  notes: string | null;
+  created_by_user_id: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+/** "Who to call" - financial advisor, CA, bank RM, insurance agent. Shared, same as VaultItemRow. */
+export interface VaultContactRow {
+  id: string;
+  name: string;
+  role: string | null;
+  phone: string | null;
+  email: string | null;
+  notes: string | null;
+  created_by_user_id: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+/** A file attached to one VaultItemRow, or standalone (vault_item_id null - a will, property papers). Bytes live outside Postgres - see lib/vault/storage.ts. */
+export interface VaultDocumentRow {
+  id: string;
+  vault_item_id: string | null;
+  title: string;
+  storage_path: string;
+  file_name: string;
+  file_size_bytes: number;
+  content_type: string;
+  uploaded_by_user_id: string | null;
+  created_at: string;
+}

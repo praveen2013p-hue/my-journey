@@ -23,6 +23,7 @@ import {
   SettingsIcon,
   ThemeIcon,
   UsMarketBusinessIcon,
+  VaultIcon,
 } from "./icons";
 
 // Standalone "anchor" items that sit outside every section - a single
@@ -31,6 +32,11 @@ import {
 // - and neither of these is a sibling of anything, so neither gets a label).
 const DASHBOARD_ITEM = { href: "/dashboard", label: "Dashboard", Icon: DashboardIcon };
 const SETTINGS_ITEM = { href: "/settings", label: "Settings", Icon: SettingsIcon };
+
+// Standalone, same as Dashboard/Settings (DECISIONS.md: shared family data,
+// not trading or personal-reflection, so it isn't a fourth item inside any
+// of the three labeled segments below).
+const VAULT_ITEM = { href: "/vault", label: "Family Vault", Icon: VaultIcon };
 
 // "Scanner": finding new signals - pure market screening, no personal data.
 const SCANNER_ITEMS = [
@@ -519,6 +525,7 @@ export function Sidebar({
           <NavLink key={item.href} item={item} collapsed={collapsed} pathname={pathname} onNavigate={() => setMobileOpen(false)} />
         ))}
 
+        <NavLink item={VAULT_ITEM} collapsed={collapsed} pathname={pathname} onNavigate={() => setMobileOpen(false)} />
         <NavLink item={SETTINGS_ITEM} collapsed={collapsed} pathname={pathname} onNavigate={() => setMobileOpen(false)} />
       </nav>
 

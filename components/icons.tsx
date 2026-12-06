@@ -239,3 +239,12 @@ export function PersonalSpaceIcon(props: SVGProps<SVGSVGElement>) {
     </Icon>
   );
 }
+
+export function VaultIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <Icon {...props}>
+      <path d="M12 3.5l7 3v5c0 4.8-3 8.9-7 10-4-1.1-7-5.2-7-10v-5l7-3Z" />
+      <path d="M9.5 11.5l1.8 1.8 3.2-3.6" />
+    </Icon>
+  );
+}
