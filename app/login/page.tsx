@@ -40,7 +40,7 @@ export default async function LoginPage() {
 
       <div
         aria-hidden="true"
-        className="absolute left-6 top-24 hidden select-none font-serif text-[220px] leading-none text-[#1F2126] sm:left-[96px] sm:top-[60px] sm:block sm:text-[300px]"
+        className="absolute left-6 top-24 hidden select-none font-serif text-[220px] leading-none text-border-strong sm:left-[96px] sm:top-[60px] sm:block sm:text-[300px]"
       >
         &ldquo;
       </div>
@@ -70,7 +70,7 @@ export default async function LoginPage() {
           <LoginForm />
         )}
 
-        <p className="text-xs text-muted">Private workspace. Only two approved accounts can enter.</p>
+        <p className="text-xs text-muted">Personal Work Space for Praveen &amp; Family</p>
       </section>
     </div>
   );
