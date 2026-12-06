@@ -177,6 +177,8 @@ export interface UserSettingsRow {
   nav_trading_label: string;
   /** Sidebar section label above Personal Space - renameable, defaults to "Journals". */
   nav_journals_label: string;
+  /** Sidebar section label above Family Vault - renameable, defaults to "Family". */
+  nav_vault_label: string;
   updated_at: string;
 }
 

@@ -23,6 +23,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         scannerLabel={userSettings.nav_scanner_label}
         tradingLabel={userSettings.nav_trading_label}
         journalsLabel={userSettings.nav_journals_label}
+        vaultLabel={userSettings.nav_vault_label}
       />
       <div className="flex min-w-0 flex-1 flex-col gap-5 overflow-x-clip overflow-y-clip p-4 md:p-7">
         {children}

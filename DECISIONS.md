@@ -2784,3 +2784,17 @@ errors. Still to do before this reaches production: the user runs
 `supabase/migrations/0023_family_vault.sql` against their real Supabase
 project, and `VAULT_ENC_KEY` gets configured on Vercel the same way
 `TOKEN_ENC_KEY`/`LOGIN_USERS` were.
+
+## 2026-12-06 - Sidebar: Family Vault gets its own labeled section
+
+Direct feedback: "the left side bar is not logically arranged. Group it
+into a meaningful category." Family Vault had been added as a bare
+standalone item (same tier as Dashboard/Settings) sitting between the
+Journals section and Settings - every other group in the sidebar
+(Scanner/Trading/Investment/Journals) has a renameable section label, so
+Family Vault was the one visual exception, floating without a heading.
+Fixed by giving it the same treatment: a new "Family" section label
+(renameable via the same pencil-icon pattern, `nav_vault_label` on
+`user_settings`, defaulting to "Family" - migration `0024_nav_vault_label.
+sql`). Dashboard and Settings remain the only two true anchors (top and
+bottom, no label), unchanged.
