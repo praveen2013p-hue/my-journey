@@ -179,7 +179,7 @@ function ContactRow({ contact }: { contact: VaultContactRow }) {
 
   if (editing) {
     return (
-      <form onSubmit={handleSubmit} className="flex flex-col gap-2.5 border-b border-border/60 bg-panel-alt p-4 last:border-b-0">
+      <form onSubmit={handleSubmit} className="col-span-full flex flex-col gap-2.5 rounded-xl border border-border-strong bg-panel-alt p-4">
         <ContactFields values={values} onChange={setValues} />
         <div className="flex items-center gap-2.5">
           <button
@@ -199,34 +199,34 @@ function ContactRow({ contact }: { contact: VaultContactRow }) {
   }
 
   return (
-    <div className="flex items-start justify-between gap-3 border-b border-border/60 px-4 py-3.5 last:border-b-0">
-      <div className="min-w-0 flex-1">
-        <p className="font-serif text-[15px] leading-snug text-text">
-          {contact.name}
-          {contact.role && <span className="ml-2 text-xs font-sans text-muted">{contact.role}</span>}
-        </p>
-        <div className="mt-1 flex flex-wrap gap-x-4 text-xs text-muted">
-          {contact.phone && <span>📞 {contact.phone}</span>}
-          {contact.email && <span>✉️ {contact.email}</span>}
+    <div className="mj-fade-in flex flex-col gap-2.5 rounded-xl border border-border bg-panel p-4 transition-all duration-200 hover:border-border-strong hover:shadow-lg hover:shadow-black/10">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0 flex-1">
+          <p className="font-serif text-[15px] leading-snug text-text">{contact.name}</p>
+          {contact.role && <p className="text-xs text-muted">{contact.role}</p>}
         </div>
-        {contact.notes && <p className="mt-1.5 whitespace-pre-wrap text-sm text-muted">{contact.notes}</p>}
+        <div className="flex shrink-0 gap-1.5">
+          <button
+            type="button"
+            onClick={() => setEditing(true)}
+            className="rounded-md border border-border-strong bg-panel-alt px-2 py-1 text-xs font-medium hover:bg-panel"
+          >
+            Edit
+          </button>
+          <button
+            type="button"
+            onClick={handleDelete}
+            className="rounded-md border border-border-strong bg-panel-alt px-2 py-1 text-xs font-medium text-neg hover:bg-panel"
+          >
+            Delete
+          </button>
+        </div>
       </div>
-      <div className="flex shrink-0 gap-1.5">
-        <button
-          type="button"
-          onClick={() => setEditing(true)}
-          className="rounded-md border border-border-strong bg-panel-alt px-2 py-1 text-xs font-medium hover:bg-panel"
-        >
-          Edit
-        </button>
-        <button
-          type="button"
-          onClick={handleDelete}
-          className="rounded-md border border-border-strong bg-panel-alt px-2 py-1 text-xs font-medium text-neg hover:bg-panel"
-        >
-          Delete
-        </button>
+      <div className="flex flex-wrap gap-x-4 text-xs text-muted">
+        {contact.phone && <span>📞 {contact.phone}</span>}
+        {contact.email && <span>✉️ {contact.email}</span>}
       </div>
+      {contact.notes && <p className="whitespace-pre-wrap text-sm text-muted">{contact.notes}</p>}
     </div>
   );
 }
@@ -270,11 +270,11 @@ export function VaultContactsAndDocsView({
           <EmptyState>No contacts yet. Add your advisor, CA, or bank RM above.</EmptyState>
         ) : (
           contacts.length > 0 && (
-            <section className="rounded-xl border border-border bg-panel">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {contacts.map((contact) => (
                 <ContactRow key={contact.id} contact={contact} />
               ))}
-            </section>
+            </div>
           )
         )}
       </div>
