@@ -287,7 +287,7 @@ function EditItemForm({ item, onDone }: { item: VaultItemRow; onDone: () => void
   }
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-2.5 border-b border-border/60 bg-panel-alt p-4 last:border-b-0">
+    <form onSubmit={handleSubmit} className="flex flex-col gap-2.5 rounded-xl border border-border-strong bg-panel-alt p-4">
       <ItemFields
         category={item.category}
         values={values}
@@ -328,51 +328,30 @@ function ItemRow({ item, documents }: { item: VaultItemRow; documents: VaultDocu
 
   if (editing) {
     return (
-      <EditItemForm
-        item={item}
-        onDone={() => {
-          setEditing(false);
-          router.refresh();
-        }}
-      />
+      <div className="col-span-full">
+        <EditItemForm
+          item={item}
+          onDone={() => {
+            setEditing(false);
+            router.refresh();
+          }}
+        />
+      </div>
     );
   }
 
   return (
-    <div className="flex flex-col gap-2.5 border-b border-border/60 px-4 py-3.5 last:border-b-0">
+    <div className="mj-fade-in flex flex-col gap-2.5 rounded-xl border border-border bg-panel p-4 transition-all duration-200 hover:border-border-strong hover:shadow-lg hover:shadow-black/10">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <p className="font-serif text-[15px] leading-snug text-text">{item.title}</p>
+          <p className="font-serif text-[15px] leading-snug text-text">{item.title}</p>
+          <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
             <Chip variant="gold">{item.institution}</Chip>
             {subKindLabel(item.category, item.sub_kind) && (
               <Chip variant="neutral">{subKindLabel(item.category, item.sub_kind)}</Chip>
             )}
             <Chip variant="neutral">{item.owner_label}</Chip>
           </div>
-          <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted">
-            <span className="flex items-center gap-1.5">
-              {meta.identifierLabel}: <RevealIdentifier itemId={item.id} hasIdentifier={Boolean(item.identifier_enc)} />
-            </span>
-            {item.amount_primary != null && (
-              <span>
-                {meta.amountPrimaryLabel}: {formatAmount(item.amount_primary)}
-              </span>
-            )}
-            {item.amount_secondary != null && meta.amountSecondaryLabel && (
-              <span>
-                {meta.amountSecondaryLabel}: {formatAmount(item.amount_secondary)}
-                {frequencyLabel(item.frequency) && ` (${frequencyLabel(item.frequency)})`}
-              </span>
-            )}
-            {item.due_date && (
-              <span>
-                {meta.dueDateLabel}: {formatDueDate(item.due_date)}
-              </span>
-            )}
-            {item.nominee && <span>Nominee: {item.nominee}</span>}
-          </div>
-          {item.notes && <p className="mt-1.5 whitespace-pre-wrap text-sm text-muted">{item.notes}</p>}
         </div>
         <div className="flex shrink-0 gap-1.5">
           <button
@@ -391,6 +370,29 @@ function ItemRow({ item, documents }: { item: VaultItemRow; documents: VaultDocu
           </button>
         </div>
       </div>
+      <div className="flex flex-col gap-1 text-xs text-muted">
+        <span className="flex items-center gap-1.5">
+          {meta.identifierLabel}: <RevealIdentifier itemId={item.id} hasIdentifier={Boolean(item.identifier_enc)} />
+        </span>
+        {item.amount_primary != null && (
+          <span>
+            {meta.amountPrimaryLabel}: {formatAmount(item.amount_primary)}
+          </span>
+        )}
+        {item.amount_secondary != null && meta.amountSecondaryLabel && (
+          <span>
+            {meta.amountSecondaryLabel}: {formatAmount(item.amount_secondary)}
+            {frequencyLabel(item.frequency) && ` (${frequencyLabel(item.frequency)})`}
+          </span>
+        )}
+        {item.due_date && (
+          <span>
+            {meta.dueDateLabel}: {formatDueDate(item.due_date)}
+          </span>
+        )}
+        {item.nominee && <span>Nominee: {item.nominee}</span>}
+      </div>
+      {item.notes && <p className="whitespace-pre-wrap text-sm text-muted">{item.notes}</p>}
       <VaultDocuments vaultItemId={item.id} documents={documents} />
     </div>
   );
@@ -427,11 +429,11 @@ export function VaultItemsView({
         <EmptyState>Nothing here yet. Add your first {meta.label.toLowerCase()} record above.</EmptyState>
       ) : (
         items.length > 0 && (
-          <section className="rounded-xl border border-border bg-panel">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {items.map((item) => (
               <ItemRow key={item.id} item={item} documents={documentsByItemId[item.id] ?? []} />
             ))}
-          </section>
+          </div>
         )
       )}
     </div>
