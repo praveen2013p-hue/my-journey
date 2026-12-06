@@ -33,10 +33,11 @@ import {
 const DASHBOARD_ITEM = { href: "/dashboard", label: "Dashboard", Icon: DashboardIcon };
 const SETTINGS_ITEM = { href: "/settings", label: "Settings", Icon: SettingsIcon };
 
-// Standalone, same as Dashboard/Settings (DECISIONS.md: shared family data,
-// not trading or personal-reflection, so it isn't a fourth item inside any
-// of the three labeled segments below).
-const VAULT_ITEM = { href: "/vault", label: "Family Vault", Icon: VaultIcon };
+// Its own labeled section, same as Scanner/Trading/Investment/Journals
+// below - shared family data, not trading or personal-reflection, so it
+// isn't a fourth item inside any of those, but every other group in this
+// sidebar has a label and this one shouldn't be the lone bare exception.
+const VAULT_ITEMS = [{ href: "/vault", label: "Family Vault", Icon: VaultIcon }];
 
 // "Scanner": finding new signals - pure market screening, no personal data.
 const SCANNER_ITEMS = [
@@ -69,6 +70,7 @@ interface SidebarProps {
   scannerLabel: string;
   tradingLabel: string;
   journalsLabel: string;
+  vaultLabel: string;
 }
 
 /** BRIEF.md §8: green = Stage 2, yellow = Stage 1, red = Stage 3 or 4. */
@@ -408,6 +410,7 @@ export function Sidebar({
   scannerLabel,
   tradingLabel,
   journalsLabel,
+  vaultLabel,
 }: SidebarProps) {
   const pathname = usePathname();
   const [collapsed, setCollapsed] = useState(false);
@@ -525,7 +528,11 @@ export function Sidebar({
           <NavLink key={item.href} item={item} collapsed={collapsed} pathname={pathname} onNavigate={() => setMobileOpen(false)} />
         ))}
 
-        <NavLink item={VAULT_ITEM} collapsed={collapsed} pathname={pathname} onNavigate={() => setMobileOpen(false)} />
+        <SidebarSectionLabel label={vaultLabel} collapsed={collapsed} apiPath="/api/settings/nav-vault-label" />
+        {VAULT_ITEMS.map((item) => (
+          <NavLink key={item.href} item={item} collapsed={collapsed} pathname={pathname} onNavigate={() => setMobileOpen(false)} />
+        ))}
+
         <NavLink item={SETTINGS_ITEM} collapsed={collapsed} pathname={pathname} onNavigate={() => setMobileOpen(false)} />
       </nav>
 
