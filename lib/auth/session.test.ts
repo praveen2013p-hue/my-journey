@@ -12,6 +12,18 @@ describe("mock session cookie", () => {
     expect(payload?.email).toBe("praveen@example.com");
   });
 
+  it("round-trips an optional userId alongside the email", async () => {
+    const cookie = await createSessionCookieValue("praveen@example.com", "user-abc-123");
+    const payload = await verifySessionCookieValue(cookie);
+    expect(payload?.userId).toBe("user-abc-123");
+  });
+
+  it("leaves userId undefined when none is given (pre-existing cookie shape)", async () => {
+    const cookie = await createSessionCookieValue("praveen@example.com");
+    const payload = await verifySessionCookieValue(cookie);
+    expect(payload?.userId).toBeUndefined();
+  });
+
   it("rejects a tampered payload even with the original signature", async () => {
     const cookie = await createSessionCookieValue("praveen@example.com");
     const [payloadB64, signatureB64] = cookie.split(".");

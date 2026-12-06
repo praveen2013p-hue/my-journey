@@ -9,6 +9,7 @@
 import { NextResponse } from "next/server";
 import { verifyLoginCredentials } from "@/lib/auth/login-credentials";
 import { createSessionCookieValue, SESSION_COOKIE_MAX_AGE, SESSION_COOKIE_NAME } from "@/lib/auth/session";
+import { resolveSupabaseUserId } from "@/lib/auth/supabase-user-id";
 
 export const dynamic = "force-dynamic";
 
@@ -22,7 +23,10 @@ export async function POST(request: Request): Promise<NextResponse> {
     return NextResponse.json({ error: "invalid_credentials" }, { status: 403 });
   }
 
-  const cookieValue = await createSessionCookieValue(email);
+  // Resolved once here (not on every page load - see lib/auth/dal.ts) and
+  // carried in the cookie for the life of the session.
+  const userId = await resolveSupabaseUserId(email);
+  const cookieValue = await createSessionCookieValue(email, userId);
   const response = NextResponse.json({ ok: true });
   response.cookies.set(SESSION_COOKIE_NAME, cookieValue, {
     httpOnly: true,
