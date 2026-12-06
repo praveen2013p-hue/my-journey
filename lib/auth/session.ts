@@ -16,6 +16,12 @@ export const SESSION_COOKIE_MAX_AGE = 60 * 60 * 24 * 30; // 30 days
 export interface MockSessionPayload {
   email: string;
   issuedAt: number;
+  // Resolved once at login (lib/auth/supabase-user-id.ts) so every later
+  // page load can read it straight off the cookie instead of re-hitting
+  // Supabase's Admin API. Optional only so a cookie issued before this
+  // field existed still verifies - dal.ts falls back to resolving it for
+  // those until they expire/re-login.
+  userId?: string;
 }
 
 function getSecret(): string {
@@ -55,8 +61,8 @@ async function hmacKey(): Promise<CryptoKey> {
   );
 }
 
-export async function createSessionCookieValue(email: string): Promise<string> {
-  const payload: MockSessionPayload = { email, issuedAt: Date.now() };
+export async function createSessionCookieValue(email: string, userId?: string): Promise<string> {
+  const payload: MockSessionPayload = { email, issuedAt: Date.now(), userId };
   const payloadB64 = toBase64Url(new TextEncoder().encode(JSON.stringify(payload)));
   const key = await hmacKey();
   const signature = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(payloadB64));

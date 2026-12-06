@@ -24,7 +24,10 @@ async function readSession(): Promise<Session | null> {
   const value = cookieStore.get(SESSION_COOKIE_NAME)?.value;
   const payload = await verifySessionCookieValue(value);
   if (!payload || !isEmailAllowed(payload.email)) return null;
-  const userId = await resolveSupabaseUserId(payload.email);
+  // Normally already resolved at login time and carried in the cookie
+  // (app/api/auth/mock-login) - this per-request Admin API call only runs
+  // as a fallback for a cookie issued before that existed.
+  const userId = payload.userId ?? (await resolveSupabaseUserId(payload.email));
   return { email: payload.email, userId };
 }
 
