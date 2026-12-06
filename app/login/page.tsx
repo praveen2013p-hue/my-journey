@@ -70,7 +70,7 @@ export default async function LoginPage() {
           <LoginForm />
         )}
 
-        <p className="text-xs text-muted">Private workspace. Only two approved accounts can enter.</p>
+        <p className="text-xs text-muted">Personal Work Space for Praveen &amp; Family</p>
       </section>
     </div>
   );
