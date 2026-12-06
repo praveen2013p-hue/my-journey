@@ -2696,3 +2696,91 @@ Scoped to Net Worth only, per the ask - the other 3 dashboards' simpler
 2-column (not 2x2) Change panels weren't touched. Live-verified at desktop
 and mobile - reads clearly at both sizes. Full suite 435/435, `tsc`/
 `eslint`/`npm run build` all clean.
+
+## 2026-12-06 - Family Vault (insurance, bank/FDs, loans, documents, contacts)
+
+Direct ask, verbatim: "Suppose my family if in future something happened
+to me... they will not be able to track it... bring things at the same
+place where with one simple login and password they have everything...
+with the documents also. they can download and claim if any." Scoped via
+AskUserQuestion: all four record types (insurance/bank & FDs/loans/
+documents & contacts), real file upload per record, and a dashboard
+reminder for upcoming due dates - all confirmed.
+
+**Shared, not per-user - a deliberate break from this app's dominant
+convention.** Every other table in `lib/db/*` is scoped `user_id =
+auth.uid()` so each account only sees its own rows. Family Vault does the
+opposite on purpose: `vault_items`/`vault_contacts`/`vault_documents`
+(migration `0023_family_vault.sql`) have no `user_id` column at all -
+`created_by_user_id` is audit-only (who added/last touched a row), never
+an access boundary. Both of this app's two accounts see every record
+regardless of who added it, which is the entire point: a family member
+who never touched the app should be able to log in and find everything.
+RLS policies reuse the existing `is_allowed_user()` function (same one
+`app_settings`/`quotes`/`sector_map` already use) - worth noting these are
+effectively defense-in-depth rather than the real enforcement, since
+`lib/db/config.ts`'s service-role client bypasses RLS anyway; the actual
+"sharing" happens because every query in `lib/db/vault-*.ts` is
+unconditionally unscoped.
+
+**One table + category column, same as `life_entries`.** `vault_items`
+holds insurance/bank_account/loan in one table with a `category` column,
+reusing columns with a per-category meaning (`sub_kind`, `amount_primary`/
+`amount_secondary`, `due_date` - fully documented on `VaultItemRow` in
+schema-types.ts) rather than three near-identical tables. `category` is
+immutable once created - the API route refuses to let it change, since
+`sub_kind`'s valid set and what the amount/due-date columns mean are all
+tied to it.
+
+**Policy/account/loan numbers are encrypted at rest, revealed only on
+request.** `lib/vault/encryption.ts` wraps a new generic
+`lib/crypto/aes-gcm-field.ts` factory (AES-256-GCM via Web Crypto) keyed
+by its own `VAULT_ENC_KEY` env var - separate from the pre-existing
+`TOKEN_ENC_KEY` (Zerodha access token, now refactored onto the same
+factory) so either secret can be rotated independently. The plaintext
+value never appears in the item's own API response or the page's initial
+HTML: `identifier_enc` is the only thing ever returned by GET/list, and
+`app/api/vault/items/[id]/reveal/route.ts` is the one route that decrypts
+it, called only when someone explicitly clicks "Show" - masked as "••••
+••••" until then.
+
+**Documents live in Supabase Storage, not Vercel Blob.** `.env.example`
+already listed `BLOB_READ_WRITE_TOKEN`, but a repo-wide search found
+`@vercel/blob` isn't actually installed or imported anywhere - so Vercel
+Blob was never a real option here. `lib/vault/storage.ts` uses a private
+Supabase Storage bucket instead (auto-created idempotently), with
+downloads only ever handed out as 60-second signed URLs through the
+session-gated `app/api/vault/documents/[id]/download` route - never a
+public or long-lived link. Local dev without Supabase falls back to a
+temp-dir on disk, same split every other `lib/db/*` module already uses.
+Deleting a vault item deletes its attached documents' blobs and rows
+first (`deleteVaultItem` in `lib/db/vault-items.ts`) rather than relying
+on the DB's `on delete cascade` alone - that cascade only removes the row,
+never the storage blob, which would otherwise leak forever; the local
+JSON store has no cascade at all, so without this an item deleted in dev
+mode would silently orphan its attached files on disk.
+
+**UI**: new `/vault` page, standalone Sidebar nav entry (own `VaultIcon`,
+between Personal Space and Settings - not inside Scanner/Trading/
+Investment/Journals, since this is shared family data, not any one
+account's trading or reflection). Tab bar: Insurance / Bank & FDs / Loans
+/ Documents & Contacts, same tab-bar pattern as Personal Space. Each
+record's identifier field is masked by default with an inline "Show"
+toggle; document upload/list/download/delete is inline per record, reused
+as-is for the standalone "other documents" pile (a will, property papers -
+no `vault_item_id`). Dashboard gets a new "Coming up (Family Vault)" card
+(`getUpcomingVaultReminders`, scans every category's shared `due_date`
+column, not insurance alone) - renders nothing when nothing's due, same
+as this app's other optional dashboard cards.
+
+Verified: `tsc`/`eslint` clean, full vitest suite (514/514 after adding a
+cascade-delete regression test), `next build` succeeds, and a full local
+browser pass (Supabase env vars overridden to force local-store mode for
+this run only, not committed) confirmed: creating an insurance record,
+revealing its real identifier, uploading a PDF, downloading it (correct
+content-type), deleting the document, deleting the item, the Documents &
+Contacts tab, and the dashboard reminder widget all work with no console
+errors. Still to do before this reaches production: the user runs
+`supabase/migrations/0023_family_vault.sql` against their real Supabase
+project, and `VAULT_ENC_KEY` gets configured on Vercel the same way
+`TOKEN_ENC_KEY`/`LOGIN_USERS` were.

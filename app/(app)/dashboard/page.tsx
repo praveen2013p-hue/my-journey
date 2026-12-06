@@ -5,6 +5,7 @@ import { MarketSnapshotCard } from "@/components/dashboard/MarketSnapshotCard";
 import { RegimeCard } from "@/components/dashboard/RegimeCard";
 import { TopSectorsCard } from "@/components/dashboard/TopSectorsCard";
 import { TriggersCard } from "@/components/dashboard/TriggersCard";
+import { VaultRemindersCard } from "@/components/dashboard/VaultRemindersCard";
 import { DataFreshnessStrip } from "@/components/DataFreshnessStrip";
 import { PageHeader } from "@/components/PageHeader";
 import { verifySession } from "@/lib/auth/dal";
@@ -13,6 +14,7 @@ import { getDashboardData } from "@/lib/dashboard-data";
 import { getDistributionDayCount } from "@/lib/distribution-days";
 import { getFreshnessData } from "@/lib/freshness-data";
 import { getMarketSnapshot } from "@/lib/market-snapshot";
+import { getUpcomingVaultReminders } from "@/lib/vault/reminders";
 
 export default async function DashboardPage({
   searchParams,
@@ -21,7 +23,7 @@ export default async function DashboardPage({
 }) {
   const session = await verifySession();
   const { week } = await searchParams;
-  const [freshness, data, indiaSnapshot, usSnapshot, indiaDistDays, usDistDays, indiaEarnings, usEarnings] =
+  const [freshness, data, indiaSnapshot, usSnapshot, indiaDistDays, usDistDays, indiaEarnings, usEarnings, vaultReminders] =
     await Promise.all([
       getFreshnessData(),
       getDashboardData(week),
@@ -31,6 +33,7 @@ export default async function DashboardPage({
       getDistributionDayCount("US"),
       getBusinessEarnings(session.userId, "IN"),
       getBusinessEarnings(session.userId, "US"),
+      getUpcomingVaultReminders(),
     ]);
 
   return (
@@ -65,6 +68,8 @@ export default async function DashboardPage({
       />
 
       <BusinessEarningsCard india={indiaEarnings} us={usEarnings} />
+
+      <VaultRemindersCard reminders={vaultReminders} />
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <TriggersCard triggers={data.triggers} weekEnding={data.weekEnding} />

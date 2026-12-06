@@ -46,6 +46,9 @@ import type {
   TradeRow,
   UsTradingCapitalEntryRow,
   UserSettingsRow,
+  VaultContactRow,
+  VaultDocumentRow,
+  VaultItemRow,
 } from "./schema-types";
 
 const STORE_PATH = path.join(os.tmpdir(), "my-journey-dev-store.json");
@@ -79,6 +82,9 @@ export interface DevStoreShape {
   books: BookRow[];
   personal_notes: PersonalNoteRow[];
   life_entries: LifeEntryRow[];
+  vault_items: VaultItemRow[];
+  vault_contacts: VaultContactRow[];
+  vault_documents: VaultDocumentRow[];
   _seq: Record<string, number>;
 }
 
@@ -120,6 +126,9 @@ function emptyStore(): DevStoreShape {
     books: [],
     personal_notes: [],
     life_entries: [],
+    vault_items: [],
+    vault_contacts: [],
+    vault_documents: [],
     _seq: {},
   };
 }
