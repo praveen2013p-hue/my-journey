@@ -248,3 +248,17 @@ export function VaultIcon(props: SVGProps<SVGSVGElement>) {
     </Icon>
   );
 }
+
+/** A drag handle - six dots, the universal "grab me" affordance (Trello/Notion/Linear all use this exact layout). */
+export function GripIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <Icon width={14} height={14} fill="currentColor" stroke="none" {...props}>
+      <circle cx="9" cy="6" r="1.4" />
+      <circle cx="15" cy="6" r="1.4" />
+      <circle cx="9" cy="12" r="1.4" />
+      <circle cx="15" cy="12" r="1.4" />
+      <circle cx="9" cy="18" r="1.4" />
+      <circle cx="15" cy="18" r="1.4" />
+    </Icon>
+  );
+}

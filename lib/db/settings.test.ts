@@ -3,7 +3,8 @@ import os from "os";
 import path from "path";
 import { beforeEach, describe, expect, it } from "vitest";
 import { __resetStoreForTests } from "./local-store";
-import { getUserSettings, setUserNavLongTermLabel, setUserNavScannerLabel, setUserNavTradingLabel } from "./settings";
+import { getUserSettings, resolveNavLayout, setUserNavLayout } from "./settings";
+import { defaultNavLayout, NAV_ITEM_IDS } from "../nav-layout";
 
 const STORE_PATH = path.join(os.tmpdir(), "my-journey-dev-store.json");
 
@@ -40,36 +41,35 @@ describe("getUserSettings", () => {
   });
 });
 
-describe("setUserNavLongTermLabel", () => {
-  it("renames the category label", async () => {
-    await setUserNavLongTermLabel("praveen@example.com", "Retirement Corpus");
+describe("resolveNavLayout", () => {
+  it("builds the default layout, seeded from the 5 pre-existing labels, when nav_layout is null", async () => {
     const settings = await getUserSettings("praveen@example.com");
-    expect(settings.nav_long_term_label).toBe("Retirement Corpus");
+    const layout = resolveNavLayout(settings);
+    expect(settings.nav_layout).toBeNull();
+    expect(layout.sections.find((s) => s.id === "scanner")?.label).toBe(settings.nav_scanner_label);
   });
 
-  it("trims whitespace", async () => {
-    await setUserNavLongTermLabel("praveen@example.com", "  Nest Egg  ");
+  it("returns the saved layout once one has been set, ignoring the 5 old labels", async () => {
+    const custom = defaultNavLayout({ scanner: "A", trading: "B", longTerm: "C", journals: "D", vault: "E" });
+    await setUserNavLayout("praveen@example.com", custom);
     const settings = await getUserSettings("praveen@example.com");
-    expect(settings.nav_long_term_label).toBe("Nest Egg");
-  });
-
-  it("rejects an empty name", async () => {
-    await expect(setUserNavLongTermLabel("praveen@example.com", "   ")).rejects.toThrow();
+    expect(resolveNavLayout(settings).sections.find((s) => s.id === "scanner")?.label).toBe("A");
   });
 });
 
-describe("setUserNavScannerLabel", () => {
-  it("renames the label, trims whitespace, and rejects an empty name", async () => {
-    await setUserNavScannerLabel("praveen@example.com", "  Screener  ");
-    expect((await getUserSettings("praveen@example.com")).nav_scanner_label).toBe("Screener");
-    await expect(setUserNavScannerLabel("praveen@example.com", "   ")).rejects.toThrow();
+describe("setUserNavLayout", () => {
+  it("rejects a layout missing a known nav item", async () => {
+    const broken = defaultNavLayout({ scanner: "A", trading: "B", longTerm: "C", journals: "D", vault: "E" });
+    broken.sections[0].itemIds = broken.sections[0].itemIds.slice(1);
+    await expect(setUserNavLayout("praveen@example.com", broken)).rejects.toThrow();
   });
-});
 
-describe("setUserNavTradingLabel", () => {
-  it("renames the label, trims whitespace, and rejects an empty name", async () => {
-    await setUserNavTradingLabel("praveen@example.com", "  Active Trading  ");
-    expect((await getUserSettings("praveen@example.com")).nav_trading_label).toBe("Active Trading");
-    await expect(setUserNavTradingLabel("praveen@example.com", "   ")).rejects.toThrow();
+  it("accepts a layout with items moved into a different section, or a brand-new empty section", async () => {
+    const layout = defaultNavLayout({ scanner: "A", trading: "B", longTerm: "C", journals: "D", vault: "E" });
+    const moved = layout.sections[0].itemIds.pop()!;
+    layout.sections.push({ id: "new", label: "New section", itemIds: [moved] });
+    await setUserNavLayout("praveen@example.com", layout);
+    const saved = resolveNavLayout(await getUserSettings("praveen@example.com"));
+    expect(saved.sections.flatMap((s) => s.itemIds).sort()).toEqual([...NAV_ITEM_IDS].sort());
   });
 });

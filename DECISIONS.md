@@ -2886,3 +2886,77 @@ from real Mutual Fund/NPS data; created and completed a Next Action;
 created a habit and toggled today's cell via the actual UI (not just the
 API) - confirmed the streak/best-streak/completion-rate all update
 correctly and persist across a page reload.
+
+## 2026-12-07 - Sidebar: full drag-and-drop customization
+
+Direct ask: "redesign my side bar to a top level having full
+customisation freedom where i can place one section into other by
+dragging dropping etc." Scoped first (two clarifying questions, both
+answered before building): Dashboard and Settings stay fixed anchors
+(top/bottom, never move); everything else is freely draggable, and the
+layout saves to the account (same as every other sidebar setting) rather
+than just this browser.
+
+- Added `@dnd-kit/core` + `@dnd-kit/sortable` + `@dnd-kit/utilities` (new
+  dependency - hand-rolling accessible, cross-container drag-and-drop
+  from scratch isn't a good use of time, and this is the actively-
+  maintained modern standard, unlike the unmaintained react-beautiful-
+  dnd). Confirmed no new vulnerabilities (`npm audit` - the pre-existing
+  ones are all elsewhere in the dependency tree) and compatible with
+  React 19/Next 16/Turbopack via a clean build.
+- `lib/nav-layout.ts` (new, pure, no React - importable from server code)
+  - the 10 draggable item ids, their href/label registry, `NavLayout`/
+    `NavLayoutSection` types (declared in `schema-types.ts` to keep that
+    file dependency-free, re-exported from here), `defaultNavLayout()`
+    (seeds a user's first layout from the 5 pre-existing renameable
+    labels, so an already-customized label like "Screener" carries
+    over), and `isValidNavLayout()` (every known item appears in exactly
+    one section - no duplicates, nothing missing, nothing unknown;
+    section ids unique; empty sections allowed as placeholders).
+- `user_settings.nav_layout` (migration `0026_nav_layout.sql`, nullable
+  jsonb) - null means "compute the default," set once a user drags
+  anything or edits a section. The old 5 `nav_*_label` columns/setters
+  are superseded (their 5 API routes and setter functions removed - truly
+  dead once the sidebar stopped calling them) but the columns themselves
+  stay, read-only, purely to seed `defaultNavLayout()`.
+- New `components/sidebar/` directory: `NavLayoutEditor.tsx` (the
+  DndContext + cross-section drag logic - item drags move live between
+  sections via `onDragOver`, same "multiple containers" pattern dnd-kit's
+  own docs describe; section drags reorder via a single flat
+  `SortableContext`; add/rename/delete-when-empty a section), `NavLink.
+  tsx` and `MutualFundsTreeNav.tsx` (extracted unchanged from the old
+  monolithic `Sidebar.tsx`), `nav-icons.tsx` (icon-component registry,
+  kept separate from `lib/nav-layout.ts` so that file stays safely
+  importable from server code without pulling in React components).
+  `Sidebar.tsx` itself is now much thinner - header, search, market-
+  regime panel, the two fixed anchors, user menu - delegating the
+  customizable middle section entirely to `NavLayoutEditor`.
+- Collapsed sidebar mode and the mobile drawer both render a plain flat
+  read-only list (every section's items, in saved order) with no drag
+  affordances - there's no room for drag handles at icon-only width, and
+  reorganizing is a "sit down and arrange things" task, not a glanceable
+  one.
+- **Bug found and fixed while live-testing**: dnd-kit auto-generates an
+  `aria-describedby` id from a module-level mount counter by default,
+  which differs between the server's fresh render and a client that has
+  already mounted a `DndContext` once before in the tab (e.g. after a
+  client-side navigation) - a hydration mismatch, visible in the browser
+  console on a reload. Fixed by passing a fixed `id="sidebar-nav-dnd"` to
+  `DndContext`, which dnd-kit uses instead of the counter for exactly
+  this reason.
+
+Tests: `lib/nav-layout.test.ts` (11 cases - default-layout construction,
+every validation rule). `lib/db/settings.test.ts` gained `resolveNavLayout`/
+`setUserNavLayout` cases and lost the 3 now-dead per-label setter
+describe blocks (the underlying renaming ability isn't gone - it moved
+into the new section-rename UI, which calls `setUserNavLayout`, not the
+old functions).
+
+Live-verified end to end via real mouse-drag simulation (multi-step
+pointer moves, not a single programmatic jump, so dnd-kit's distance-
+based activation actually triggers): dragged "Sectors" from Scanner into
+Trading - confirmed visually and that it survived a page reload; renamed
+a section inline; added a new empty section (shows a "Drag an item here"
+placeholder); deleted it; confirmed collapsed-sidebar and mobile-drawer
+views still render correctly with no console errors post-fix. Full suite
+544/544, `tsc`/`eslint`/`npm run build` all clean.

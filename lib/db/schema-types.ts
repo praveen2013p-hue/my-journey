@@ -179,7 +179,20 @@ export interface UserSettingsRow {
   nav_journals_label: string;
   /** Sidebar section label above Family Vault - renameable, defaults to "Family". */
   nav_vault_label: string;
+  /** Sidebar drag-and-drop customization (direct ask) - null until the user has dragged/edited something, at which point `lib/nav-layout.ts`'s `defaultNavLayout()` output (seeded from the 5 labels above) stops applying and this becomes authoritative. */
+  nav_layout: NavLayout | null;
   updated_at: string;
+}
+
+/** One sidebar section a user has arranged - `itemIds` are `NavItemId`s from `lib/nav-layout.ts`, kept as plain strings here so this schema file stays dependency-free (every other `lib/*.ts` imports types FROM here, not the other way around). */
+export interface NavLayoutSection {
+  id: string;
+  label: string;
+  itemIds: string[];
+}
+
+export interface NavLayout {
+  sections: NavLayoutSection[];
 }
 
 export interface StrategyTagRow {

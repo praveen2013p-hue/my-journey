@@ -1,6 +1,7 @@
+import { defaultNavLayout, isValidNavLayout } from "../nav-layout";
 import { getSupabaseServiceClient, isSupabaseConfigured } from "./config";
 import { mutateStore, readStore } from "./local-store";
-import type { AppSettings, Theme, UserSettingsRow } from "./schema-types";
+import type { AppSettings, NavLayout, Theme, UserSettingsRow } from "./schema-types";
 
 export async function getAppSettings(): Promise<AppSettings> {
   if (isSupabaseConfigured()) {
@@ -39,6 +40,7 @@ const DEFAULT_USER_SETTINGS: Omit<UserSettingsRow, "user_id"> = {
   nav_trading_label: "Trading",
   nav_journals_label: "Journals",
   nav_vault_label: "Family",
+  nav_layout: null,
   updated_at: new Date(0).toISOString(),
 };
 
@@ -97,34 +99,28 @@ export async function setUserBirthYear(userId: string, birthYear: number | null)
   await patchUserSettings(userId, { birth_year: birthYear });
 }
 
-export async function setUserNavLongTermLabel(userId: string, label: string): Promise<void> {
-  const trimmed = label.trim();
-  if (!trimmed) throw new Error("Category name can't be empty.");
-  await patchUserSettings(userId, { nav_long_term_label: trimmed });
+/**
+ * `settings.nav_layout` if the user has ever dragged/edited the sidebar,
+ * else a default seeded from the 5 `nav_*_label` fields below (DECISIONS.
+ * md) - those fields have no setter anymore (superseded by
+ * `setUserNavLayout`, which carries its own section labels), but stay on
+ * the row so an already-customized label (set before this feature
+ * existed) still seeds a user's very first layout correctly.
+ */
+export function resolveNavLayout(settings: UserSettingsRow): NavLayout {
+  if (settings.nav_layout) return settings.nav_layout;
+  return defaultNavLayout({
+    scanner: settings.nav_scanner_label,
+    trading: settings.nav_trading_label,
+    longTerm: settings.nav_long_term_label,
+    journals: settings.nav_journals_label,
+    vault: settings.nav_vault_label,
+  });
 }
 
-export async function setUserNavScannerLabel(userId: string, label: string): Promise<void> {
-  const trimmed = label.trim();
-  if (!trimmed) throw new Error("Category name can't be empty.");
-  await patchUserSettings(userId, { nav_scanner_label: trimmed });
-}
-
-export async function setUserNavTradingLabel(userId: string, label: string): Promise<void> {
-  const trimmed = label.trim();
-  if (!trimmed) throw new Error("Category name can't be empty.");
-  await patchUserSettings(userId, { nav_trading_label: trimmed });
-}
-
-export async function setUserNavJournalsLabel(userId: string, label: string): Promise<void> {
-  const trimmed = label.trim();
-  if (!trimmed) throw new Error("Category name can't be empty.");
-  await patchUserSettings(userId, { nav_journals_label: trimmed });
-}
-
-export async function setUserNavVaultLabel(userId: string, label: string): Promise<void> {
-  const trimmed = label.trim();
-  if (!trimmed) throw new Error("Category name can't be empty.");
-  await patchUserSettings(userId, { nav_vault_label: trimmed });
+export async function setUserNavLayout(userId: string, layout: NavLayout): Promise<void> {
+  if (!isValidNavLayout(layout)) throw new Error("Invalid sidebar layout.");
+  await patchUserSettings(userId, { nav_layout: layout });
 }
 
 /**
