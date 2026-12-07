@@ -26,6 +26,8 @@ import type {
   BookRow,
   CashFlowRow,
   DailySnapshotRow,
+  HabitCompletionRow,
+  HabitRow,
   HolidayRow,
   LifeEntryRow,
   MutualFundEntryRow,
@@ -85,6 +87,8 @@ export interface DevStoreShape {
   vault_items: VaultItemRow[];
   vault_contacts: VaultContactRow[];
   vault_documents: VaultDocumentRow[];
+  habits: HabitRow[];
+  habit_completions: HabitCompletionRow[];
   _seq: Record<string, number>;
 }
 
@@ -129,6 +133,8 @@ function emptyStore(): DevStoreShape {
     vault_items: [],
     vault_contacts: [],
     vault_documents: [],
+    habits: [],
+    habit_completions: [],
     _seq: {},
   };
 }

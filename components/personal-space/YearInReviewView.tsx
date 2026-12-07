@@ -12,6 +12,8 @@ const CATEGORY_LABELS: Record<LifeEntryCategory, string> = {
   dream: "Dream",
   life: "Life",
   things_to_experience: "Things to Experience",
+  financial_plan: "Financial Plan",
+  next_action: "Next Actions",
 };
 
 function currencySymbol(market: "US" | "IN"): string {
@@ -164,6 +166,8 @@ export function YearInReviewView({ data }: { data: YearInReviewData }) {
           <Chip variant="gold">{data.allTime.wishlistGot} wishlist items got</Chip>
           <Chip variant="gold">{data.allTime.lifeGoalsDone} life goals done</Chip>
           <Chip variant="gold">{data.allTime.thingsExperienced} things experienced</Chip>
+          <Chip variant="gold">{data.allTime.financialGoalsAchieved} financial goals achieved</Chip>
+          <Chip variant="gold">{data.allTime.actionsCompleted} actions completed</Chip>
         </div>
       </section>
     </div>

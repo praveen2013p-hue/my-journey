@@ -3,11 +3,12 @@
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import type { BookRow, LifeEntryCategory, LifeEntryRow } from "@/lib/db/schema-types";
-import type { PersonalNoteWithBook } from "@/lib/personal-space-data";
+import type { HabitWithStats, PersonalNoteWithBook } from "@/lib/personal-space-data";
 import type { YearInReviewData } from "@/lib/year-in-review-data";
 import { AddBookModal } from "./AddBookModal";
 import { AddNoteModal } from "./AddNoteModal";
 import { CategorySummary, HomeSummary } from "./HomeSummary";
+import { HabitsView } from "./HabitsView";
 import { LifeCategoryView } from "./LifeCategoryView";
 import { PersonalMemoriesPanel } from "./PersonalMemoriesPanel";
 import { PersonalSpaceView } from "./PersonalSpaceView";
@@ -15,21 +16,27 @@ import { YearInReviewView } from "./YearInReviewView";
 
 export type PersonalSpaceTab =
   | "home"
+  | "next_action"
   | "travel"
   | "books"
   | "wishlist"
   | "dream"
   | "life"
+  | "financial_plan"
+  | "habits"
   | "things_to_experience"
   | "year_in_review";
 
 const TABS: Array<{ key: PersonalSpaceTab; label: string }> = [
   { key: "home", label: "Home" },
+  { key: "next_action", label: "Next Actions" },
   { key: "travel", label: "Travel" },
   { key: "books", label: "Books" },
   { key: "wishlist", label: "Wishlist" },
   { key: "dream", label: "Dream" },
   { key: "life", label: "Life" },
+  { key: "financial_plan", label: "Financial Plan" },
+  { key: "habits", label: "Habits" },
   { key: "things_to_experience", label: "Things to Experience" },
   { key: "year_in_review", label: "Year in Review" },
 ];
@@ -42,6 +49,8 @@ const CATEGORY_LABELS: Record<LifeEntryCategory, string> = {
   dream: "Dream",
   life: "Life",
   things_to_experience: "Things to Experience",
+  financial_plan: "Financial Plan",
+  next_action: "Next Actions",
 };
 
 function isLifeEntryCategory(tab: PersonalSpaceTab): tab is LifeEntryCategory {
@@ -54,12 +63,16 @@ export function PersonalSpaceTabs({
   strategyTagNames,
   lifeEntriesByCategory,
   yearInReview,
+  habits,
+  currentNetWorth,
 }: {
   books: BookRow[];
   notes: PersonalNoteWithBook[];
   strategyTagNames: string[];
   lifeEntriesByCategory: Record<LifeEntryCategory, LifeEntryRow[]>;
   yearInReview: YearInReviewData;
+  habits: HabitWithStats[];
+  currentNetWorth: number | null;
 }) {
   const [tab, setTab] = useState<PersonalSpaceTab>("home");
   const searchParams = useSearchParams();
@@ -102,6 +115,16 @@ export function PersonalSpaceTabs({
 
   const summaries: CategorySummary[] = [
     {
+      tab: "next_action",
+      label: "Next Actions",
+      count: lifeEntriesByCategory.next_action.filter((e) => !e.done).length,
+      latest: [...lifeEntriesByCategory.next_action]
+        .filter((e) => !e.done)
+        .reverse()
+        .slice(0, 3)
+        .map((e) => e.title),
+    },
+    {
       tab: "travel",
       label: "Travel",
       count: lifeEntriesByCategory.travel.length,
@@ -136,6 +159,20 @@ export function PersonalSpaceTabs({
       label: "Things to Experience",
       count: lifeEntriesByCategory.things_to_experience.length,
       latest: [...lifeEntriesByCategory.things_to_experience].reverse().slice(0, 3).map((e) => e.title),
+    },
+    {
+      tab: "financial_plan",
+      label: "Financial Plan",
+      count: lifeEntriesByCategory.financial_plan.length,
+      latest: [...lifeEntriesByCategory.financial_plan].reverse().slice(0, 3).map((e) => e.title),
+    },
+    {
+      tab: "habits",
+      label: "Habits",
+      count: habits.length,
+      latest: habits
+        .slice(0, 3)
+        .map((h) => `${h.habit.name} - ${h.stats.currentStreak > 0 ? `🔥${h.stats.currentStreak}` : "no streak yet"}`),
     },
   ];
 
@@ -179,8 +216,15 @@ export function PersonalSpaceTabs({
 
       {tab === "year_in_review" && <YearInReviewView data={yearInReview} />}
 
+      {tab === "habits" && <HabitsView habits={habits} />}
+
       {isLifeEntryCategory(tab) && (
-        <LifeCategoryView category={tab} label={CATEGORY_LABELS[tab]} entries={lifeEntriesByCategory[tab]} />
+        <LifeCategoryView
+          category={tab}
+          label={CATEGORY_LABELS[tab]}
+          entries={lifeEntriesByCategory[tab]}
+          currentNetWorth={tab === "financial_plan" ? currentNetWorth : undefined}
+        />
       )}
     </div>
   );

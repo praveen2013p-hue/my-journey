@@ -2798,3 +2798,91 @@ Fixed by giving it the same treatment: a new "Family" section label
 `user_settings`, defaulting to "Family" - migration `0024_nav_vault_label.
 sql`). Dashboard and Settings remain the only two true anchors (top and
 bottom, no label), unchanged.
+
+## 2026-12-07 - Fix: LOGIN_USERS stored plaintext passwords; Personal Space: Financial Plan, Next Actions, Habits
+
+**Security fix.** Found while auditing the login flow after reconnecting
+this session with the app's real, current state (it had diverged
+significantly from an earlier session working on a stale checkout - see
+the session's own notes, not duplicated here): `LOGIN_USERS` stored the
+actual plaintext password for both accounts (`lib/auth/login-credentials.
+ts` only hashed each side transiently, at verify-time, for timing-safety -
+never at rest). Anyone who could read the env var - Vercel dashboard
+access, a `process.env` dump, a backup - would see the real password.
+
+- New `lib/auth/password.ts` - `hashPassword`/`verifyPassword` on Node's
+  built-in `scrypt` (no new dependency), random salt per password,
+  timing-safe compare, self-describing `scrypt:<salt>:<hash>` stored
+  format.
+- `LOGIN_USERS` now stores `username:scrypt:<salt>:<hash>` pairs instead
+  of `username:password` - a deliberate breaking format change (a
+  plaintext fallback would just keep the vulnerability alive as an
+  option). `verifyLoginCredentials` still runs a dummy `verifyPassword`
+  call for an unknown username, so response timing doesn't leak which
+  usernames are configured.
+- Updated `.env.example`, `lib/auth/login-credentials.test.ts` (now hashes
+  real test passwords via `hashPassword` rather than storing plaintext
+  even in test fixtures), and added `lib/auth/password.test.ts`.
+- Generated fresh hashes for both accounts and put them in this session's
+  own `.env.local` for local testing - the production `LOGIN_USERS` value
+  on Vercel needs the user to regenerate and paste in their own.
+
+**Personal Space, per the user's explicit ask** ("list down your
+thoughts, your financial plan, your personal life plan, your habit and
+what to do next type plan... make a 10/10 level personal space section").
+Audited the existing tabs first (Home/Travel/Books/Wishlist/Dream/Life/
+Things to Experience/Year in Review) - found two tabs the ask genuinely
+has no home in (a written financial plan, and daily/weekly habits), while
+"next steps" and "personal life plan" are a decent fit for small
+extensions rather than new concepts:
+
+- **Next Actions** (new `LifeEntryCategory`) - a todo list (priority +
+  due date + done), reusing `life_entries`'s existing polymorphic table
+  and every existing form/list/API-route code with zero new columns and
+  zero new migration - exactly the "one table + a category column"
+  pattern this table already follows for its other 5 categories.
+- **Financial Plan** (new `LifeEntryCategory`) - same reuse (target
+  amount via the existing `cost` column, relabeled "Target amount (₹)"
+  for this category only; target date; done = achieved). Its tab also
+  shows a "Where you stand right now: ₹X combined net worth" banner,
+  reusing the exact same Mutual Funds + NPS aggregation `app/(app)/
+  net-worth/page.tsx` already computes - read-only context, not linked to
+  any one goal, since guessing which rupee counts toward which goal isn't
+  reliable enough to automate (a goal titled "Build an emergency fund" and
+  one titled "Reach 1 crore net worth" don't share a "current" number).
+- **Habits** (genuinely new feature - a one-shot `done` flag doesn't fit
+  something tracked over time) - new `habits` + `habit_completions`
+  tables (migration `0025_habits.sql`), `lib/habit-stats.ts` (pure,
+  tested: current streak, best streak, a 30-day/4-week completion rate
+  clamped to the habit's own `created_at` so a brand-new habit isn't
+  penalized for days before it existed), `lib/db/habits.ts` (archive
+  rather than hard-delete, so streak history survives), 3 new API routes,
+  and a `HabitsView` with a clickable 7-day/6-week strip per habit.
+- Reusing `life_entries` meant the existing generic code picked up the
+  two new categories for free in several places not touched directly:
+  the "Coming up" panel now surfaces upcoming Next Action due-dates and
+  Financial Plan target dates; universal search indexes both; Year in
+  Review's per-year/all-time stats include them. Each of these had its
+  own `Record<LifeEntryCategory, string>` label map that needed the two
+  new keys added - TypeScript's exhaustiveness check on that type caught
+  every one of them (`PersonalSpaceTabs.tsx`, `PersonalMemoriesPanel.
+  tsx`, `YearInReviewView.tsx`, `search-data.ts`) during `tsc --noEmit`,
+  so none were missed silently.
+- `app/api/life-entries/route.ts`'s `VALID_CATEGORIES` allowlist needed
+  the two new categories added explicitly (field-level validation in
+  `shared.ts` was already fully generic).
+
+Tests: `lib/auth/password.test.ts` (5 cases), `lib/habit-stats.test.ts`
+(14 cases: streak counting including "today not done yet shouldn't zero
+the streak," best-streak-isn't-necessarily-current, weekly-frequency
+variants, completion-rate clamping). `lib/auth/login-credentials.test.ts`
+rewritten to hash real passwords instead of storing them in test
+fixtures. Full suite 534/534 (up from 454), `tsc`/`eslint`/`npm run
+build` all clean.
+
+Live-verified: logged in with a newly-hashed password end to end;
+created a Financial Plan goal and confirmed the net-worth banner reads
+from real Mutual Fund/NPS data; created and completed a Next Action;
+created a habit and toggled today's cell via the actual UI (not just the
+API) - confirmed the streak/best-streak/completion-rate all update
+correctly and persist across a page reload.

@@ -10,6 +10,8 @@ const CATEGORY_LABELS: Record<LifeEntryCategory, string> = {
   dream: "Dream",
   life: "Life",
   things_to_experience: "Things to Experience",
+  financial_plan: "Financial Plan",
+  next_action: "Next Actions",
 };
 
 interface UpcomingItem {

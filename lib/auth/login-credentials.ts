@@ -1,23 +1,31 @@
 /**
  * Username + password sign-in (replaces the Phase 1 "pick your email, type
  * the shared access code" flow - DECISIONS.md). Configured as
- * `LOGIN_USERS="username:password,username2:password2"`, one pair per
+ * `LOGIN_USERS="username:scrypt-hash,username2:scrypt-hash2"`, one pair per
  * account, index-matched to `ALLOWED_EMAILS`: the Nth pair signs in as the
  * Nth allow-listed email. The real per-user identity is still that email -
  * every per-user table, RLS row and Supabase `auth.users` entry is keyed by
  * it (`lib/auth/supabase-user-id.ts` needs a real email, not a username) -
  * this only changes what someone types to prove which account they are.
  *
- * Password comparison hashes both sides first (Web Crypto, same technique
- * the old access-code check used) so a wrong guess can't be timed into
- * learning how many characters matched.
+ * **Security fix (DECISIONS.md)**: `LOGIN_USERS` originally stored the
+ * actual plaintext password (hashing only happened transiently at
+ * verify-time, for timing-safety, never at rest) - anyone who could read
+ * the env var (Vercel dashboard access, a `process.env` dump, a backup)
+ * would see the real password. Each entry's second field is now a
+ * `scrypt:<salt>:<hash>` blob produced by `hashPassword()`
+ * (`lib/auth/password.ts`) - the plaintext password is never stored
+ * anywhere, only ever compared against with a timing-safe `verifyPassword`.
+ * This is a breaking format change on purpose: a plaintext fallback would
+ * just keep the vulnerability alive as an option.
  */
 
 import { getAllowedEmails } from "./allowed-emails";
+import { verifyPassword } from "./password";
 
 interface LoginUser {
   username: string;
-  password: string;
+  passwordHash: string;
   email: string;
 }
 
@@ -31,10 +39,10 @@ function parseLoginUsers(): LoginUser[] {
     .map((pair, i) => {
       const separatorIndex = pair.indexOf(":");
       const username = separatorIndex === -1 ? pair : pair.slice(0, separatorIndex);
-      const password = separatorIndex === -1 ? "" : pair.slice(separatorIndex + 1);
-      return { username: username.trim(), password, email: emails[i] ?? "" };
+      const passwordHash = separatorIndex === -1 ? "" : pair.slice(separatorIndex + 1);
+      return { username: username.trim(), passwordHash, email: emails[i] ?? "" };
     })
-    .filter((u): u is LoginUser => Boolean(u.username && u.password && u.email));
+    .filter((u): u is LoginUser => Boolean(u.username && u.passwordHash && u.email));
 }
 
 /** False means the login page should warn that no credentials are set yet - signing in is impossible until this is configured. */
@@ -42,23 +50,21 @@ export function isLoginConfigured(): boolean {
   return parseLoginUsers().length > 0;
 }
 
-async function sha256Hex(value: string): Promise<string> {
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
-  return Array.from(new Uint8Array(digest))
-    .map((b) => b.toString(16).padStart(2, "0"))
-    .join("");
-}
-
 /**
  * Returns the matching account's real email on success - the per-user
  * identity everything else keys on - or null. Username match is
- * case-insensitive; password match is exact.
+ * case-insensitive. An unknown username still runs a dummy `verifyPassword`
+ * call before returning, so response timing doesn't reveal which usernames
+ * are configured.
  */
 export async function verifyLoginCredentials(username: string, password: string): Promise<string | null> {
   const normalized = username.trim().toLowerCase();
   const user = parseLoginUsers().find((u) => u.username.toLowerCase() === normalized);
-  if (!user) return null;
+  if (!user) {
+    await verifyPassword(password, "scrypt:00000000000000000000000000000000:00");
+    return null;
+  }
 
-  const [candidateHash, configuredHash] = await Promise.all([sha256Hex(password), sha256Hex(user.password)]);
-  return candidateHash === configuredHash ? user.email : null;
+  const ok = await verifyPassword(password, user.passwordHash);
+  return ok ? user.email : null;
 }

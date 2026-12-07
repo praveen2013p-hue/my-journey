@@ -443,14 +443,22 @@ export interface PersonalNoteRow {
   created_at: string;
 }
 
-export type LifeEntryCategory = "travel" | "wishlist" | "dream" | "life" | "things_to_experience";
+export type LifeEntryCategory =
+  | "travel"
+  | "wishlist"
+  | "dream"
+  | "life"
+  | "things_to_experience"
+  | "financial_plan"
+  | "next_action";
 
 /**
- * Personal Space's 5 simple tabs (direct ask: "Home | Travel | Books |
- * Wishlist | Dream | Life | Things to Experience") - everything except
+ * Personal Space's simple tabs (direct ask: "Home | Travel | Books |
+ * Wishlist | Dream | Life | Things to Experience", later extended with
+ * Financial Plan and Next Actions - DECISIONS.md) - everything except
  * Books, which has its own tables above. One table + `category`, not
- * five tables, same "one table + a column" convention as `trades`'s
- * `market` column elsewhere in this app.
+ * one table per category, same "one table + a column" convention as
+ * `trades`'s `market` column elsewhere in this app.
  *
  * The fields below `done` are category-specific "tools" (direct ask: each
  * section should have the tools a dedicated site for that topic would
@@ -461,8 +469,12 @@ export type LifeEntryCategory = "travel" | "wishlist" | "dream" | "life" | "thin
  *   wishlist:              price, link, priority
  *   dream, life:           category_tag, target_date
  *   things_to_experience:  category_tag, location, priority
+ *   financial_plan:        cost (the target amount, in rupees), target_date
+ *   next_action:           priority, target_date (due date)
  * `done` keeps meaning "complete" for this category - "visited" for
- * travel, "achieved" for dream, etc. - same as before this phase.
+ * travel, "achieved" for a financial_plan goal, etc. - same as before
+ * this phase. financial_plan/next_action reuse this exact table (no new
+ * migration) since every field they need already exists here.
  */
 export interface LifeEntryRow {
   id: string;
@@ -551,5 +563,40 @@ export interface VaultDocumentRow {
   file_size_bytes: number;
   content_type: string;
   uploaded_by_user_id: string | null;
+  created_at: string;
+}
+
+export type HabitFrequency = "daily" | "weekly";
+
+/**
+ * Personal Space's Habits tab (direct ask: "your habit... type plan").
+ * Private per-user. A habit's completions live in a separate table
+ * (`HabitCompletionRow`) rather than a `done` flag here, since a habit is
+ * tracked over time (every day/week it was kept, not a single yes/no) -
+ * fundamentally different from `LifeEntryRow`'s one-shot goals, so it
+ * isn't shoehorned into that polymorphic table.
+ */
+export interface HabitRow {
+  id: string;
+  user_id: string;
+  name: string;
+  frequency: HabitFrequency;
+  created_at: string;
+  archived: boolean;
+}
+
+/**
+ * One kept instance of a habit. `period_key` is a yyyy-mm-dd calendar date
+ * for a daily habit, or that week's Monday (yyyy-mm-dd) for a weekly habit -
+ * either way, the unique key a habit can only be completed once per period
+ * for (enforced by a unique (habit_id, period_key) constraint), so
+ * toggling the same day/week twice is idempotent rather than stacking
+ * duplicate rows.
+ */
+export interface HabitCompletionRow {
+  id: string;
+  habit_id: string;
+  user_id: string;
+  period_key: string;
   created_at: string;
 }

@@ -19,6 +19,8 @@ const CATEGORY_FIELDS: Record<LifeEntryCategory, ExtraField[]> = {
   dream: ["tag", "target_date"],
   life: ["tag", "target_date"],
   things_to_experience: ["tag", "location", "priority"],
+  financial_plan: ["cost", "target_date"],
+  next_action: ["priority", "target_date"],
 };
 
 /** `done` keeps meaning "complete" for this category - just labeled the way that category would say it. */
@@ -28,7 +30,14 @@ const DONE_LABEL: Record<LifeEntryCategory, { active: string; action: string }> 
   dream: { active: "Achieved", action: "Mark achieved" },
   life: { active: "Done", action: "Mark done" },
   things_to_experience: { active: "Experienced", action: "Mark experienced" },
+  financial_plan: { active: "Achieved", action: "Mark achieved" },
+  next_action: { active: "Done", action: "Mark done" },
 };
+
+/** The "cost" field means something different per category - this app's one "amount" field reused (direct ask: no new column for a near-identical number). */
+function costFieldLabel(category: LifeEntryCategory): string {
+  return category === "financial_plan" ? "Target amount (₹)" : "Cost";
+}
 
 /** Resizes/compresses an image client-side to a small JPEG data URL - this app has no object storage (lib/db/schema-types.ts), so a photo is stored directly as a data URL, and a single small image doesn't need one. */
 async function compressImageToDataUrl(file: File, maxDimension = 1000, quality = 0.72): Promise<string> {
@@ -154,7 +163,7 @@ function ExtraFields({
       )}
       {fields.includes("cost") && (
         <label className="text-xs text-muted">
-          Cost
+          {costFieldLabel(category)}
           <input
             type="number"
             min="0"
@@ -368,7 +377,15 @@ function MetaLine({ entry }: { entry: LifeEntryRow }) {
   if (entry.location) pieces.push(<span key="location">📍 {entry.location}</span>);
   if (dateRange) pieces.push(<span key="dates">📅 {dateRange}</span>);
   if (entry.target_date) pieces.push(<span key="target">🎯 by {formatDate(entry.target_date)}</span>);
-  if (entry.cost != null) pieces.push(<span key="cost">💰 {entry.cost.toLocaleString()}</span>);
+  if (entry.cost != null) {
+    pieces.push(
+      entry.category === "financial_plan" ? (
+        <span key="cost">🎯 Target: ₹{entry.cost.toLocaleString("en-IN")}</span>
+      ) : (
+        <span key="cost">💰 {entry.cost.toLocaleString()}</span>
+      ),
+    );
+  }
   if (entry.price != null) pieces.push(<span key="price">💲 {entry.price.toLocaleString()}</span>);
   if (entry.link) {
     pieces.push(
@@ -555,10 +572,13 @@ export function LifeCategoryView({
   category,
   label,
   entries,
+  currentNetWorth,
 }: {
   category: LifeEntryCategory;
   label: string;
   entries: LifeEntryRow[];
+  /** Only rendered (as a context banner) for the financial_plan category - DECISIONS.md. */
+  currentNetWorth?: number | null;
 }) {
   const [adding, setAdding] = useState(false);
   const tagOptions = useMemo(
@@ -578,6 +598,16 @@ export function LifeCategoryView({
           + Add entry
         </button>
       </div>
+
+      {category === "financial_plan" && currentNetWorth != null && (
+        <div
+          className="rounded-lg border border-gold-border/40 bg-gold-wash px-4 py-3 text-sm"
+          title="Combined Mutual Funds + NPS, from the Net Worth page - not tied to any one goal below, since which goal a rupee counts toward is yours to judge, not this app's to guess."
+        >
+          Where you stand right now: <span className="font-semibold">₹{currentNetWorth.toLocaleString("en-IN")}</span>{" "}
+          combined net worth
+        </div>
+      )}
 
       {adding && <AddEntryForm category={category} tagOptions={tagOptions} onDone={() => setAdding(false)} />}
 

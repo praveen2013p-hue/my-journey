@@ -39,6 +39,8 @@ export interface AllTimeStats {
   lifeGoalsDone: number;
   thingsExperienced: number;
   booksFinished: number;
+  financialGoalsAchieved: number;
+  actionsCompleted: number;
 }
 
 export interface YearInReviewData {
@@ -119,6 +121,8 @@ export async function getYearInReviewData(
       lifeGoalsDone: doneCount("life"),
       thingsExperienced: doneCount("things_to_experience"),
       booksFinished: books.filter((b) => b.status === "finished").length,
+      financialGoalsAchieved: doneCount("financial_plan"),
+      actionsCompleted: doneCount("next_action"),
     },
   };
 }

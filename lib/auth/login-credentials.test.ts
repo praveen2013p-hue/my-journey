@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { isLoginConfigured, verifyLoginCredentials } from "./login-credentials";
+import { hashPassword } from "./password";
 
 const ORIGINAL_USERS = process.env.LOGIN_USERS;
 const ORIGINAL_EMAILS = process.env.ALLOWED_EMAILS;
@@ -17,23 +18,24 @@ describe("isLoginConfigured", () => {
     expect(isLoginConfigured()).toBe(false);
   });
 
-  it("is true once LOGIN_USERS and ALLOWED_EMAILS line up", () => {
+  it("is true once LOGIN_USERS and ALLOWED_EMAILS line up", async () => {
     process.env.ALLOWED_EMAILS = "praveen@example.com";
-    process.env.LOGIN_USERS = "praveen.kumar:secret";
+    process.env.LOGIN_USERS = `praveen.kumar:${await hashPassword("secret")}`;
     expect(isLoginConfigured()).toBe(true);
   });
 
-  it("is false when a username:password pair has no matching email (index out of range)", () => {
+  it("is false when a username:password pair has no matching email (index out of range)", async () => {
     process.env.ALLOWED_EMAILS = "";
-    process.env.LOGIN_USERS = "praveen.kumar:secret";
+    process.env.LOGIN_USERS = `praveen.kumar:${await hashPassword("secret")}`;
     expect(isLoginConfigured()).toBe(false);
   });
 });
 
 describe("verifyLoginCredentials", () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     process.env.ALLOWED_EMAILS = "praveen@example.com,purnima@example.com";
-    process.env.LOGIN_USERS = "praveen.kumar:test-pass-1,purnima.anand:test-pass-2";
+    const [hash1, hash2] = await Promise.all([hashPassword("test-pass-1"), hashPassword("test-pass-2")]);
+    process.env.LOGIN_USERS = `praveen.kumar:${hash1},purnima.anand:${hash2}`;
   });
 
   it("resolves the first pair to the first (owner) email", async () => {
@@ -56,8 +58,15 @@ describe("verifyLoginCredentials", () => {
     expect(await verifyLoginCredentials("nobody", "test-pass-1")).toBeNull();
   });
 
-  it("handles a password containing a colon", async () => {
-    process.env.LOGIN_USERS = "praveen.kumar:pass:word";
+  it("parses correctly even though every stored hash itself contains colons (scrypt:<salt>:<hash>)", async () => {
+    const hash = await hashPassword("pass:word");
+    process.env.LOGIN_USERS = `praveen.kumar:${hash}`;
     expect(await verifyLoginCredentials("praveen.kumar", "pass:word")).toBe("praveen@example.com");
+  });
+
+  it("never stores the plaintext password - LOGIN_USERS only ever contains a scrypt hash", () => {
+    expect(process.env.LOGIN_USERS).not.toContain("test-pass-1");
+    expect(process.env.LOGIN_USERS).not.toContain("test-pass-2");
+    expect(process.env.LOGIN_USERS).toMatch(/^praveen\.kumar:scrypt:[0-9a-f]+:[0-9a-f]+,purnima\.anand:scrypt:[0-9a-f]+:[0-9a-f]+$/);
   });
 });

@@ -6,7 +6,15 @@ import { parseLifeEntryFields } from "./shared";
 
 export const dynamic = "force-dynamic";
 
-const VALID_CATEGORIES: LifeEntryCategory[] = ["travel", "wishlist", "dream", "life", "things_to_experience"];
+const VALID_CATEGORIES: LifeEntryCategory[] = [
+  "travel",
+  "wishlist",
+  "dream",
+  "life",
+  "things_to_experience",
+  "financial_plan",
+  "next_action",
+];
 
 function parseCategory(value: unknown): LifeEntryCategory | null {
   return typeof value === "string" && (VALID_CATEGORIES as string[]).includes(value)
