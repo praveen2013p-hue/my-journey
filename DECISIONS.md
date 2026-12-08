@@ -3098,3 +3098,74 @@ motion 5→7, mobile 6→8. Data-table density and the login-vs-app visual
 gap below the fold are real but would need an actual visual redesign
 (new layout, not CSS polish) to move further - not claiming a literal
 10/10, these were the fixes that didn't need one.
+
+## 2026-12-08 - "What would a Zerodha tech lead do" infra hygiene pass
+
+Asked to scope a Kite WebSocket real-time ticker and then "do the
+infrastructure hygiene." The WebSocket plan was scoped but deliberately
+not built - it needs a persistent process outside Vercel (serverless
+functions can't hold a Kite ticker socket open for hours) and a new
+hosting bill, which is a real infra commitment for a 2-person app to sign
+off on, not a refactor to just ship. What follows is the hygiene that
+needed no new accounts or architecture decisions:
+
+- **Resumable-in-spirit sector backfill**
+  (`lib/db/sector-backfill-orchestrator.ts`): the per-sector loop was
+  fully sequential, each sector awaited before the next started - fine
+  for Kite (its own shared rate limiter in `lib/rate-limiter.ts` already
+  queues concurrent calls safely at 3/s) but needless serial wall-clock
+  time for Yahoo/US, which has no limiter of its own, against the route's
+  60s `maxDuration`. Switched to bounded-concurrency batches of 5
+  (`Promise.all` per chunk) - cuts US wall-clock roughly 5x, costs
+  nothing extra for Kite since its limiter paces things regardless of how
+  many calls arrive at once. Each sector still writes its own bulk upsert
+  the moment it's ready, so a request that times out mid-way has already
+  persisted everything before that point - same idempotency guarantee the
+  function already had, just reached faster.
+- **In-memory cache for `listSectorMap`** (`lib/db/sector-map.ts`): nearly
+  every page (Breakouts, Pullbacks, Sectors, Dashboard) reads this on
+  every render; it only changes via one rare Settings action (confirming
+  a sector's symbol). First attempt used Next.js's `unstable_cache` +
+  `revalidateTag`, but that throws `"incrementalCache missing"` when
+  called outside a live Next.js request - which the orchestrator above
+  and every test in this suite do constantly. Replaced with a plain
+  module-level `Map` + TTL, the same pattern `lib/use-regime.ts` already
+  uses client-side - works identically in tests and at runtime, no
+  framework dependency, and `setSectorSymbol` clears it immediately after
+  a write so Settings shows the change right away. Added a small
+  `registerTestCacheReset()` hook in `local-store.ts` so
+  `__resetStoreForTests()` can't forget to clear a lib module's own cache
+  and leak state between tests - sector-map.ts is the first registrant,
+  any future in-memory cache can register the same way.
+- **PWA**: `app/manifest.ts` + `app/icon.tsx`/`app/apple-icon.tsx`
+  (generated via `next/og`'s `ImageResponse` - a gold "M" monogram on the
+  app's own panel colour, `lib/app-icon.tsx`, no image file
+  uploaded/hand-drawn) + two plain route handlers
+  (`/api/pwa-icon-192`, `/api/pwa-icon-512`) the manifest's `icons` array
+  points at, since the `icon` file convention's own URL is cache-busted
+  with a query hash the manifest can't reference. `public/sw.js` is
+  deliberately minimal - this app shows live-ish financial/personal data,
+  so the service worker never caches pages or API responses, only
+  `public/offline.html` (a tiny branded fallback) for failed navigations.
+  Registered from a new `ServiceWorkerRegister` client component, guarded
+  to production only (registering in `next dev` fights Fast Refresh for
+  nothing).
+  - **Bug found and fixed while verifying**: `proxy.ts`'s auth check
+    redirected every unauthenticated request to `/login` with no
+    allowlist for the new manifest/icon/service-worker paths - which
+    would have broken the manifest (served as a login-page redirect
+    instead of JSON), the browser tab icon, and the entire point of the
+    offline fallback page (useless if fetching it also redirects to a
+    login page that itself needs a network round trip). Added all of
+    them to `PUBLIC_PREFIXES`, same mechanism `/login` and
+    `/api/webhooks` already use.
+
+Verified: `tsc`/`eslint`/`npm run build` clean, full suite 563/563, and a
+live Playwright check confirming the manifest/icon `<link>` tags are
+auto-injected, the service worker installs with zero console errors, and
+(before the proxy fix) reproducing the 307-redirect bug first to confirm
+the fix actually addressed it rather than assuming.
+
+**Not done**: observability (Sentry or similar) - needs a new external
+account/DSN only the user can create, so it's scoped but not wired up
+until they decide whether they want it.

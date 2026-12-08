@@ -1,6 +1,7 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Inter, Cormorant_Garamond } from "next/font/google";
 import { cookies } from "next/headers";
+import { ServiceWorkerRegister } from "@/components/ServiceWorkerRegister";
 import "./globals.css";
 
 const inter = Inter({
@@ -20,6 +21,10 @@ export const metadata: Metadata = {
   description: "Private swing-trading workspace for Praveen and his wife.",
 };
 
+export const viewport: Viewport = {
+  themeColor: "#16171a",
+};
+
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   // Fast, non-authoritative theme guess from the cookie the toggle sets
   // client-side, so there's no flash on reload. The (app) layout syncs this
@@ -34,7 +39,10 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       className={`${inter.variable} ${cormorant.variable} h-full antialiased`}
       suppressHydrationWarning
     >
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full flex flex-col">
+        <ServiceWorkerRegister />
+        {children}
+      </body>
     </html>
   );
 }

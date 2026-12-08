@@ -69,23 +69,28 @@ export async function backfillSectorIndexHistory(market: Market): Promise<Sector
     existingAlertWeeksBySector.set(row.sector, set);
   }
 
-  const results: SectorBackfillResult[] = [];
+  // Bounded-concurrency batches, not fully sequential: a ~29-sector market
+  // (BRIEF.md backfill, §7.2) run one-at-a-time risks the route's 60s
+  // maxDuration on a slow day for a provider with no shared rate limiter
+  // of its own (Yahoo/US) - Kite's shared limiter (lib/rate-limiter.ts)
+  // already queues safely under concurrent calls, so this only ever
+  // speeds things up, never over-fetches. Each sector still writes its
+  // own bulk upsert as soon as it's ready (not batched into one giant
+  // write at the end), so a run that times out mid-way has already
+  // persisted every sector processed before that point - the next
+  // request just continues, per this function's existing idempotency
+  // guarantee.
+  const BACKFILL_CONCURRENCY = 5;
 
-  // Sequential, not Promise.all: Kite's shared rate limiter already
-  // throttles the underlying fetches, but running 20+ sectors' calls
-  // concurrently here would still mean we're writing huge result arrays
-  // to Supabase all at once instead of one bulk upsert at a time.
-  for (const sectorRow of sectors) {
+  async function backfillOneSector(sectorRow: (typeof sectors)[number]): Promise<SectorBackfillResult> {
     if (!sectorRow.provider_symbol) {
-      results.push({ sector: sectorRow.display_name, status: "no-provider-symbol", weeksStored: 0, weeksSkippedExistingAlert: 0 });
-      continue;
+      return { sector: sectorRow.display_name, status: "no-provider-symbol", weeksStored: 0, weeksSkippedExistingAlert: 0 };
     }
 
     const bars = await provider.getDailyHistory(sectorRow.provider_symbol, from, to);
     const closes = toWeeklyCloses(bars, market);
     if (closes.length === 0) {
-      results.push({ sector: sectorRow.display_name, status: "no-price-data", weeksStored: 0, weeksSkippedExistingAlert: 0 });
-      continue;
+      return { sector: sectorRow.display_name, status: "no-price-data", weeksStored: 0, weeksSkippedExistingAlert: 0 };
     }
 
     const weeks = computeBackfillWeeks(closes, benchCloses);
@@ -113,7 +118,14 @@ export async function backfillSectorIndexHistory(market: Market): Promise<Sector
     }
 
     await upsertSectorSnapshotsBulk(rows);
-    results.push({ sector: sectorRow.display_name, status: "stored", weeksStored: rows.length, weeksSkippedExistingAlert: skipped });
+    return { sector: sectorRow.display_name, status: "stored", weeksStored: rows.length, weeksSkippedExistingAlert: skipped };
+  }
+
+  const results: SectorBackfillResult[] = [];
+  for (let i = 0; i < sectors.length; i += BACKFILL_CONCURRENCY) {
+    const chunk = sectors.slice(i, i + BACKFILL_CONCURRENCY);
+    const chunkResults = await Promise.all(chunk.map(backfillOneSector));
+    results.push(...chunkResults);
   }
 
   return results;

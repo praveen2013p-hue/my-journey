@@ -218,9 +218,22 @@ export function nextSeq(store: DevStoreShape, table: string): number {
   return store._seq[table];
 }
 
+// A handful of read-heavy lib/db modules keep their own small in-memory
+// cache in front of the store (e.g. sector-map.ts) rather than Next.js's
+// unstable_cache, which needs a live request context unstable_cache doesn't
+// have when called directly from a test or a background job. Those modules
+// register their own clear function here so __resetStoreForTests (below)
+// can't forget one and leave a test polluted by another test's cached rows.
+const testCacheResetters: Array<() => void> = [];
+
+export function registerTestCacheReset(fn: () => void): void {
+  testCacheResetters.push(fn);
+}
+
 /** Test-only: wipe the store back to empty (never call this in app code). */
 export async function __resetStoreForTests(): Promise<void> {
   await mutateStore((store) => {
     Object.assign(store, emptyStore());
   });
+  for (const reset of testCacheResetters) reset();
 }

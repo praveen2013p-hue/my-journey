@@ -10,7 +10,22 @@ import type { NextRequest } from "next/server";
 import { isEmailAllowed } from "@/lib/auth/allowed-emails";
 import { SESSION_COOKIE_NAME, verifySessionCookieValue } from "@/lib/auth/session";
 
-const PUBLIC_PREFIXES = ["/login", "/api/webhooks", "/api/auth"];
+// PWA metadata (manifest, icons, service worker, offline fallback) has to be
+// reachable with no session - the browser/OS fetches these on their own,
+// and the whole point of the offline page is serving it when there's no
+// way to authenticate at all.
+const PUBLIC_PREFIXES = [
+  "/login",
+  "/api/webhooks",
+  "/api/auth",
+  "/manifest.webmanifest",
+  "/icon",
+  "/apple-icon",
+  "/sw.js",
+  "/offline.html",
+  "/api/pwa-icon-192",
+  "/api/pwa-icon-512",
+];
 
 function isPublicPath(pathname: string): boolean {
   return PUBLIC_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`));
