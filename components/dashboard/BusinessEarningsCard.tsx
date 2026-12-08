@@ -30,7 +30,7 @@ function BusinessColumn({ market, label, earnings }: { market: Market; label: st
 /** Replaces the old Risk-on/Risk-off section (direct ask): how much each market business is making, annualized (XIRR) and in absolute terms. */
 export function BusinessEarningsCard({ india, us }: { india: BusinessEarnings; us: BusinessEarnings }) {
   return (
-    <section className="rounded-xl border border-border bg-panel p-4.5" aria-label="Business earnings">
+    <section className="mj-card-hover rounded-xl border border-border bg-panel p-4.5" aria-label="Business earnings">
       <h2 className="mb-3.5 text-xs font-semibold uppercase tracking-wider text-muted">Business earnings</h2>
       <div className="flex flex-col gap-5 lg:flex-row">
         <BusinessColumn market="IN" label="Earnings from Indian Business" earnings={india} />

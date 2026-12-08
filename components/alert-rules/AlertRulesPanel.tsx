@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Chip } from "@/components/Chip";
+import { EmptyState } from "@/components/EmptyState";
 import { AlertRuleForm } from "./AlertRuleForm";
 import type { AlertRuleRow } from "@/lib/db/schema-types";
 
@@ -90,11 +91,7 @@ export function AlertRulesPanel({
         />
       )}
 
-      {rules.length === 0 && !creating && (
-        <div className="rounded-xl border border-border bg-panel p-8 text-center text-sm text-muted">
-          No saved rules yet.
-        </div>
-      )}
+      {rules.length === 0 && !creating && <EmptyState>No saved rules yet.</EmptyState>}
 
       <div className="flex flex-col gap-3">
         {rules.map((rule) =>

@@ -54,7 +54,7 @@ export function MarketSnapshotCard({
 }) {
   const anyIndiaUnavailable = india.some((i) => i.unavailable);
   return (
-    <section className="rounded-xl border border-border bg-panel p-4.5" aria-label="Market snapshot">
+    <section className="mj-card-hover rounded-xl border border-border bg-panel p-4.5" aria-label="Market snapshot">
       <h2 className="mb-3.5 text-xs font-semibold uppercase tracking-wider text-muted">Market snapshot</h2>
       <div className="flex flex-col gap-6 lg:flex-row">
         <div className="flex-1">

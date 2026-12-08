@@ -190,9 +190,22 @@ textarea:focus-visible {
   animation: mj-scale-in 0.15s ease-out;
 }
 
+.mj-card-hover {
+  transition: transform 0.15s ease-out, border-color 0.15s ease-out;
+}
+.mj-card-hover:hover {
+  transform: translateY(-2px);
+  border-color: var(--color-border-strong);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .mj-fade-in,
-  .mj-scale-in {
+  .mj-scale-in,
+  .mj-card-hover {
     animation: none;
+    transition: none;
+  }
+  .mj-card-hover:hover {
+    transform: none;
   }
 }

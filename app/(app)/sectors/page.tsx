@@ -2,6 +2,7 @@ import Link from "next/link";
 import { SectorsTable } from "@/components/sectors/SectorsTable";
 import { RotationHeatmap } from "@/components/sectors/RotationHeatmap";
 import { DataFreshnessStrip } from "@/components/DataFreshnessStrip";
+import { EmptyState } from "@/components/EmptyState";
 import { PageHeader } from "@/components/PageHeader";
 import { seedSectorMapIfEmpty } from "@/lib/db/sector-map";
 import { getFreshnessData } from "@/lib/freshness-data";
@@ -49,10 +50,10 @@ export default async function SectorsPage({
       </div>
 
       {data.weekEnding === null ? (
-        <div className="rounded-xl border border-border bg-panel p-6 text-sm text-muted">
+        <EmptyState>
           No sector snapshot received yet for {market === "IN" ? "India" : "the US"}. Once your TradingView sector
           board alert fires, this page fills in automatically.
-        </div>
+        </EmptyState>
       ) : (
         <>
           <div className="text-xs text-muted">Week ending {data.weekEnding}</div>

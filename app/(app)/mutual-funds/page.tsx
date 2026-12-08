@@ -3,6 +3,7 @@ import { ExportCsvButton } from "@/components/mutual-funds/ExportCsvButton";
 import { ImportCsvModal } from "@/components/mutual-funds/ImportCsvModal";
 import { MutualFundDashboard } from "@/components/mutual-funds/MutualFundDashboard";
 import { YearGroupsView } from "@/components/mutual-funds/YearGroupsView";
+import { EmptyState } from "@/components/EmptyState";
 import { PageHeader } from "@/components/PageHeader";
 import { verifySession } from "@/lib/auth/dal";
 import { ensureSelfProfile, getMutualFundProfileById, listMutualFundProfiles } from "@/lib/db/mutual-fund-profiles";
@@ -52,9 +53,7 @@ export default async function MutualFundsPage({
       <MutualFundDashboard dashboard={dashboard} rows={rows} />
 
       {byYear.length === 0 ? (
-        <div className="rounded-xl border border-border bg-panel p-6 text-sm text-muted">
-          No entries yet for {activeProfile.name}. Click &ldquo;+ Add entry&rdquo; to log the first month.
-        </div>
+        <EmptyState>No entries yet for {activeProfile.name}. Click &ldquo;+ Add entry&rdquo; to log the first month.</EmptyState>
       ) : (
         <YearGroupsView groups={byYear} />
       )}

@@ -12,7 +12,7 @@ export function PageHeader({
   return (
     <div className="flex flex-wrap items-center justify-between gap-4">
       <div>
-        <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.2px]">{title}</h1>
+        <h1 className="font-serif text-[28px] font-semibold leading-tight tracking-[-0.2px]">{title}</h1>
         {subtitle && <div className="text-xs text-muted">{subtitle}</div>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2.5">{actions}</div>}

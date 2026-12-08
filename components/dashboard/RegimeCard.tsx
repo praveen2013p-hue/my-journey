@@ -46,7 +46,7 @@ function Row({ label, name, regime }: { label: string; name: string; regime: Mar
 export function RegimeCard() {
   const { india, us } = useMarketRegimes();
   return (
-    <section className="rounded-xl border border-border bg-panel p-4.5" aria-label="Market regime">
+    <section className="mj-card-hover rounded-xl border border-border bg-panel p-4.5" aria-label="Market regime">
       <h2 className="mb-3.5 text-xs font-semibold uppercase tracking-wider text-muted">Market regime</h2>
       <div className="flex flex-col gap-4">
         <Row label="India" name="Nifty Total Market" regime={india} />

@@ -2,6 +2,8 @@
 
 import { useMemo, useState } from "react";
 import { Chip, stageVariant, type ChipVariant } from "@/components/Chip";
+import { EmptyState } from "@/components/EmptyState";
+import { ScrollHint } from "@/components/ScrollHint";
 import type { Market } from "@/lib/db/schema-types";
 import { colorForSigned } from "@/lib/format-money";
 import type { SectorRow } from "@/lib/sectors-page-data";
@@ -9,7 +11,15 @@ import { ConstituentsPanel } from "./ConstituentsPanel";
 import { Sparkline } from "./Sparkline";
 
 type Period = "4W" | "13W" | "26W" | "52W" | "All";
-type SortKey = "rank" | "sector" | "mrs" | "vsMa" | "tradedValue" | "triggerCount" | "totalStocks" | "rsAbove0";
+type SortKey =
+  | "rank"
+  | "sector"
+  | "mrs"
+  | "vsMa"
+  | "tradedValue"
+  | "triggerCount"
+  | "totalStocks"
+  | "rsAbove0";
 
 function fmtPct(value: number | null, digits = 1): string {
   if (value === null || Number.isNaN(value)) return "—";
@@ -121,7 +131,10 @@ export function SectorsTable({
     }
   }
 
-  const singlePeriodDelta: Record<Exclude<Period, "All">, (r: SectorRow) => number | null> = {
+  const singlePeriodDelta: Record<
+    Exclude<Period, "All">,
+    (r: SectorRow) => number | null
+  > = {
     "4W": (r) => r.delta4,
     "13W": (r) => r.delta13,
     "26W": (r) => r.delta26,
@@ -163,185 +176,327 @@ export function SectorsTable({
         </div>
       </div>
 
+      <ScrollHint />
       <div className="flex min-w-0 flex-1 flex-wrap gap-5 lg:flex-nowrap">
-      <div className="min-w-0 flex-1 overflow-x-auto rounded-xl border border-border bg-panel">
-        <table className="w-full border-collapse">
-          <thead>
-            <tr className="border-b border-border">
-              <SortHeader label="#" k="rank" sortKey={sortKey} sortDir={sortDir} onToggle={toggleSort} />
-              <SortHeader label="Sector" k="sector" sortKey={sortKey} sortDir={sortDir} onToggle={toggleSort} />
-              <th scope="col" className="whitespace-nowrap px-3 py-2.5 text-right text-xs font-semibold text-muted">
-                1W price
-              </th>
-              <th scope="col" className="whitespace-nowrap px-3 py-2.5 text-right text-xs font-semibold text-muted">
-                1W RS change
-              </th>
-              <th scope="col" className="whitespace-nowrap px-3 py-2.5 text-right text-xs font-semibold text-muted">
-                1W traded value
-              </th>
-              <th scope="col" className="whitespace-nowrap px-3 py-2.5 text-right text-xs font-semibold text-muted">
-                Rank move 1W
-              </th>
-              <th scope="col" className="whitespace-nowrap px-3 py-2.5 text-left text-xs font-semibold text-muted">
-                Stage
-              </th>
-              <SortHeader label="Mansfield RS" k="mrs" className="text-right" sortKey={sortKey} sortDir={sortDir} onToggle={toggleSort} />
-              <SortHeader label="Stocks" k="totalStocks" className="text-right" sortKey={sortKey} sortDir={sortDir} onToggle={toggleSort} />
-              <SortHeader label="RS > 0" k="rsAbove0" className="text-right" sortKey={sortKey} sortDir={sortDir} onToggle={toggleSort} />
-              {showRsRankHistory && (
-                <th scope="col" className="whitespace-nowrap px-3 py-2.5 text-center text-xs font-semibold text-muted">
-                  <div>RS Rank History</div>
-                  <div className="text-[10px] font-normal normal-case text-muted">30d → 15d → 5d → Now</div>
+        <div className="min-w-0 flex-1 overflow-x-auto rounded-xl border border-border bg-panel">
+          <table className="w-full border-collapse">
+            <thead>
+              <tr className="border-b border-border">
+                <SortHeader
+                  label="#"
+                  k="rank"
+                  sortKey={sortKey}
+                  sortDir={sortDir}
+                  onToggle={toggleSort}
+                />
+                <SortHeader
+                  label="Sector"
+                  k="sector"
+                  sortKey={sortKey}
+                  sortDir={sortDir}
+                  onToggle={toggleSort}
+                />
+                <th
+                  scope="col"
+                  className="whitespace-nowrap px-3 py-2.5 text-right text-xs font-semibold text-muted"
+                >
+                  1W price
                 </th>
-              )}
-              {period === "All" ? (
-                <>
-                  <th scope="col" className="whitespace-nowrap px-3 py-2.5 text-right text-xs font-semibold text-muted">
-                    Δ 4W
-                  </th>
-                  <th scope="col" className="whitespace-nowrap px-3 py-2.5 text-right text-xs font-semibold text-muted">
-                    Δ 13W
-                  </th>
-                  <th scope="col" className="whitespace-nowrap px-3 py-2.5 text-right text-xs font-semibold text-muted">
-                    Δ 26W
-                  </th>
-                  <th scope="col" className="whitespace-nowrap px-3 py-2.5 text-right text-xs font-semibold text-muted">
-                    Δ 52W
-                  </th>
-                  <th scope="col" className="whitespace-nowrap px-3 py-2.5 text-left text-xs font-semibold text-muted">
-                    13W trend
-                  </th>
-                </>
-              ) : (
-                <th scope="col" className="whitespace-nowrap px-3 py-2.5 text-right text-xs font-semibold text-muted">
-                  Δ {period}
+                <th
+                  scope="col"
+                  className="whitespace-nowrap px-3 py-2.5 text-right text-xs font-semibold text-muted"
+                >
+                  1W RS change
                 </th>
-              )}
-              <SortHeader label="Traded value vs 10W avg" k="tradedValue" className="text-right" sortKey={sortKey} sortDir={sortDir} onToggle={toggleSort} />
-              <SortHeader label="vs 30W MA" k="vsMa" className="text-right" sortKey={sortKey} sortDir={sortDir} onToggle={toggleSort} />
-              <SortHeader label="Triggers" k="triggerCount" className="text-right" sortKey={sortKey} sortDir={sortDir} onToggle={toggleSort} />
-            </tr>
-          </thead>
-          <tbody>
-            {sorted.length === 0 && (
-              <tr>
-                <td colSpan={showRsRankHistory ? 19 : 18} className="px-3 py-8 text-center text-sm text-muted">
-                  No sector data for this market yet.
-                </td>
-              </tr>
-            )}
-            {sorted.map((row) => (
-              <tr
-                key={row.sector}
-                onClick={() => setSelectedSector(row.sector)}
-                className={`cursor-pointer border-b border-row-border hover:bg-panel-alt ${
-                  selectedSector === row.sector ? "bg-gold-wash" : ""
-                }`}
-              >
-                <td className="px-3 py-2.5 tabular-nums text-muted">{row.rank ?? "—"}</td>
-                <td className="whitespace-nowrap px-3 py-2.5 font-medium">
-                  {row.isFocus && <span className="mr-1.5 text-gold-light">★</span>}
-                  {row.sector}
-                </td>
-                <td className={`whitespace-nowrap px-3 py-2.5 text-right tabular-nums ${colorForSigned(row.priceChg1w)}`}>
-                  {fmtPct(row.priceChg1w)}
-                </td>
-                <td className={`whitespace-nowrap px-3 py-2.5 text-right tabular-nums ${colorForSigned(row.rsChg1w)}`}>
-                  {fmtNum(row.rsChg1w)}
-                </td>
-                <td className={`whitespace-nowrap px-3 py-2.5 text-right tabular-nums ${colorForSigned(row.tradedValueChg1w)}`}>
-                  {fmtPct(row.tradedValueChg1w)}
-                </td>
-                <td className="whitespace-nowrap px-3 py-2.5 text-right tabular-nums">
-                  {row.rankMove1w === null ? (
-                    <span className="text-muted">–</span>
-                  ) : row.rankMove1w === 0 ? (
-                    <span className="text-muted">0</span>
-                  ) : (
-                    <span className={row.rankMove1w > 0 ? "text-pos" : "text-neg"}>
-                      {row.rankMove1w > 0 ? "▲" : "▼"} {Math.abs(row.rankMove1w)}
-                    </span>
-                  )}
-                </td>
-                <td className="px-3 py-2.5">
-                  <Chip variant={stageVariant(row.stage)}>{row.stage ? `Stage ${row.stage}` : "—"}</Chip>
-                </td>
-                <td className={`whitespace-nowrap px-3 py-2.5 text-right tabular-nums font-semibold ${colorForSigned(row.mrs)}`}>
-                  {fmtNum(row.mrs)}
-                </td>
-                <td className="whitespace-nowrap px-3 py-2.5 text-right tabular-nums text-muted">
-                  {row.totalStocks ?? "—"}
-                </td>
-                <td className="whitespace-nowrap px-3 py-2.5 text-right tabular-nums">
-                  {row.totalStocks === null ? (
-                    <span className="text-muted">—</span>
-                  ) : (
-                    <span className={row.rsAbove0 === row.totalStocks ? "text-pos" : row.rsAbove0 === 0 ? "text-neg" : ""}>
-                      {row.rsAbove0}/{row.totalStocks}
-                    </span>
-                  )}
-                </td>
+                <th
+                  scope="col"
+                  className="whitespace-nowrap px-3 py-2.5 text-right text-xs font-semibold text-muted"
+                >
+                  1W traded value
+                </th>
+                <th
+                  scope="col"
+                  className="whitespace-nowrap px-3 py-2.5 text-right text-xs font-semibold text-muted"
+                >
+                  Rank move 1W
+                </th>
+                <th
+                  scope="col"
+                  className="whitespace-nowrap px-3 py-2.5 text-left text-xs font-semibold text-muted"
+                >
+                  Stage
+                </th>
+                <SortHeader
+                  label="Mansfield RS"
+                  k="mrs"
+                  className="text-right"
+                  sortKey={sortKey}
+                  sortDir={sortDir}
+                  onToggle={toggleSort}
+                />
+                <SortHeader
+                  label="Stocks"
+                  k="totalStocks"
+                  className="text-right"
+                  sortKey={sortKey}
+                  sortDir={sortDir}
+                  onToggle={toggleSort}
+                />
+                <SortHeader
+                  label="RS > 0"
+                  k="rsAbove0"
+                  className="text-right"
+                  sortKey={sortKey}
+                  sortDir={sortDir}
+                  onToggle={toggleSort}
+                />
                 {showRsRankHistory && (
-                  <td className="whitespace-nowrap px-3 py-2.5">
-                    <div className="flex items-center justify-center gap-1">
-                      {(row.rsRankHistory.length === 4 ? row.rsRankHistory : [null, null, null, null]).map(
-                        (pct, i) => (
-                          <span key={i} className="flex items-center gap-1">
-                            {i > 0 && <span className="text-muted">→</span>}
-                            <Chip variant={rsRankPillVariant(pct)}>{pct ?? "–"}</Chip>
-                          </span>
-                        ),
-                      )}
+                  <th
+                    scope="col"
+                    className="whitespace-nowrap px-3 py-2.5 text-center text-xs font-semibold text-muted"
+                  >
+                    <div>RS Rank History</div>
+                    <div className="text-[10px] font-normal normal-case text-muted">
+                      30d → 15d → 5d → Now
                     </div>
-                  </td>
+                  </th>
                 )}
                 {period === "All" ? (
                   <>
-                    <td className={`whitespace-nowrap px-3 py-2.5 text-right tabular-nums ${colorForSigned(row.delta4)}`}>
-                      {fmtPct(row.delta4)}
-                    </td>
-                    <td className={`whitespace-nowrap px-3 py-2.5 text-right tabular-nums ${colorForSigned(row.delta13)}`}>
-                      {fmtPct(row.delta13)}
-                    </td>
-                    <td className={`whitespace-nowrap px-3 py-2.5 text-right tabular-nums ${colorForSigned(row.delta26)}`}>
-                      {fmtPct(row.delta26)}
-                    </td>
-                    <td className={`whitespace-nowrap px-3 py-2.5 text-right tabular-nums ${colorForSigned(row.delta52)}`}>
-                      {fmtPct(row.delta52)}
-                    </td>
-                    <td className="whitespace-nowrap px-3 py-2.5">
-                      <Sparkline values={row.sparkline} />
-                    </td>
+                    <th
+                      scope="col"
+                      className="whitespace-nowrap px-3 py-2.5 text-right text-xs font-semibold text-muted"
+                    >
+                      Δ 4W
+                    </th>
+                    <th
+                      scope="col"
+                      className="whitespace-nowrap px-3 py-2.5 text-right text-xs font-semibold text-muted"
+                    >
+                      Δ 13W
+                    </th>
+                    <th
+                      scope="col"
+                      className="whitespace-nowrap px-3 py-2.5 text-right text-xs font-semibold text-muted"
+                    >
+                      Δ 26W
+                    </th>
+                    <th
+                      scope="col"
+                      className="whitespace-nowrap px-3 py-2.5 text-right text-xs font-semibold text-muted"
+                    >
+                      Δ 52W
+                    </th>
+                    <th
+                      scope="col"
+                      className="whitespace-nowrap px-3 py-2.5 text-left text-xs font-semibold text-muted"
+                    >
+                      13W trend
+                    </th>
                   </>
                 ) : (
-                  <td
-                    className={`whitespace-nowrap px-3 py-2.5 text-right tabular-nums ${colorForSigned(singlePeriodDelta[period](row))}`}
+                  <th
+                    scope="col"
+                    className="whitespace-nowrap px-3 py-2.5 text-right text-xs font-semibold text-muted"
                   >
-                    {fmtPct(singlePeriodDelta[period](row))}
-                  </td>
+                    Δ {period}
+                  </th>
                 )}
-                <td className={`whitespace-nowrap px-3 py-2.5 text-right tabular-nums ${colorForRatio(row.tvRatio)}`}>
-                  {row.tvRatio !== null ? `${row.tvRatio.toFixed(1)}×` : "—"}
-                </td>
-                <td className={`whitespace-nowrap px-3 py-2.5 text-right tabular-nums ${colorForSigned(row.vsMa)}`}>
-                  {fmtPct(row.vsMa)}
-                </td>
-                <td className="whitespace-nowrap px-3 py-2.5 text-right tabular-nums">{row.triggerCount}</td>
+                <SortHeader
+                  label="Traded value vs 10W avg"
+                  k="tradedValue"
+                  className="text-right"
+                  sortKey={sortKey}
+                  sortDir={sortDir}
+                  onToggle={toggleSort}
+                />
+                <SortHeader
+                  label="vs 30W MA"
+                  k="vsMa"
+                  className="text-right"
+                  sortKey={sortKey}
+                  sortDir={sortDir}
+                  onToggle={toggleSort}
+                />
+                <SortHeader
+                  label="Triggers"
+                  k="triggerCount"
+                  className="text-right"
+                  sortKey={sortKey}
+                  sortDir={sortDir}
+                  onToggle={toggleSort}
+                />
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+            </thead>
+            <tbody>
+              {sorted.length === 0 && (
+                <tr>
+                  <td
+                    colSpan={showRsRankHistory ? 19 : 18}
+                    className="px-3 py-8"
+                  >
+                    <EmptyState>No sector data for this market yet.</EmptyState>
+                  </td>
+                </tr>
+              )}
+              {sorted.map((row) => (
+                <tr
+                  key={row.sector}
+                  onClick={() => setSelectedSector(row.sector)}
+                  className={`cursor-pointer border-b border-row-border hover:bg-panel-alt ${
+                    selectedSector === row.sector ? "bg-gold-wash" : ""
+                  }`}
+                >
+                  <td className="px-3 py-2.5 tabular-nums text-muted">
+                    {row.rank ?? "—"}
+                  </td>
+                  <td className="whitespace-nowrap px-3 py-2.5 font-medium">
+                    {row.isFocus && (
+                      <span className="mr-1.5 text-gold-light">★</span>
+                    )}
+                    {row.sector}
+                  </td>
+                  <td
+                    className={`whitespace-nowrap px-3 py-2.5 text-right tabular-nums ${colorForSigned(row.priceChg1w)}`}
+                  >
+                    {fmtPct(row.priceChg1w)}
+                  </td>
+                  <td
+                    className={`whitespace-nowrap px-3 py-2.5 text-right tabular-nums ${colorForSigned(row.rsChg1w)}`}
+                  >
+                    {fmtNum(row.rsChg1w)}
+                  </td>
+                  <td
+                    className={`whitespace-nowrap px-3 py-2.5 text-right tabular-nums ${colorForSigned(row.tradedValueChg1w)}`}
+                  >
+                    {fmtPct(row.tradedValueChg1w)}
+                  </td>
+                  <td className="whitespace-nowrap px-3 py-2.5 text-right tabular-nums">
+                    {row.rankMove1w === null ? (
+                      <span className="text-muted">–</span>
+                    ) : row.rankMove1w === 0 ? (
+                      <span className="text-muted">0</span>
+                    ) : (
+                      <span
+                        className={row.rankMove1w > 0 ? "text-pos" : "text-neg"}
+                      >
+                        {row.rankMove1w > 0 ? "▲" : "▼"}{" "}
+                        {Math.abs(row.rankMove1w)}
+                      </span>
+                    )}
+                  </td>
+                  <td className="px-3 py-2.5">
+                    <Chip variant={stageVariant(row.stage)}>
+                      {row.stage ? `Stage ${row.stage}` : "—"}
+                    </Chip>
+                  </td>
+                  <td
+                    className={`whitespace-nowrap px-3 py-2.5 text-right tabular-nums font-semibold ${colorForSigned(row.mrs)}`}
+                  >
+                    {fmtNum(row.mrs)}
+                  </td>
+                  <td className="whitespace-nowrap px-3 py-2.5 text-right tabular-nums text-muted">
+                    {row.totalStocks ?? "—"}
+                  </td>
+                  <td className="whitespace-nowrap px-3 py-2.5 text-right tabular-nums">
+                    {row.totalStocks === null ? (
+                      <span className="text-muted">—</span>
+                    ) : (
+                      <span
+                        className={
+                          row.rsAbove0 === row.totalStocks
+                            ? "text-pos"
+                            : row.rsAbove0 === 0
+                              ? "text-neg"
+                              : ""
+                        }
+                      >
+                        {row.rsAbove0}/{row.totalStocks}
+                      </span>
+                    )}
+                  </td>
+                  {showRsRankHistory && (
+                    <td className="whitespace-nowrap px-3 py-2.5">
+                      <div className="flex items-center justify-center gap-1">
+                        {(row.rsRankHistory.length === 4
+                          ? row.rsRankHistory
+                          : [null, null, null, null]
+                        ).map((pct, i) => (
+                          <span key={i} className="flex items-center gap-1">
+                            {i > 0 && <span className="text-muted">→</span>}
+                            <Chip variant={rsRankPillVariant(pct)}>
+                              {pct ?? "–"}
+                            </Chip>
+                          </span>
+                        ))}
+                      </div>
+                    </td>
+                  )}
+                  {period === "All" ? (
+                    <>
+                      <td
+                        className={`whitespace-nowrap px-3 py-2.5 text-right tabular-nums ${colorForSigned(row.delta4)}`}
+                      >
+                        {fmtPct(row.delta4)}
+                      </td>
+                      <td
+                        className={`whitespace-nowrap px-3 py-2.5 text-right tabular-nums ${colorForSigned(row.delta13)}`}
+                      >
+                        {fmtPct(row.delta13)}
+                      </td>
+                      <td
+                        className={`whitespace-nowrap px-3 py-2.5 text-right tabular-nums ${colorForSigned(row.delta26)}`}
+                      >
+                        {fmtPct(row.delta26)}
+                      </td>
+                      <td
+                        className={`whitespace-nowrap px-3 py-2.5 text-right tabular-nums ${colorForSigned(row.delta52)}`}
+                      >
+                        {fmtPct(row.delta52)}
+                      </td>
+                      <td className="whitespace-nowrap px-3 py-2.5">
+                        <Sparkline values={row.sparkline} />
+                      </td>
+                    </>
+                  ) : (
+                    <td
+                      className={`whitespace-nowrap px-3 py-2.5 text-right tabular-nums ${colorForSigned(singlePeriodDelta[period](row))}`}
+                    >
+                      {fmtPct(singlePeriodDelta[period](row))}
+                    </td>
+                  )}
+                  <td
+                    className={`whitespace-nowrap px-3 py-2.5 text-right tabular-nums ${colorForRatio(row.tvRatio)}`}
+                  >
+                    {row.tvRatio !== null ? `${row.tvRatio.toFixed(1)}×` : "—"}
+                  </td>
+                  <td
+                    className={`whitespace-nowrap px-3 py-2.5 text-right tabular-nums ${colorForSigned(row.vsMa)}`}
+                  >
+                    {fmtPct(row.vsMa)}
+                  </td>
+                  <td className="whitespace-nowrap px-3 py-2.5 text-right tabular-nums">
+                    {row.triggerCount}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
 
-      {selectedSector && (
-        <ConstituentsPanel market={market} sector={selectedSector} onClose={() => setSelectedSector(null)} />
-      )}
+        {selectedSector && (
+          <ConstituentsPanel
+            market={market}
+            sector={selectedSector}
+            onClose={() => setSelectedSector(null)}
+          />
+        )}
       </div>
 
       <div className="flex flex-wrap items-center gap-7 rounded-xl border border-border bg-panel p-4 text-sm">
         <div>
-          <span className="text-gold-light">★</span> Focus sector = Stage 2, RS above 0, and RS improving over 4 and
-          13 weeks
+          <span className="text-gold-light">★</span> Focus sector = Stage 2, RS
+          above 0, and RS improving over 4 and 13 weeks
         </div>
         <div className="flex items-center gap-2">
           <Chip variant="yellow">Stage 1</Chip>
@@ -350,13 +505,15 @@ export function SectorsTable({
           <Chip variant="red">Stage 4</Chip>
         </div>
         <div className="text-xs text-muted">
-          Traded value: <span className="text-pos">1.5× or more</span> · <span className="text-warn">1.0–1.5×</span>{" "}
-          · <span className="text-neg">below 1.0×</span>
+          Traded value: <span className="text-pos">1.5× or more</span> ·{" "}
+          <span className="text-warn">1.0–1.5×</span> ·{" "}
+          <span className="text-neg">below 1.0×</span>
         </div>
         {showRsRankHistory && (
           <div className="text-xs text-muted">
-            RS Rank History: each sector&apos;s 1-99 relative-strength percentile among all sectors, 30/15/5/0 days
-            ago - higher is stronger.
+            RS Rank History: each sector&apos;s 1-99 relative-strength
+            percentile among all sectors, 30/15/5/0 days ago - higher is
+            stronger.
           </div>
         )}
       </div>

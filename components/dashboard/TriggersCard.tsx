@@ -51,7 +51,7 @@ function MarketRow({
 
 export function TriggersCard({ triggers, weekEnding }: { triggers: TriggerCounts; weekEnding: string | null }) {
   return (
-    <section className="rounded-xl border border-border bg-panel p-4.5" aria-label="This week's triggers">
+    <section className="mj-card-hover rounded-xl border border-border bg-panel p-4.5" aria-label="This week's triggers">
       <h2 className="mb-3.5 text-xs font-semibold uppercase tracking-wider text-muted">This week&apos;s triggers</h2>
       <div className="flex flex-col gap-4">
         <MarketRow label="India" market="IN" weekEnding={weekEnding} grades={triggers.breakout.IN} />

@@ -4,6 +4,8 @@ import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { Chip, gradeVariant } from "@/components/Chip";
+import { EmptyState } from "@/components/EmptyState";
+import { ScrollHint } from "@/components/ScrollHint";
 import { TradingViewLink } from "@/components/TradingViewLink";
 import { AddToButton } from "@/components/trades/AddToButton";
 import type { BreakoutRow } from "@/lib/breakouts-data";
@@ -14,16 +16,19 @@ import { quoteKey, useQuotes } from "@/lib/use-quotes";
 // dependency) for its weekly chart - lazy-loaded so that weight is only
 // ever downloaded once a row is actually clicked, not as part of every
 // Breakouts/Pullbacks page's initial JS (DECISIONS.md).
-const SidePanel = dynamic(() => import("./SidePanel").then((m) => m.SidePanel), {
-  ssr: false,
-  loading: () => (
-    <aside className="flex w-full flex-shrink-0 flex-col gap-4 border-l border-border bg-panel-alt p-6 md:w-[430px]">
-      <div className="h-6 w-2/3 animate-pulse rounded bg-panel" />
-      <div className="h-24 animate-pulse rounded bg-panel" />
-      <div className="h-48 animate-pulse rounded bg-panel" />
-    </aside>
-  ),
-});
+const SidePanel = dynamic(
+  () => import("./SidePanel").then((m) => m.SidePanel),
+  {
+    ssr: false,
+    loading: () => (
+      <aside className="flex w-full flex-shrink-0 flex-col gap-4 border-l border-border bg-panel-alt p-6 md:w-[430px]">
+        <div className="h-6 w-2/3 animate-pulse rounded bg-panel" />
+        <div className="h-24 animate-pulse rounded bg-panel" />
+        <div className="h-48 animate-pulse rounded bg-panel" />
+      </aside>
+    ),
+  },
+);
 
 type SortKey =
   | "ticker"
@@ -38,7 +43,10 @@ type SortKey =
 
 function fmtNum(value: number | null, digits = 2): string {
   if (value === null || Number.isNaN(value)) return "—";
-  return value.toLocaleString("en-IN", { minimumFractionDigits: digits, maximumFractionDigits: digits });
+  return value.toLocaleString("en-IN", {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  });
 }
 
 function SortHeader({
@@ -123,7 +131,10 @@ export function BreakoutsTable({
       await fetch("/api/alert-reviews", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ alert_ids: Array.from(checkedIds), reviewed: true }),
+        body: JSON.stringify({
+          alert_ids: Array.from(checkedIds),
+          reviewed: true,
+        }),
       });
       setCheckedIds(new Set());
       router.refresh();
@@ -132,21 +143,31 @@ export function BreakoutsTable({
     }
   }
 
-  const quotes = useQuotes(rows.map((r) => ({ market: r.market, symbol: r.providerSymbol })));
+  const quotes = useQuotes(
+    rows.map((r) => ({ market: r.market, symbol: r.providerSymbol })),
+  );
 
   function quoteFor(row: BreakoutRow) {
-    return row.providerSymbol ? quotes.get(quoteKey(row.market, row.providerSymbol)) : undefined;
+    return row.providerSymbol
+      ? quotes.get(quoteKey(row.market, row.providerSymbol))
+      : undefined;
   }
 
   const sorted = useMemo(() => {
     const withLive = rows.map((row) => {
       const q = quoteFor(row);
       const live = q?.price ?? null;
-      const pctSince = live !== null ? ((live - row.triggerPrice) / row.triggerPrice) * 100 : null;
+      const pctSince =
+        live !== null
+          ? ((live - row.triggerPrice) / row.triggerPrice) * 100
+          : null;
       return { row, live, pctSince };
     });
 
-    const keyFns: Record<SortKey, (r: (typeof withLive)[number]) => number | string> = {
+    const keyFns: Record<
+      SortKey,
+      (r: (typeof withLive)[number]) => number | string
+    > = {
       ticker: (r) => r.row.ticker,
       grade: (r) => r.row.grade,
       trigger: (r) => r.row.triggerPrice,
@@ -183,7 +204,9 @@ export function BreakoutsTable({
     <div className="flex min-w-0 flex-1 flex-col gap-3 lg:flex-row lg:flex-wrap lg:gap-5">
       {checkedIds.size > 0 && (
         <div className="flex w-full items-center justify-between gap-3 rounded-[10px] border border-gold-border bg-gold-wash px-4 py-2.5">
-          <span className="text-sm font-medium text-gold-light">{checkedIds.size} selected</span>
+          <span className="text-sm font-medium text-gold-light">
+            {checkedIds.size} selected
+          </span>
           <div className="flex gap-2">
             <button
               type="button"
@@ -211,6 +234,7 @@ export function BreakoutsTable({
           </div>
         </div>
       )}
+      <ScrollHint />
       <div className="min-w-0 flex-1 overflow-x-auto rounded-xl border border-border bg-panel">
         <table className="w-full border-collapse">
           <thead>
@@ -221,16 +245,35 @@ export function BreakoutsTable({
                   aria-label="Select all"
                   checked={rows.length > 0 && checkedIds.size === rows.length}
                   onChange={() =>
-                    setCheckedIds((prev) => (prev.size === rows.length ? new Set() : new Set(rows.map((r) => r.id))))
+                    setCheckedIds((prev) =>
+                      prev.size === rows.length
+                        ? new Set()
+                        : new Set(rows.map((r) => r.id)),
+                    )
                   }
                 />
               </th>
               <th scope="col" className="px-3 py-2.5" />
-              <SortHeader label="Stock" k="ticker" sortKey={sortKey} sortDir={sortDir} onToggle={toggleSort} />
-              <th scope="col" className="whitespace-nowrap px-3 py-2.5 text-left text-xs font-semibold text-muted">
+              <SortHeader
+                label="Stock"
+                k="ticker"
+                sortKey={sortKey}
+                sortDir={sortDir}
+                onToggle={toggleSort}
+              />
+              <th
+                scope="col"
+                className="whitespace-nowrap px-3 py-2.5 text-left text-xs font-semibold text-muted"
+              >
                 Market
               </th>
-              <SortHeader label="Grade" k="grade" sortKey={sortKey} sortDir={sortDir} onToggle={toggleSort} />
+              <SortHeader
+                label="Grade"
+                k="grade"
+                sortKey={sortKey}
+                sortDir={sortDir}
+                onToggle={toggleSort}
+              />
               <SortHeader
                 label="Trigger"
                 k="trigger"
@@ -255,7 +298,10 @@ export function BreakoutsTable({
                 sortDir={sortDir}
                 onToggle={toggleSort}
               />
-              <th scope="col" className="whitespace-nowrap px-3 py-2.5 text-right text-xs font-semibold text-muted">
+              <th
+                scope="col"
+                className="whitespace-nowrap px-3 py-2.5 text-right text-xs font-semibold text-muted"
+              >
                 Breakout level
               </th>
               <SortHeader
@@ -282,7 +328,10 @@ export function BreakoutsTable({
                 sortDir={sortDir}
                 onToggle={toggleSort}
               />
-              <th scope="col" className="whitespace-nowrap px-3 py-2.5 text-left text-xs font-semibold text-muted">
+              <th
+                scope="col"
+                className="whitespace-nowrap px-3 py-2.5 text-left text-xs font-semibold text-muted"
+              >
                 Sector · Industry
               </th>
               <SortHeader
@@ -293,10 +342,16 @@ export function BreakoutsTable({
                 sortDir={sortDir}
                 onToggle={toggleSort}
               />
-              <th scope="col" className="whitespace-nowrap px-3 py-2.5 text-left text-xs font-semibold text-muted">
+              <th
+                scope="col"
+                className="whitespace-nowrap px-3 py-2.5 text-left text-xs font-semibold text-muted"
+              >
                 Flags
               </th>
-              <th scope="col" className="whitespace-nowrap px-3 py-2.5 text-left text-xs font-semibold text-muted">
+              <th
+                scope="col"
+                className="whitespace-nowrap px-3 py-2.5 text-left text-xs font-semibold text-muted"
+              >
                 Actions
               </th>
             </tr>
@@ -304,14 +359,18 @@ export function BreakoutsTable({
           <tbody>
             {sorted.length === 0 && (
               <tr>
-                <td colSpan={15} className="px-3 py-8 text-center text-sm text-muted">
-                  No alerts match these filters.
+                <td colSpan={15} className="px-3 py-8">
+                  <EmptyState>No alerts match these filters.</EmptyState>
                 </td>
               </tr>
             )}
             {sorted.map(({ row, live, pctSince }) => {
-              const belowMa = live !== null && row.ma30w !== null && live < row.ma30w;
-              const extended = live !== null && row.breakoutLevel !== null && live > row.breakoutLevel * 1.2;
+              const belowMa =
+                live !== null && row.ma30w !== null && live < row.ma30w;
+              const extended =
+                live !== null &&
+                row.breakoutLevel !== null &&
+                live > row.breakoutLevel * 1.2;
               const isSelected = row.id === selectedId;
 
               return (
@@ -322,7 +381,10 @@ export function BreakoutsTable({
                     isSelected ? "bg-gold-wash" : ""
                   } ${row.isReviewed ? "opacity-60" : ""}`}
                 >
-                  <td className="px-3 py-2.5" onClick={(e) => e.stopPropagation()}>
+                  <td
+                    className="px-3 py-2.5"
+                    onClick={(e) => e.stopPropagation()}
+                  >
                     <input
                       type="checkbox"
                       aria-label={`Select ${row.ticker}`}
@@ -330,23 +392,33 @@ export function BreakoutsTable({
                       onChange={() => toggleChecked(row.id)}
                     />
                   </td>
-                  <td className="px-3 py-2.5">{row.isNew && <Chip variant="gold">New</Chip>}</td>
+                  <td className="px-3 py-2.5">
+                    {row.isNew && <Chip variant="gold">New</Chip>}
+                  </td>
                   <td className="whitespace-nowrap px-3 py-2.5">
-                    <TradingViewLink exchange={row.exchange} ticker={row.ticker} />
+                    <TradingViewLink
+                      exchange={row.exchange}
+                      ticker={row.ticker}
+                    />
                     {signalType === "pullback" && row.originalBreakoutDate && (
                       <div className="text-xs text-muted">
-                        Breakout {row.originalBreakoutDate} · Grade {row.originalGrade} ·{" "}
-                        {row.weeksSinceBreakout}w ago
+                        Breakout {row.originalBreakoutDate} · Grade{" "}
+                        {row.originalGrade} · {row.weeksSinceBreakout}w ago
                       </div>
                     )}
                     {row.isReviewed && (
                       <div className="text-xs text-muted">✓ Reviewed</div>
                     )}
                     {row.matchingRuleNames.length > 0 && (
-                      <div className="mt-1" title={row.matchingRuleNames.join(", ")}>
+                      <div
+                        className="mt-1"
+                        title={row.matchingRuleNames.join(", ")}
+                      >
                         <Chip variant="gold">
                           ★ {row.matchingRuleNames[0]}
-                          {row.matchingRuleNames.length > 1 ? ` +${row.matchingRuleNames.length - 1}` : ""}
+                          {row.matchingRuleNames.length > 1
+                            ? ` +${row.matchingRuleNames.length - 1}`
+                            : ""}
                         </Chip>
                       </div>
                     )}
@@ -394,12 +466,22 @@ export function BreakoutsTable({
                               : "text-neg"
                       }
                     >
-                      {row.volRatio !== null ? `${row.volRatio.toFixed(1)}×` : "—"}
+                      {row.volRatio !== null
+                        ? `${row.volRatio.toFixed(1)}×`
+                        : "—"}
                     </span>
                   </td>
                   <td className="whitespace-nowrap px-3 py-2.5 text-right tabular-nums">
-                    <span className={row.mrs !== null && row.mrs > 0 ? "text-pos" : "text-neg"}>
-                      {row.mrs !== null ? (row.mrs > 0 ? "+" : "") + row.mrs.toFixed(1) : "—"}
+                    <span
+                      className={
+                        row.mrs !== null && row.mrs > 0
+                          ? "text-pos"
+                          : "text-neg"
+                      }
+                    >
+                      {row.mrs !== null
+                        ? (row.mrs > 0 ? "+" : "") + row.mrs.toFixed(1)
+                        : "—"}
                     </span>
                   </td>
                   <td className="whitespace-nowrap px-3 py-2.5 text-right tabular-nums">
@@ -407,7 +489,13 @@ export function BreakoutsTable({
                       <span className="text-muted">—</span>
                     ) : (
                       <span
-                        className={row.rsRating >= 70 ? "text-pos" : row.rsRating < 30 ? "text-neg" : "text-warn"}
+                        className={
+                          row.rsRating >= 70
+                            ? "text-pos"
+                            : row.rsRating < 30
+                              ? "text-neg"
+                              : "text-warn"
+                        }
                       >
                         {row.rsRating}
                       </span>
@@ -423,8 +511,12 @@ export function BreakoutsTable({
                   <td className="whitespace-nowrap px-3 py-2.5">
                     <div className="flex gap-1.5">
                       {belowMa && <Chip variant="red">Below 30W MA</Chip>}
-                      {extended && <Chip variant="amber">Extended &gt;20%</Chip>}
-                      {!belowMa && !extended && <span className="text-muted">—</span>}
+                      {extended && (
+                        <Chip variant="amber">Extended &gt;20%</Chip>
+                      )}
+                      {!belowMa && !extended && (
+                        <span className="text-muted">—</span>
+                      )}
                     </div>
                   </td>
                   <td className="whitespace-nowrap px-3 py-2.5">
@@ -447,7 +539,12 @@ export function BreakoutsTable({
       </div>
 
       {selectedRow && (
-        <SidePanel key={selectedRow.id} row={selectedRow} signalType={signalType} onClose={() => setSelectedId(null)} />
+        <SidePanel
+          key={selectedRow.id}
+          row={selectedRow}
+          signalType={signalType}
+          onClose={() => setSelectedId(null)}
+        />
       )}
     </div>
   );

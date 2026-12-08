@@ -4,7 +4,7 @@ import { colorForSigned } from "@/lib/format-money";
 
 export function TopSectorsCard({ sectors }: { sectors: TopSector[] }) {
   return (
-    <section className="rounded-xl border border-border bg-panel p-4.5" aria-label="Top sectors">
+    <section className="mj-card-hover rounded-xl border border-border bg-panel p-4.5" aria-label="Top sectors">
       <h2 className="mb-3.5 text-xs font-semibold uppercase tracking-wider text-muted">
         Top sectors · Stage 2 + RS improving
       </h2>

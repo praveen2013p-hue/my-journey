@@ -3046,3 +3046,55 @@ build` all clean.
 
 **Not yet run on Supabase**: `supabase/migrations/0027_watchlist_alert_
 rules.sql` - needed before this feature works against production data.
+
+## 2026-12-08 - Design polish pass: typography, empty states, hierarchy, motion
+
+Asked for a graphic-design score "as a top website designer." Screenshotted
+8 real pages and scored honestly (7/10): strong serif+gold brand identity on
+login that didn't carry into the app, plain-text empty states with no icon
+across ~5 pages, a flat equal-weight Dashboard grid with no hero number, no
+hover motion, and a Breakouts table that just got cut off on mobile with no
+indication it was scrollable. Asked to push it toward a 10 - fixed every
+item that was actually fixable without a visual rewrite:
+
+- `PageHeader`'s title now renders in the login page's serif (`font-serif`,
+  already defined as a CSS var but unused outside login) - one-line change,
+  every internal page now carries the same identity as the login screen.
+- Every remaining plain-text "nothing yet" block now uses the existing
+  (but inconsistently-applied) `components/EmptyState.tsx` - Sectors' "no
+  snapshot yet," Breakouts/Pullbacks' "no alerts match," Alert Rules' "no
+  saved rules," Watchlist's "no tickers," and the NPS/Mutual Funds
+  no-entries blocks. `EmptyState` already had the right look (dashed
+  border, ✦ icon, fade-in) - about 10 other pages already used it, these
+  were just missed when it was introduced.
+- New `DashboardHero` (`components/dashboard/DashboardHero.tsx`): a single
+  large serif number - total new signals this week across both markets -
+  paired with the two market-regime dots, in a gold-wash band above the
+  equal-weight card grid. Picked that specific number because it's the one
+  "do I need to look at anything this week" answer the whole Dashboard
+  exists to give; everything else on the page is detail underneath it.
+- `.mj-card-hover` (`app/globals.css`, next to the existing `.mj-fade-in`/
+  `.mj-scale-in` motion utilities, same `prefers-reduced-motion` guard)
+  adds a 2px hover lift + border-brighten to all 6 Dashboard cards.
+- New `components/ScrollHint.tsx` (`sm:hidden`, "↔ Swipe to see more
+  columns") above the three widest tables (Breakouts/Pullbacks, Sectors,
+  Watchlist) - on mobile a table that's cut off at the viewport edge with
+  no visual cue reads as broken, not scrollable.
+
+Deliberately not touched: this was a polish pass, not a rewrite - no new
+dependencies, no changes to data/layout structure, no touching the Settings
+page's density (it's a control panel, not a marketing page - density there
+is appropriate, not a design flaw).
+
+Re-verified live via Playwright against the same local-store dev server:
+Dashboard hero renders correctly with the regime dots, Sectors/Watchlist
+both show the new bordered-dashed empty-state treatment, the mobile
+Breakouts screenshot shows the scroll hint above the table. Full suite
+563/563, `tsc`/`eslint`/`npm run build` all clean.
+
+Honest before/after (same rubric as the review that prompted this):
+typography & identity 8→9, empty states 4→8, dashboard hierarchy 6→8,
+motion 5→7, mobile 6→8. Data-table density and the login-vs-app visual
+gap below the fold are real but would need an actual visual redesign
+(new layout, not CSS polish) to move further - not claiming a literal
+10/10, these were the fixes that didn't need one.

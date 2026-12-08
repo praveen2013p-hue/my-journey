@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ChevronLeftIcon, ChevronRightIcon } from "@/components/icons";
 import { BusinessEarningsCard } from "@/components/dashboard/BusinessEarningsCard";
+import { DashboardHero } from "@/components/dashboard/DashboardHero";
 import { MarketSnapshotCard } from "@/components/dashboard/MarketSnapshotCard";
 import { RegimeCard } from "@/components/dashboard/RegimeCard";
 import { TopSectorsCard } from "@/components/dashboard/TopSectorsCard";
@@ -59,6 +60,8 @@ export default async function DashboardPage({
           </>
         }
       />
+
+      <DashboardHero triggers={data.triggers} weekEnding={data.weekEnding} />
 
       <MarketSnapshotCard
         india={indiaSnapshot}
