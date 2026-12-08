@@ -22,10 +22,9 @@ import {
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { useState } from "react";
-import type { MutualFundProfileRow, NavLayout, NavLayoutSection } from "@/lib/db/schema-types";
+import type { NavLayout, NavLayoutSection } from "@/lib/db/schema-types";
 import { NAV_ITEM_REGISTRY, type NavItemId } from "@/lib/nav-layout";
 import { CloseIcon, GripIcon, PencilIcon, PlusIcon } from "@/components/icons";
-import { MutualFundsTreeNav } from "./MutualFundsTreeNav";
 import { NavLink } from "./NavLink";
 import { ICON_BY_ITEM_ID } from "./nav-icons";
 
@@ -46,13 +45,11 @@ import { ICON_BY_ITEM_ID } from "./nav-icons";
  */
 export function NavLayoutEditor({
   initialLayout,
-  mutualFundProfiles,
   collapsed,
   pathname,
   onNavigate,
 }: {
   initialLayout: NavLayout;
-  mutualFundProfiles: MutualFundProfileRow[];
   collapsed: boolean;
   pathname: string;
   onNavigate: () => void;
@@ -62,11 +59,10 @@ export function NavLayoutEditor({
   const [activeId, setActiveId] = useState<string | null>(null);
   const [activeType, setActiveType] = useState<"item" | "section" | null>(null);
 
-  // Same render-time resync pattern as MutualFundsTreeNav's `initialProfiles`
-  // elsewhere in this sidebar: a router.refresh() from another part of the
-  // app re-fetches a fresh `initialLayout` server-side, but this component
-  // isn't remounted by that - without this, a layout change made on
-  // another device/tab would never show up here until a hard reload.
+  // A router.refresh() from another part of the app re-fetches a fresh
+  // `initialLayout` server-side, but this component isn't remounted by
+  // that - without this, a layout change made on another device/tab would
+  // never show up here until a hard reload.
   if (initialLayout !== syncedInitialLayout) {
     setSyncedInitialLayout(initialLayout);
     setLayout(initialLayout);
@@ -189,9 +185,6 @@ export function NavLayoutEditor({
 
   function renderItem(itemId: string) {
     const Icon = ICON_BY_ITEM_ID[itemId as NavItemId];
-    if (itemId === "mutual_funds") {
-      return <MutualFundsTreeNav profiles={mutualFundProfiles} collapsed={false} />;
-    }
     const meta = NAV_ITEM_REGISTRY[itemId as NavItemId];
     return (
       <NavLink item={{ href: meta.href, label: meta.label, Icon }} collapsed={false} pathname={pathname} onNavigate={onNavigate} />

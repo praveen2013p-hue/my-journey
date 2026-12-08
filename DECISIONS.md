@@ -3169,3 +3169,47 @@ the fix actually addressed it rather than assuming.
 **Not done**: observability (Sentry or similar) - needs a new external
 account/DSN only the user can create, so it's scoped but not wired up
 until they decide whether they want it.
+
+## 2026-12-08 - Mutual Funds: sidebar tree replaced with page tabs
+
+Direct ask: "I do not like the tree hierarchy" for the Mutual Funds
+sidebar item (the expand/collapse row with profiles nested under it,
+indent line and all). Checked the nav registry
+(`lib/nav-layout.ts`/`components/sidebar/NavLayoutEditor.tsx`) and found
+`mutual_funds` was the *only* item special-cased for this tree rendering
+- every other item, including Net Worth and NPS right next to it, is a
+flat link. The tree wasn't a deliberate design choice so much as the one
+place that inconsistency crept in.
+
+Fix: "Mutual Funds" is now a flat sidebar link like everything else.
+Switching between profiles (Self, spouse, ...) moved onto the
+`/mutual-funds` page itself as an underline-tab row
+(`components/mutual-funds/ProfileTabs.tsx`) - the exact pattern
+Breakouts/Pullbacks/Watchlist/Rules already use for "a few named views of
+one page," not a new UI invented for this. The tab row's own "+ Add"
+inline form replaces the tree's.
+
+Removed with it, since its whole reason for existing was the tree:
+- `components/sidebar/MutualFundsTreeNav.tsx` (deleted) and its
+  `mutualFundProfiles` prop threaded through
+  `NavLayoutEditor`/`Sidebar`/`app/(app)/layout.tsx`.
+- `listMutualFundProfilesEnsuringSelf` (`lib/db/mutual-fund-profiles.ts`)
+  and its 2 tests - its docstring said outright it existed "for the
+  shared layout's sidebar," which no longer needs a profile list at all.
+  `/mutual-funds`'s own `ensureSelfProfile` fallback already guarantees
+  "Self" exists the moment anyone actually visits the page, same as
+  before. One fewer query on every single page load app-wide as a result.
+
+**Bug found and fixed while verifying**: first pass used `a:has-text(...)`
+Playwright selectors with `waitForLoadState('networkidle')`, which looked
+like it passed but the second screenshot was actually a stale Dashboard
+frame - the click wasn't navigating at all. Switched to `getByRole`
+scoped to the tablist plus `waitForURL`, which exposed and then confirmed
+the fix for the real flow: sidebar → flat link → tab row → add a second
+profile → switch between tabs, all via real URL navigation.
+
+Verified: `tsc`/`eslint`/`npm run build` clean, full suite (one
+pre-existing sector-backfill timing flake unrelated to this, already
+documented, confirmed passing at a higher timeout). Live Playwright:
+sidebar now shows no chevron/tree, added a "Wife" profile via the new tab
+row, switched between Self/Wife tabs, zero console errors.

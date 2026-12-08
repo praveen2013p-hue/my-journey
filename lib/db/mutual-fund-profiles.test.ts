@@ -4,7 +4,6 @@ import {
   createMutualFundProfile,
   ensureSelfProfile,
   listMutualFundProfiles,
-  listMutualFundProfilesEnsuringSelf,
 } from "./mutual-fund-profiles";
 
 const USER_ID = "praveen2013p@gmail.com";
@@ -61,19 +60,5 @@ describe("ensureSelfProfile", () => {
     const second = await ensureSelfProfile(USER_ID);
     expect(second.id).toBe(first.id);
     expect(await listMutualFundProfiles(USER_ID)).toHaveLength(1);
-  });
-});
-
-describe("listMutualFundProfilesEnsuringSelf", () => {
-  it("creates and includes 'Self' for a brand-new user with no profiles yet - the sidebar must never render empty on a first visit", async () => {
-    const profiles = await listMutualFundProfilesEnsuringSelf(USER_ID);
-    expect(profiles.map((p) => p.name)).toEqual(["Self"]);
-  });
-
-  it("doesn't duplicate 'Self' for a user who already has profiles", async () => {
-    await createMutualFundProfile(USER_ID, "Self");
-    await createMutualFundProfile(USER_ID, "Wife");
-    const profiles = await listMutualFundProfilesEnsuringSelf(USER_ID);
-    expect(profiles.map((p) => p.name)).toEqual(["Self", "Wife"]);
   });
 });

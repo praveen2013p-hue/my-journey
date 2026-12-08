@@ -37,7 +37,7 @@ export interface NavItemMeta {
   label: string;
 }
 
-/** href/label only - `components/Sidebar.tsx` pairs each id with its icon component and, for "mutual_funds", its own special tree rendering. */
+/** href/label only - `components/Sidebar.tsx` pairs each id with its icon component. */
 export const NAV_ITEM_REGISTRY: Record<NavItemId, NavItemMeta> = {
   breakouts: { href: "/breakouts", label: "Breakouts" },
   pullbacks: { href: "/pullbacks", label: "Pullbacks" },

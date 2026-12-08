@@ -3,7 +3,7 @@
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useMarketRegimes } from "@/lib/use-regime";
-import type { MutualFundProfileRow, NavLayout } from "@/lib/db/schema-types";
+import type { NavLayout } from "@/lib/db/schema-types";
 import { CommandPalette } from "./search/CommandPalette";
 import { NavLayoutEditor } from "./sidebar/NavLayoutEditor";
 import { NavLink } from "./sidebar/NavLink";
@@ -31,7 +31,6 @@ type Stage = 1 | 2 | 3 | 4 | null;
 interface SidebarProps {
   siteName: string;
   email: string;
-  mutualFundProfiles: MutualFundProfileRow[];
   navLayout: NavLayout;
 }
 
@@ -47,7 +46,7 @@ function regimeLabel(stage: Stage): string {
   return stage === null ? "—" : `Stage ${stage}`;
 }
 
-export function Sidebar({ siteName, email, mutualFundProfiles, navLayout }: SidebarProps) {
+export function Sidebar({ siteName, email, navLayout }: SidebarProps) {
   const pathname = usePathname();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -134,7 +133,6 @@ export function Sidebar({ siteName, email, mutualFundProfiles, navLayout }: Side
 
         <NavLayoutEditor
           initialLayout={navLayout}
-          mutualFundProfiles={mutualFundProfiles}
           collapsed={collapsed}
           pathname={pathname}
           onNavigate={onNavigate}

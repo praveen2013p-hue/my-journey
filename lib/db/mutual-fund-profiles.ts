@@ -8,7 +8,9 @@ import { getSupabaseServiceClient, isSupabaseConfigured } from "./config";
 import { mutateStore, readStore } from "./local-store";
 import type { MutualFundProfileRow } from "./schema-types";
 
-export async function listMutualFundProfiles(userId: string): Promise<MutualFundProfileRow[]> {
+export async function listMutualFundProfiles(
+  userId: string,
+): Promise<MutualFundProfileRow[]> {
   if (isSupabaseConfigured()) {
     const supabase = getSupabaseServiceClient();
     const { data, error } = await supabase
@@ -25,7 +27,10 @@ export async function listMutualFundProfiles(userId: string): Promise<MutualFund
     .sort((a, b) => (a.created_at < b.created_at ? -1 : 1));
 }
 
-export async function getMutualFundProfileById(userId: string, id: string): Promise<MutualFundProfileRow | null> {
+export async function getMutualFundProfileById(
+  userId: string,
+  id: string,
+): Promise<MutualFundProfileRow | null> {
   if (isSupabaseConfigured()) {
     const supabase = getSupabaseServiceClient();
     const { data, error } = await supabase
@@ -38,11 +43,18 @@ export async function getMutualFundProfileById(userId: string, id: string): Prom
     return (data as MutualFundProfileRow) ?? null;
   }
   const store = await readStore();
-  return store.mutual_fund_profiles.find((p) => p.id === id && p.user_id === userId) ?? null;
+  return (
+    store.mutual_fund_profiles.find(
+      (p) => p.id === id && p.user_id === userId,
+    ) ?? null
+  );
 }
 
 /** Creates a new named profile - fully open, no preset set; rejects an empty name. */
-export async function createMutualFundProfile(userId: string, name: string): Promise<MutualFundProfileRow> {
+export async function createMutualFundProfile(
+  userId: string,
+  name: string,
+): Promise<MutualFundProfileRow> {
   const trimmed = name.trim();
   if (!trimmed) throw new Error("Profile name can't be empty.");
   const created_at = new Date().toISOString();
@@ -75,22 +87,10 @@ export async function createMutualFundProfile(userId: string, name: string): Pro
  * visit to Mutual Funds (no profiles at all yet) - matches the
  * migration's own intent for existing users, extended to a brand-new one.
  */
-export async function ensureSelfProfile(userId: string): Promise<MutualFundProfileRow> {
+export async function ensureSelfProfile(
+  userId: string,
+): Promise<MutualFundProfileRow> {
   const profiles = await listMutualFundProfiles(userId);
   if (profiles.length > 0) return profiles[0];
   return createMutualFundProfile(userId, "Self");
-}
-
-/**
- * For the shared layout's sidebar: a brand-new user's very first visit
- * has no profiles yet, and the layout renders independently of (in
- * parallel with) the Mutual Funds page's own `ensureSelfProfile` call -
- * without this, the sidebar's tree could render empty on that first
- * load (self-correcting on the next navigation, but a rough edge worth
- * not having at all). Ensures "Self" exists before listing, so the
- * sidebar is never empty even on the very first visit.
- */
-export async function listMutualFundProfilesEnsuringSelf(userId: string): Promise<MutualFundProfileRow[]> {
-  await ensureSelfProfile(userId);
-  return listMutualFundProfiles(userId);
 }

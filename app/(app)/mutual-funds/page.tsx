@@ -2,6 +2,7 @@ import { AddEntryModal } from "@/components/mutual-funds/AddEntryModal";
 import { ExportCsvButton } from "@/components/mutual-funds/ExportCsvButton";
 import { ImportCsvModal } from "@/components/mutual-funds/ImportCsvModal";
 import { MutualFundDashboard } from "@/components/mutual-funds/MutualFundDashboard";
+import { ProfileTabs } from "@/components/mutual-funds/ProfileTabs";
 import { YearGroupsView } from "@/components/mutual-funds/YearGroupsView";
 import { EmptyState } from "@/components/EmptyState";
 import { PageHeader } from "@/components/PageHeader";
@@ -36,11 +37,7 @@ export default async function MutualFundsPage({
     <>
       <PageHeader
         title="Mutual Funds"
-        subtitle={
-          allProfiles.length > 1
-            ? `${activeProfile.name} - Aiming for 50 Crore Mutual Fund Portfolio`
-            : "Aiming for 50 Crore Mutual Fund Portfolio"
-        }
+        subtitle="Aiming for 50 Crore Mutual Fund Portfolio"
         actions={
           <div className="flex items-center gap-2">
             <ImportCsvModal profileId={activeProfile.id} />
@@ -49,6 +46,8 @@ export default async function MutualFundsPage({
           </div>
         }
       />
+
+      <ProfileTabs profiles={allProfiles} activeProfileId={activeProfile.id} />
 
       <MutualFundDashboard dashboard={dashboard} rows={rows} />
 
