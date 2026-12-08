@@ -182,7 +182,7 @@ export function Sidebar({ siteName, email, mutualFundProfiles, navLayout }: Side
             className="absolute inset-0 bg-black/50"
             onClick={() => setMobileOpen(false)}
           />
-          <aside className="relative z-50 flex h-full w-[260px] flex-col gap-5 bg-sidebar p-4">
+          <aside className="relative z-50 flex h-full w-[260px] flex-col gap-5 overflow-y-auto overscroll-contain bg-sidebar p-4">
             {nav}
           </aside>
         </div>
