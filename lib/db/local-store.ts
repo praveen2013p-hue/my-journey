@@ -19,7 +19,9 @@ import os from "os";
 import path from "path";
 import type {
   AlertRawRow,
+  AlertReviewRow,
   AlertRow,
+  AlertRuleRow,
   AllowedUserRow,
   AppSettings,
   BackupLogRow,
@@ -51,6 +53,7 @@ import type {
   VaultContactRow,
   VaultDocumentRow,
   VaultItemRow,
+  WatchlistItemRow,
 } from "./schema-types";
 
 const STORE_PATH = path.join(os.tmpdir(), "my-journey-dev-store.json");
@@ -89,6 +92,9 @@ export interface DevStoreShape {
   vault_documents: VaultDocumentRow[];
   habits: HabitRow[];
   habit_completions: HabitCompletionRow[];
+  watchlist_items: WatchlistItemRow[];
+  alert_rules: AlertRuleRow[];
+  alert_reviews: AlertReviewRow[];
   _seq: Record<string, number>;
 }
 
@@ -135,6 +141,9 @@ function emptyStore(): DevStoreShape {
     vault_documents: [],
     habits: [],
     habit_completions: [],
+    watchlist_items: [],
+    alert_rules: [],
+    alert_reviews: [],
     _seq: {},
   };
 }

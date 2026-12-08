@@ -2960,3 +2960,89 @@ a section inline; added a new empty section (shows a "Drag an item here"
 placeholder); deleted it; confirmed collapsed-sidebar and mobile-drawer
 views still render correctly with no console errors post-fix. Full suite
 544/544, `tsc`/`eslint`/`npm run build` all clean.
+
+## 2026-12-08 - Watchlist, bulk actions, and a saved Alert Rule builder
+
+Asked to rate the Breakouts/Pullbacks alerts experience "as a CEO of a top
+financial analyst firm"; gave it 7/10 and named three gaps (no in-app
+alert rule builder, no bulk actions/watchlist, no push notifications).
+User chose to build the first two together; push notifications explicitly
+deferred ("not sure yet - decide later" - not built).
+
+Two real options existed for "alert rules" and both were rejected:
+- Calling out to TradingView to create/edit a real alert there. TradingView
+  has no supported public API for this (only unofficial, fragile
+  endpoints), and even the `TradingView_MCP` tools available in this chat
+  session are session-scoped to me, not reachable from the deployed app's
+  server code at runtime.
+- A polling/cron engine to evaluate rules independently. Vercel's Hobby-
+  tier cron only runs daily, too coarse for near-real-time alerts.
+
+Instead, a saved rule is a passive filter evaluated against alerts the
+existing TradingView webhook has already ingested - `matchesAlertRule`
+(`lib/alert-rules-match.ts`) is a pure, dependency-free function (market/
+signal_type/grade/sector/industry equality, four optional min-thresholds)
+with AND semantics and `null` meaning "any" for a field; it runs once per
+row during the existing `getBreakoutsPageData()` assembly step, no extra
+queries. It never creates or edits a TradingView alert.
+
+New per-user tables (migration `0027_watchlist_alert_rules.sql`, RLS
+scoped to `user_id = auth.uid()`, **not yet run on Supabase**):
+- `watchlist_items` (`user_id, market, ticker, exchange, sector,
+  industry, added_at`) - `lib/db/watchlist.ts`. Composite-key upsert
+  (`user_id, market, ticker`), same idempotent-add pattern as
+  `lib/db/notes.ts`'s `StockNoteRow`.
+- `alert_rules` (`id, user_id, name, market, signal_type, grades[],
+  sector, industry, 4 min-thresholds, enabled`) - `lib/db/alert-rules.ts`.
+- `alert_reviews` (`user_id, alert_id, reviewed_at`) - `lib/db/alert-
+  reviews.ts`. A separate join table rather than a column on `alerts`
+  itself, because `alerts` has no `user_id` of its own (the table is
+  shared across both accounts) and "reviewed" is inherently per-user.
+
+UI:
+- `components/trades/AddToButton.tsx`'s existing disabled "Watchlist
+  (soon)" menu item (scaffolding left over from the earlier "Add to ▾"
+  feature) is now a real optimistic toggle (flips immediately, reverts on
+  a failed fetch, `router.refresh()` after success) - no new UI built for
+  this, just wired up what was already there.
+- `BreakoutsTable.tsx` gained row checkboxes and a bulk-action toolbar
+  ("Add N to Watchlist", "Mark N reviewed"); a matching rule renders a
+  gold `★ {name}` chip under the ticker (title-attribute lists every
+  matching rule name if more than one); a reviewed row dims to
+  `opacity-60`.
+- Watchlist and Alert Rules became two new tabs inside the existing
+  `BreakoutsTabs` (`/watchlist`, `/alert-rules` routes) instead of new
+  sidebar nav items - the sidebar's `NAV_ITEM_IDS`/`isValidNavLayout`
+  (see the 2026-12-07 entry above) strictly requires every item id to
+  appear exactly once in a user's saved layout, and both real users
+  already have a customized layout; adding new top-level items would
+  need reconciliation logic for existing saved layouts that wasn't worth
+  building for two tabs reachable from Breakouts/Pullbacks anyway.
+- `AlertRuleForm`/`AlertRulesPanel` (create, edit, enable/disable,
+  delete) and a plain `WatchlistTable` (live quote via `useQuotes`,
+  remove via the same `AddToButton` toggle, no separate "Remove" button).
+
+`BreakoutsPageData` gained `watchlistCount`/`rulesCount` for the two new
+tabs' badges - both are free, derived from data (`watchlistKeys.size`,
+`alertRules.length`) `getBreakoutsPageData()` already fetches for the
+per-row lookups.
+
+Tests: `lib/db/watchlist.test.ts` (4), `lib/db/alert-rules.test.ts` (3),
+`lib/db/alert-reviews.test.ts` (4), `lib/alert-rules-match.test.ts` (8) -
+idempotency, per-user isolation/scoping, AND-not-OR matching semantics,
+null-threshold handling, disabled rules excluded from matching.
+
+Live-verified against a local-store-mode dev server (Supabase env vars
+blanked on the command line only, since migration `0027` hasn't run
+there yet - `.env.local` untouched) with a disposable local-only test
+login: created an "A-grade India" rule (Market=IN, Grade=A) via the real
+form, confirmed it listed correctly on `/alert-rules`, then confirmed its
+`★ A-grade India` badge rendered on every matching Breakouts row
+(KALYANKJIL, BANKBARODA, SBIN - all IN/Grade-A). Full suite passing
+(`lib/db/sector-backfill-orchestrator.test.ts`'s idempotency case is a
+known pre-existing timing flake at the default 5000ms, unrelated to this
+work - passes cleanly at `--testTimeout=20000`), `tsc`/`eslint`/`npm run
+build` all clean.
+
+**Not yet run on Supabase**: `supabase/migrations/0027_watchlist_alert_
+rules.sql` - needed before this feature works against production data.

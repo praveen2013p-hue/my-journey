@@ -6,16 +6,21 @@
  */
 
 import { addDays, format } from "date-fns";
+import { listReviewedAlertIds } from "./db/alert-reviews";
+import { listAlertRules } from "./db/alert-rules";
 import { countAlertsCreatedAfter, getLatestMrsForAllTickers, getLatestWeekEnding, listAlerts } from "./db/alerts";
-import { bumpLastSeenAlerts } from "./db/settings";
 import type {
   AlertRow,
+  AlertRuleRow,
   Grade,
   Market,
   SignalType,
   SymbolMapRow,
 } from "./db/schema-types";
+import { bumpLastSeenAlerts } from "./db/settings";
 import { listSymbolMappingsForTickers } from "./db/symbol-map";
+import { listWatchlistKeys } from "./db/watchlist";
+import { matchingRuleNames } from "./alert-rules-match";
 import { resolveProviderSymbol } from "./providers";
 import { computeRsRatingPercentiles } from "./rs-rating";
 
@@ -58,6 +63,10 @@ export interface BreakoutRow {
   originalBreakoutDate: string | null;
   originalGrade: Grade | null;
   weeksSinceBreakout: number | null;
+  isWatchlisted: boolean;
+  isReviewed: boolean;
+  /** Names of this user's enabled saved alert rules (lib/db/alert-rules.ts) that this row matches. */
+  matchingRuleNames: string[];
 }
 
 export interface BreakoutsPageData {
@@ -77,6 +86,8 @@ export interface BreakoutsPageData {
   availableIndustries: string[];
   tabCounts: Record<SignalType, Record<Market, number>>;
   newSinceLastVisit: number;
+  watchlistCount: number;
+  rulesCount: number;
 }
 
 const ALL_GRADES: Grade[] = ["A", "B", "C"];
@@ -118,6 +129,9 @@ function buildRow(
   breakoutsByMarket: Map<Market, AlertRow[]>,
   signalType: SignalType,
   rsRatingsByMarket: Map<Market, Map<string, number>>,
+  watchlistKeys: Set<string>,
+  reviewedAlertIds: Set<string>,
+  alertRules: AlertRuleRow[],
 ): BreakoutRow {
   const mapping = symbolMappings.get(`${alert.market}:${alert.ticker}`);
   const avgVolume4w =
@@ -138,6 +152,8 @@ function buildRow(
       weeksSinceBreakout = Math.round(weeks);
     }
   }
+
+  const rsRating = rsRatingsByMarket.get(alert.market)?.get(alert.ticker) ?? null;
 
   return {
     id: alert.id,
@@ -161,11 +177,27 @@ function buildRow(
     qualityScore: alert.quality_score,
     qualityBreakdown: alert.quality_breakdown,
     fundamentals: alert.fundamentals,
-    rsRating: rsRatingsByMarket.get(alert.market)?.get(alert.ticker) ?? null,
+    rsRating,
     isNew: previousCutoff !== null && alert.created_at > previousCutoff,
     originalBreakoutDate,
     originalGrade,
     weeksSinceBreakout,
+    isWatchlisted: watchlistKeys.has(`${alert.market}:${alert.ticker}`),
+    isReviewed: reviewedAlertIds.has(alert.id),
+    matchingRuleNames: matchingRuleNames(
+      {
+        market: alert.market,
+        signalType,
+        grade: alert.grade,
+        sector: alert.sector,
+        industry: alert.industry,
+        qualityScore: alert.quality_score,
+        volRatio: alert.vol_ratio,
+        mrs: alert.mrs,
+        rsRating,
+      },
+      alertRules,
+    ),
   };
 }
 
@@ -234,8 +266,24 @@ export async function getBreakoutsPageData(
     }),
   );
 
+  const [watchlistKeys, reviewedAlertIds, alertRules] = await Promise.all([
+    listWatchlistKeys(userId),
+    listReviewedAlertIds(userId),
+    listAlertRules(userId),
+  ]);
+
   const rows = filteredAlerts.map((a) =>
-    buildRow(a, previousCutoff, symbolMappings, breakoutsByMarket, signalType, rsRatingsByMarket),
+    buildRow(
+      a,
+      previousCutoff,
+      symbolMappings,
+      breakoutsByMarket,
+      signalType,
+      rsRatingsByMarket,
+      watchlistKeys,
+      reviewedAlertIds,
+      alertRules,
+    ),
   );
 
   // Sector/industry dropdown options come from the unfiltered set for this
@@ -279,5 +327,7 @@ export async function getBreakoutsPageData(
     availableIndustries,
     tabCounts,
     newSinceLastVisit,
+    watchlistCount: watchlistKeys.size,
+    rulesCount: alertRules.length,
   };
 }

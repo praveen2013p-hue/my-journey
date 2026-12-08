@@ -183,7 +183,14 @@ export function ConstituentsPanel({
                       )}
                     </td>
                     <td className="whitespace-nowrap px-3 py-2 text-right">
-                      <AddToButton market={market} ticker={row.ticker} alertId={null} defaultPrice={live} />
+                      <AddToButton
+                        market={market}
+                        ticker={row.ticker}
+                        alertId={null}
+                        defaultPrice={live}
+                        exchange={row.exchange ?? ""}
+                        sector={sector}
+                      />
                     </td>
                   </tr>
                 );

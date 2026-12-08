@@ -27,7 +27,13 @@ export default async function PullbacksPage({
     <>
       <DataFreshnessStrip {...freshness} />
       <PageHeader title="Pullbacks" />
-      <BreakoutsTabs active="pullback" tabCounts={data.tabCounts} queryString={queryString} />
+      <BreakoutsTabs
+        active="pullback"
+        tabCounts={data.tabCounts}
+        queryString={queryString}
+        watchlistCount={data.watchlistCount}
+        rulesCount={data.rulesCount}
+      />
       {data.newSinceLastVisit > 0 && (
         <div className="flex items-center justify-between gap-3 rounded-[10px] border border-gold-border bg-gold-wash px-4 py-3 font-medium text-gold-light">
           <span>{data.newSinceLastVisit} new stocks since your last visit</span>

@@ -143,6 +143,10 @@ export function SidePanel({
           ticker={row.ticker}
           alertId={row.id}
           defaultPrice={livePrice ?? row.triggerPrice}
+          exchange={row.exchange}
+          sector={row.sector}
+          industry={row.industry}
+          initialWatchlisted={row.isWatchlisted}
           triggerLabel="+ Log trade ▾"
           triggerClassName="flex min-h-[44px] items-center gap-2 rounded-lg border border-gold bg-gold px-3.5 font-semibold text-bg hover:bg-gold-hover"
         />

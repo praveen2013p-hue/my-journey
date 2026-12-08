@@ -7,15 +7,20 @@ import type { Market } from "@/lib/db/schema-types";
 
 /**
  * Per-row "Add to ▾" action for Breakouts/Pullbacks/Sectors: a small
- * extensible menu, Trade Log today, a Watchlist placeholder for later.
- * Trade Log add is a quick form prefilled from the alert (ticker/market/
- * trigger price/alert_id) logged into the `trades` table (lib/db/trades.ts).
+ * extensible menu, Trade Log and Watchlist. Trade Log add is a quick form
+ * prefilled from the alert (ticker/market/trigger price/alert_id) logged
+ * into the `trades` table (lib/db/trades.ts). Watchlist is a plain
+ * toggle - add/remove `lib/db/watchlist.ts`'s per-user watchlist_items.
  */
 export function AddToButton({
   market,
   ticker,
   alertId,
   defaultPrice,
+  exchange,
+  sector,
+  industry,
+  initialWatchlisted = false,
   triggerClassName,
   triggerLabel,
 }: {
@@ -24,6 +29,11 @@ export function AddToButton({
   /** Null for a row with no specific alert behind it (e.g. a sector constituent that never triggered one). */
   alertId: string | null;
   defaultPrice: number | null;
+  /** Needed only for the Watchlist toggle - omit when this row's exchange isn't known (the watchlist entry is then saved with an empty exchange). */
+  exchange?: string;
+  sector?: string | null;
+  industry?: string | null;
+  initialWatchlisted?: boolean;
   /** Override the trigger button's styling (default: a small table-row pill). */
   triggerClassName?: string;
   /** Override the trigger button's label when not showing the "Added ✓" state. */
@@ -36,7 +46,34 @@ export function AddToButton({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
+  const [watchlisted, setWatchlisted] = useState(initialWatchlisted);
+  const [watchlistBusy, setWatchlistBusy] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
+
+  async function toggleWatchlist() {
+    setMenuOpen(false);
+    const next = !watchlisted;
+    setWatchlisted(next);
+    setWatchlistBusy(true);
+    try {
+      if (next) {
+        const res = await fetch("/api/watchlist", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ market, ticker, exchange: exchange ?? "", sector: sector ?? null, industry: industry ?? null }),
+        });
+        if (!res.ok) throw new Error("add failed");
+      } else {
+        const res = await fetch(`/api/watchlist/${market}/${encodeURIComponent(ticker)}`, { method: "DELETE" });
+        if (!res.ok) throw new Error("remove failed");
+      }
+      router.refresh();
+    } catch {
+      setWatchlisted(!next); // revert on failure
+    } finally {
+      setWatchlistBusy(false);
+    }
+  }
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -123,11 +160,11 @@ export function AddToButton({
           </button>
           <button
             type="button"
-            disabled
-            title="Coming later"
-            className="flex w-full cursor-not-allowed items-center gap-2 rounded-md px-2.5 py-2 text-left text-sm text-muted opacity-60"
+            disabled={watchlistBusy}
+            onClick={toggleWatchlist}
+            className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-sm hover:bg-panel-alt disabled:opacity-60"
           >
-            <PlusIcon /> Watchlist (soon)
+            <PlusIcon /> {watchlisted ? "Remove from Watchlist" : "Watchlist"}
           </button>
         </div>
       )}

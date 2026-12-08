@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { Chip, gradeVariant } from "@/components/Chip";
 import { TradingViewLink } from "@/components/TradingViewLink";
@@ -73,9 +74,63 @@ export function BreakoutsTable({
   rows: BreakoutRow[];
   signalType: SignalType;
 }) {
+  const router = useRouter();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [sortKey, setSortKey] = useState<SortKey>("quality");
   const [sortDir, setSortDir] = useState<1 | -1>(-1);
+  const [checkedIds, setCheckedIds] = useState<Set<string>>(new Set());
+  const [bulkBusy, setBulkBusy] = useState(false);
+
+  function toggleChecked(id: string) {
+    setCheckedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  const checkedRows = rows.filter((r) => checkedIds.has(r.id));
+
+  async function bulkAddToWatchlist() {
+    setBulkBusy(true);
+    try {
+      await Promise.all(
+        checkedRows.map((row) =>
+          fetch("/api/watchlist", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              market: row.market,
+              ticker: row.ticker,
+              exchange: row.exchange,
+              sector: row.sector,
+              industry: row.industry,
+            }),
+          }),
+        ),
+      );
+      setCheckedIds(new Set());
+      router.refresh();
+    } finally {
+      setBulkBusy(false);
+    }
+  }
+
+  async function bulkMarkReviewed() {
+    setBulkBusy(true);
+    try {
+      await fetch("/api/alert-reviews", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ alert_ids: Array.from(checkedIds), reviewed: true }),
+      });
+      setCheckedIds(new Set());
+      router.refresh();
+    } finally {
+      setBulkBusy(false);
+    }
+  }
 
   const quotes = useQuotes(rows.map((r) => ({ market: r.market, symbol: r.providerSymbol })));
 
@@ -125,11 +180,51 @@ export function BreakoutsTable({
   const selectedRow = rows.find((r) => r.id === selectedId) ?? null;
 
   return (
-    <div className="flex min-w-0 flex-1 flex-wrap gap-5 lg:flex-nowrap">
+    <div className="flex min-w-0 flex-1 flex-col gap-3 lg:flex-row lg:flex-wrap lg:gap-5">
+      {checkedIds.size > 0 && (
+        <div className="flex w-full items-center justify-between gap-3 rounded-[10px] border border-gold-border bg-gold-wash px-4 py-2.5">
+          <span className="text-sm font-medium text-gold-light">{checkedIds.size} selected</span>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              disabled={bulkBusy}
+              onClick={bulkAddToWatchlist}
+              className="min-h-[36px] rounded-md border border-border-strong bg-panel-alt px-3 text-sm font-medium hover:bg-panel disabled:opacity-60"
+            >
+              Add {checkedIds.size} to Watchlist
+            </button>
+            <button
+              type="button"
+              disabled={bulkBusy}
+              onClick={bulkMarkReviewed}
+              className="min-h-[36px] rounded-md border border-border-strong bg-panel-alt px-3 text-sm font-medium hover:bg-panel disabled:opacity-60"
+            >
+              Mark {checkedIds.size} reviewed
+            </button>
+            <button
+              type="button"
+              onClick={() => setCheckedIds(new Set())}
+              className="min-h-[36px] rounded-md px-3 text-sm text-muted hover:text-text"
+            >
+              Clear
+            </button>
+          </div>
+        </div>
+      )}
       <div className="min-w-0 flex-1 overflow-x-auto rounded-xl border border-border bg-panel">
         <table className="w-full border-collapse">
           <thead>
             <tr className="border-b border-border">
+              <th scope="col" className="px-3 py-2.5">
+                <input
+                  type="checkbox"
+                  aria-label="Select all"
+                  checked={rows.length > 0 && checkedIds.size === rows.length}
+                  onChange={() =>
+                    setCheckedIds((prev) => (prev.size === rows.length ? new Set() : new Set(rows.map((r) => r.id))))
+                  }
+                />
+              </th>
               <th scope="col" className="px-3 py-2.5" />
               <SortHeader label="Stock" k="ticker" sortKey={sortKey} sortDir={sortDir} onToggle={toggleSort} />
               <th scope="col" className="whitespace-nowrap px-3 py-2.5 text-left text-xs font-semibold text-muted">
@@ -209,7 +304,7 @@ export function BreakoutsTable({
           <tbody>
             {sorted.length === 0 && (
               <tr>
-                <td colSpan={14} className="px-3 py-8 text-center text-sm text-muted">
+                <td colSpan={15} className="px-3 py-8 text-center text-sm text-muted">
                   No alerts match these filters.
                 </td>
               </tr>
@@ -225,8 +320,16 @@ export function BreakoutsTable({
                   onClick={() => setSelectedId(row.id)}
                   className={`cursor-pointer border-b border-row-border hover:bg-panel-alt ${
                     isSelected ? "bg-gold-wash" : ""
-                  }`}
+                  } ${row.isReviewed ? "opacity-60" : ""}`}
                 >
+                  <td className="px-3 py-2.5" onClick={(e) => e.stopPropagation()}>
+                    <input
+                      type="checkbox"
+                      aria-label={`Select ${row.ticker}`}
+                      checked={checkedIds.has(row.id)}
+                      onChange={() => toggleChecked(row.id)}
+                    />
+                  </td>
                   <td className="px-3 py-2.5">{row.isNew && <Chip variant="gold">New</Chip>}</td>
                   <td className="whitespace-nowrap px-3 py-2.5">
                     <TradingViewLink exchange={row.exchange} ticker={row.ticker} />
@@ -234,6 +337,17 @@ export function BreakoutsTable({
                       <div className="text-xs text-muted">
                         Breakout {row.originalBreakoutDate} · Grade {row.originalGrade} ·{" "}
                         {row.weeksSinceBreakout}w ago
+                      </div>
+                    )}
+                    {row.isReviewed && (
+                      <div className="text-xs text-muted">✓ Reviewed</div>
+                    )}
+                    {row.matchingRuleNames.length > 0 && (
+                      <div className="mt-1" title={row.matchingRuleNames.join(", ")}>
+                        <Chip variant="gold">
+                          ★ {row.matchingRuleNames[0]}
+                          {row.matchingRuleNames.length > 1 ? ` +${row.matchingRuleNames.length - 1}` : ""}
+                        </Chip>
                       </div>
                     )}
                   </td>
@@ -319,6 +433,10 @@ export function BreakoutsTable({
                       ticker={row.ticker}
                       alertId={row.id}
                       defaultPrice={live ?? row.triggerPrice}
+                      exchange={row.exchange}
+                      sector={row.sector}
+                      industry={row.industry}
+                      initialWatchlisted={row.isWatchlisted}
                     />
                   </td>
                 </tr>

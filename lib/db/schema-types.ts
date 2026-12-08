@@ -613,3 +613,57 @@ export interface HabitCompletionRow {
   period_key: string;
   created_at: string;
 }
+
+/**
+ * A ticker the user is watching, independent of any specific alert -
+ * added via the "Add to ▾" menu's Watchlist option on Breakouts/
+ * Pullbacks/Sectors, or removed from the Watchlist tab itself. Same
+ * composite-key convention as StockNoteRow (user_id, market, ticker).
+ */
+export interface WatchlistItemRow {
+  user_id: string;
+  market: Market;
+  ticker: string;
+  exchange: string;
+  sector: string | null;
+  industry: string | null;
+  added_at: string;
+}
+
+/**
+ * A saved smart-filter over incoming alerts (direct ask: "build/edit an
+ * alert rule inside the app itself" rather than only consuming whatever
+ * TradingView's Pine boards send). This never creates or edits a
+ * TradingView alert itself - it narrows/highlights the alerts that
+ * already arrive (lib/alert-rules-match.ts). Each filter field is null
+ * for "any".
+ */
+export interface AlertRuleRow {
+  id: string;
+  user_id: string;
+  name: string;
+  market: Market | null;
+  signal_type: SignalType | null;
+  grades: Grade[] | null;
+  sector: string | null;
+  industry: string | null;
+  min_quality_score: number | null;
+  min_vol_ratio: number | null;
+  min_mrs: number | null;
+  min_rs_rating: number | null;
+  enabled: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+/**
+ * One alert a user has marked reviewed (bulk action on Breakouts/
+ * Pullbacks). `alerts` has no user_id of its own (shared data both
+ * accounts see), so "reviewed" - unlike everything else about an alert -
+ * is tracked per user in its own table rather than a column on `alerts`.
+ */
+export interface AlertReviewRow {
+  user_id: string;
+  alert_id: string;
+  reviewed_at: string;
+}
