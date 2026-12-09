@@ -68,3 +68,15 @@ export async function verifyLoginCredentials(username: string, password: string)
   const ok = await verifyPassword(password, user.passwordHash);
   return ok ? user.email : null;
 }
+
+/**
+ * A friendly first name for greetings ("Good morning, Praveen"): the
+ * account's sign-in username (letters only, capitalised), else the email's
+ * name part. Display only - never used to identify anyone.
+ */
+export function greetingNameForEmail(email: string): string | null {
+  const user = parseLoginUsers().find((u) => u.email.toLowerCase() === email.toLowerCase());
+  const raw = (user?.username ?? email.split("@")[0] ?? "").split(/[._\-\s]/)[0].replace(/[^a-zA-Z]/g, "");
+  if (raw.length < 2) return null;
+  return raw[0].toUpperCase() + raw.slice(1).toLowerCase();
+}

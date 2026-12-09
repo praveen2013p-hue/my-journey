@@ -8,6 +8,8 @@ import { RegimeCard } from "@/components/dashboard/RegimeCard";
 import { TopSectorsCard } from "@/components/dashboard/TopSectorsCard";
 import { TriggersCard } from "@/components/dashboard/TriggersCard";
 import { VaultRemindersCard } from "@/components/dashboard/VaultRemindersCard";
+import { LiveQuote } from "@/components/inspiration/LiveQuote";
+import { WordOfTheDay } from "@/components/inspiration/WordOfTheDay";
 import { PageHeader } from "@/components/PageHeader";
 import { verifySession } from "@/lib/auth/dal";
 import { getBusinessEarnings } from "@/lib/business-earnings-data";
@@ -17,6 +19,10 @@ import { getMarketSnapshot } from "@/lib/market-snapshot";
 import { getUpcomingVaultReminders } from "@/lib/vault/reminders";
 import { WealthBrief } from "@/components/dashboard/WealthBrief";
 import { listLifeEntries } from "@/lib/db/life-entries";
+import { listActiveQuotes } from "@/lib/db/quotes";
+import { listWordSentences } from "@/lib/db/word-sentences";
+import { istClockNow, wordsForDate } from "@/lib/inspiration/daily";
+import { QUOTE_SEED } from "@/lib/quotes-seed";
 import { getNetWorthView } from "@/lib/net-worth-data";
 import { buildAgenda } from "@/lib/personal-space/agenda";
 import type { LifeEntryCategory, LifeEntryRow } from "@/lib/db/schema-types";
@@ -43,6 +49,8 @@ export default async function DashboardPage({
     vaultReminders,
     netWorth,
     lifeEntries,
+    quoteRows,
+    wordSentences,
   ] = await Promise.all([
       getDashboardData(week),
       getMarketSnapshot("IN"),
@@ -54,7 +62,11 @@ export default async function DashboardPage({
       getUpcomingVaultReminders(),
       getNetWorthView(session.userId),
       listLifeEntries(session.userId),
+      listActiveQuotes().catch(() => []),
+      listWordSentences(session.userId),
     ]);
+  const clock = istClockNow();
+  const quotes = (quoteRows.length > 0 ? quoteRows : QUOTE_SEED).map((q) => ({ text: q.text, author: q.author }));
   const byCategory: Partial<Record<LifeEntryCategory, LifeEntryRow[]>> = {};
   for (const e of lifeEntries) (byCategory[e.category] ??= []).push(e);
   const agenda = buildAgenda(byCategory, istToday());
@@ -84,7 +96,11 @@ export default async function DashboardPage({
         }
       />
 
+      <LiveQuote quotes={quotes} initialClock={clock} />
+
       <WealthBrief view={netWorth} agenda={agenda} />
+
+      <WordOfTheDay dateKey={clock.dateKey} words={wordsForDate(clock.dateKey)} initialSentences={wordSentences} />
 
       {/* Prev/next week slides the whole week's view sideways, like turning
           a page (app/globals.css .mj-week-*); keyed by week so React sees

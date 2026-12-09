@@ -3420,3 +3420,11 @@ Direct ask: make the whole site as premium as Personal Space, plus Praveen's fol
 ## 2026-12-09 - "Prices updated" strip removed from page tops
 
 Direct ask: "i do not want every where price updated lines showing which is coming in the top of almost all page". Removed `DataFreshnessStrip` from Dashboard, Breakouts, Pullbacks, Sectors and both business pages. It stays only in Settings, so the data-freshness details and the "Refresh now" button still have one home. Settings' System status strip also shows alert and price-source health.
+
+## 2026-12-09 - Welcome quote, live quote, Words of the day
+
+Direct ask: "a welcome message pop up when i sign in with beautiful quotes", "on dashboard ... live quotes which inspire me to progress", and "2 words to learn for today and its meaning ... option to use them in my own sentence".
+
+- **Welcome popup** (`components/inspiration/WelcomeQuote.tsx`, mounted in the app layout): once per sign-in. LoginForm sets a sessionStorage flag on success; the popup clears it on open, so reloads and page changes never bring it back. Time-of-day greeting with the sign-in username as the name. Word-by-word reveal; closes with the button, ×, Esc or a click outside. Uses the same quote list as the login page (Settings → Quotes), falling back to the built-in starter set.
+- **Live quote** (`LiveQuote.tsx`, top of Dashboard): a new quote every hour, picked by IST date + hour so every device shows the same one; "Inspire me again" flips ahead for that hour. Adds a "your day" bar (6 AM to 10 PM IST).
+- **Words of the day** (`WordOfTheDay.tsx`): 2 words a day from a built-in list of 120 (`lib/inspiration/word-list.ts`, no dictionary API, nothing sent out). Picked by date from a fixed shuffle, so no repeats for 60 days. Sentences are saved as `personal_notes` rows with `page_ref = "word-of-day:<date>:<word>"`, so **no migration**; Personal Space hides them and search links them to the Dashboard. Word journal shows past words + sentences; streak counter.
