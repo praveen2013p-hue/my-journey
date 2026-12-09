@@ -6,18 +6,15 @@ import { ImportLegacyButton } from "@/components/capital/ImportLegacyButton";
 import { MonthlyPnlSection } from "@/components/capital/MonthlyPnlSection";
 import { TradeExecutionsTable } from "@/components/capital/TradeExecutionsTable";
 import { TradingScorecard } from "@/components/capital/TradingScorecard";
-import { DataFreshnessStrip } from "@/components/DataFreshnessStrip";
 import { PageHeader } from "@/components/PageHeader";
 import { verifySession } from "@/lib/auth/dal";
 import { getCapitalTrackerPageData } from "@/lib/capital-tracker-data";
 import { listUsTradingCapitalEntries } from "@/lib/db/us-trading-capital";
-import { getFreshnessData } from "@/lib/freshness-data";
 
 export default async function UsMarketBusinessPage() {
   const session = await verifySession();
 
-  const [freshness, data, legacyEntries] = await Promise.all([
-    getFreshnessData(),
+  const [data, legacyEntries] = await Promise.all([
     getCapitalTrackerPageData(session.userId, "US"),
     listUsTradingCapitalEntries(session.userId),
   ]);
@@ -26,7 +23,6 @@ export default async function UsMarketBusinessPage() {
 
   return (
     <>
-      <DataFreshnessStrip {...freshness} />
       <PageHeader
         title="US Market Business"
         subtitle="Deposits, trades and positions in your US swing-trading account"

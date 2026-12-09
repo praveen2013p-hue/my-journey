@@ -8,13 +8,11 @@ import { RegimeCard } from "@/components/dashboard/RegimeCard";
 import { TopSectorsCard } from "@/components/dashboard/TopSectorsCard";
 import { TriggersCard } from "@/components/dashboard/TriggersCard";
 import { VaultRemindersCard } from "@/components/dashboard/VaultRemindersCard";
-import { DataFreshnessStrip } from "@/components/DataFreshnessStrip";
 import { PageHeader } from "@/components/PageHeader";
 import { verifySession } from "@/lib/auth/dal";
 import { getBusinessEarnings } from "@/lib/business-earnings-data";
 import { getDashboardData } from "@/lib/dashboard-data";
 import { getDistributionDayCount } from "@/lib/distribution-days";
-import { getFreshnessData } from "@/lib/freshness-data";
 import { getMarketSnapshot } from "@/lib/market-snapshot";
 import { getUpcomingVaultReminders } from "@/lib/vault/reminders";
 import { WealthBrief } from "@/components/dashboard/WealthBrief";
@@ -35,7 +33,6 @@ export default async function DashboardPage({
   const session = await verifySession();
   const { week } = await searchParams;
   const [
-    freshness,
     data,
     indiaSnapshot,
     usSnapshot,
@@ -47,7 +44,6 @@ export default async function DashboardPage({
     netWorth,
     lifeEntries,
   ] = await Promise.all([
-      getFreshnessData(),
       getDashboardData(week),
       getMarketSnapshot("IN"),
       getMarketSnapshot("US"),
@@ -65,7 +61,6 @@ export default async function DashboardPage({
 
   return (
     <>
-      <DataFreshnessStrip {...freshness} />
       <PageHeader
         title="Dashboard"
         subtitle={`Week ending ${data.weekEnding ?? "— none yet"}`}
