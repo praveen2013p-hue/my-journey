@@ -23,6 +23,7 @@ import { JournalView } from "./JournalView";
 import { LibraryView } from "./LibraryView";
 import { TravelView } from "./TravelView";
 import { LifeCategoryView } from "./LifeCategoryView";
+import { PersonalSpaceMasthead } from "./PersonalSpaceMasthead";
 import { PersonalMemoriesPanel } from "./PersonalMemoriesPanel";
 import { PersonalSpaceView } from "./PersonalSpaceView";
 import { YearInReviewView } from "./YearInReviewView";
@@ -221,24 +222,7 @@ export function PersonalSpaceTabs({
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="flex flex-wrap gap-2 border-b border-border pb-4">
-        {TABS.map((t) => (
-          <span
-            key={t.key}
-            role="button"
-            tabIndex={0}
-            onClick={() => choose(t.key)}
-            onKeyDown={(e) => e.key === "Enter" && choose(t.key)}
-            className={`cursor-pointer rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors duration-150 ${
-              tab === t.key
-                ? "border-gold-border bg-gold-wash-strong text-gold-light"
-                : "border-border-strong text-muted hover:text-text"
-            }`}
-          >
-            {t.label}
-          </span>
-        ))}
-      </div>
+      <PersonalSpaceMasthead tabs={TABS} active={tab} onChoose={choose} />
 
       {tab === "home" && (
         <HomeView

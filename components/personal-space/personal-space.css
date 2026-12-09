@@ -423,3 +423,54 @@
 @media (prefers-reduced-motion: reduce) {
   .ps-year-bar { animation: none; }
 }
+
+/* ---------- Masthead (PersonalSpaceMasthead) ----------
+ * Same gold card as every page hero, but its glow takes the colour of the
+ * open section so the header and the section hero below read as one. */
+.ps-masthead {
+  --ps-accent: var(--color-gold);
+  border-color: color-mix(in srgb, var(--color-gold) 22%, var(--color-border));
+  background:
+    radial-gradient(70% 150% at 100% 0%, color-mix(in srgb, var(--ps-accent) 30%, transparent) 0%, transparent 62%),
+    radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--color-gold) 14%, transparent) 0%, transparent 55%),
+    linear-gradient(135deg, var(--color-panel) 0%, var(--color-panel-alt) 100%);
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--color-gold) 18%, transparent) inset, 0 18px 40px -28px rgb(0 0 0 / 0.6);
+  transition: background 0.5s ease;
+  animation: mj-hero-in 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.ps-masthead-emblem {
+  right: 1.75rem;
+  top: -1.2rem;
+  font-size: 8.5rem;
+  line-height: 1;
+  color: color-mix(in srgb, var(--ps-accent) 18%, transparent);
+  animation: ps-emblem-in 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@keyframes ps-emblem-in {
+  from { opacity: 0; transform: translateY(10px) rotate(-6deg) scale(0.92); }
+  to { opacity: 1; transform: none; }
+}
+.ps-masthead-rail {
+  scrollbar-width: none;
+  mask-image: linear-gradient(90deg, transparent 0, #000 16px, #000 calc(100% - 16px), transparent 100%);
+}
+.ps-masthead-rail::-webkit-scrollbar { display: none; }
+.ps-masthead-tab { position: relative; }
+.ps-masthead-glyph { opacity: 0.55; transition: opacity 0.2s ease; }
+.ps-masthead-tab:hover .ps-masthead-glyph,
+.ps-masthead-tab[aria-selected="true"] .ps-masthead-glyph { opacity: 1; }
+.ps-masthead-tab:focus-visible {
+  outline: 2px solid var(--color-gold);
+  outline-offset: -4px;
+  border-radius: 8px;
+}
+.ps-masthead-bar {
+  left: 0;
+  background: linear-gradient(90deg, var(--color-gold-light), var(--color-gold));
+  box-shadow: 0 0 12px color-mix(in srgb, var(--color-gold) 60%, transparent);
+  transition: transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1), width 0.35s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ps-masthead, .ps-masthead-emblem { animation: none; }
+  .ps-masthead-bar { transition: none; }
+}
