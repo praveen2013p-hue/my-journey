@@ -449,3 +449,77 @@ textarea:focus-visible {
     transition: none;
   }
 }
+
+/* ---------- Premium page hero (components/PageHeader.tsx) ---------- */
+.mj-page-hero {
+  border-color: color-mix(in srgb, var(--color-gold) 22%, var(--color-border));
+  background:
+    radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--color-gold) 16%, transparent) 0%, transparent 55%),
+    radial-gradient(80% 120% at 100% 100%, color-mix(in srgb, var(--color-gold) 9%, transparent) 0%, transparent 60%),
+    linear-gradient(135deg, var(--color-panel) 0%, var(--color-panel-alt) 100%);
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--color-gold) 18%, transparent) inset, 0 18px 40px -28px rgb(0 0 0 / 0.6);
+  animation: mj-hero-in 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.mj-page-hero-emblem {
+  right: 1.25rem;
+  bottom: -2.2rem;
+  font-size: 9rem;
+  line-height: 1;
+  color: color-mix(in srgb, var(--color-gold) 10%, transparent);
+}
+@keyframes mj-hero-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mj-page-hero { animation: none; }
+}
+
+/* ---------- Wealth insight cards (components/wealth) ---------- */
+.mj-wealth-card {
+  border-color: var(--color-border);
+  background:
+    radial-gradient(90% 120% at 100% 0%, color-mix(in srgb, var(--color-gold) 7%, transparent) 0%, transparent 60%),
+    var(--color-panel);
+  box-shadow: 0 16px 36px -30px rgb(0 0 0 / 0.7);
+}
+@keyframes mj-ring-in {
+  from { stroke-dasharray: 0 400; }
+}
+.mj-goal-ring { animation: mj-ring-in 1.3s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+@keyframes mj-grow-x {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+.mj-mix-seg { transform-origin: left; animation: mj-grow-x 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.mj-heat-cell { transition: transform 0.15s ease; }
+.mj-heat-cell:hover { transform: scale(1.12); }
+@media (prefers-reduced-motion: reduce) {
+  .mj-goal-ring, .mj-mix-seg { animation: none; }
+  .mj-heat-cell:hover { transform: none; }
+}
+
+/* ---------- Dashboard wealth brief ---------- */
+.mj-brief {
+  border-color: color-mix(in srgb, var(--color-gold) 35%, var(--color-border));
+  background:
+    linear-gradient(135deg, color-mix(in srgb, var(--color-gold) 10%, var(--color-panel)) 0%, var(--color-panel) 55%, var(--color-panel-alt) 100%);
+  box-shadow: 0 24px 48px -32px rgb(0 0 0 / 0.75), 0 1px 0 color-mix(in srgb, var(--color-gold) 25%, transparent) inset;
+  transition: border-color 0.2s ease, transform 0.2s ease;
+}
+.mj-brief:hover { border-color: var(--color-gold); transform: translateY(-1px); }
+.mj-brief-glow {
+  position: absolute;
+  inset: -40% -10% auto auto;
+  width: 60%;
+  aspect-ratio: 1;
+  border-radius: 9999px;
+  background: radial-gradient(circle, color-mix(in srgb, var(--color-gold) 22%, transparent) 0%, transparent 65%);
+  pointer-events: none;
+}
+@keyframes mj-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+.mj-spark-line { stroke-dasharray: 1; stroke-dashoffset: 0; animation: mj-draw 1.4s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.mj-spark-area { animation: mj-hero-in 1.2s 0.3s ease both; }
+@media (prefers-reduced-motion: reduce) {
+  .mj-spark-line, .mj-spark-area { animation: none; }
+}

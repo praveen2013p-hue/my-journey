@@ -6,6 +6,9 @@ import { PageHeader } from "@/components/PageHeader";
 import { verifySession } from "@/lib/auth/dal";
 import { listNpsEntries } from "@/lib/db/nps";
 import { buildNpsView } from "@/lib/nps-stats";
+import { contributionMix, monthlyReturns, returnsByYear } from "@/lib/wealth-insights";
+import { ContributionMix } from "@/components/wealth/ContributionMix";
+import { ReturnsHeatmap } from "@/components/wealth/ReturnsHeatmap";
 
 export default async function NpsPage() {
   const session = await verifySession();
@@ -21,6 +24,13 @@ export default async function NpsPage() {
       />
 
       <NpsDashboard dashboard={dashboard} rows={rows} />
+
+      {entries.length > 1 && (
+        <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+          <ReturnsHeatmap years={returnsByYear(monthlyReturns(entries))} />
+          <ContributionMix mix={contributionMix(entries)} gain={dashboard.gainAbs} />
+        </div>
+      )}
 
       {byYear.length === 0 ? (
         <EmptyState>No entries yet. Click &ldquo;+ Add entry&rdquo; to log your first month.</EmptyState>

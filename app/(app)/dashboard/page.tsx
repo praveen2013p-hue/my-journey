@@ -17,6 +17,15 @@ import { getDistributionDayCount } from "@/lib/distribution-days";
 import { getFreshnessData } from "@/lib/freshness-data";
 import { getMarketSnapshot } from "@/lib/market-snapshot";
 import { getUpcomingVaultReminders } from "@/lib/vault/reminders";
+import { WealthBrief } from "@/components/dashboard/WealthBrief";
+import { listLifeEntries } from "@/lib/db/life-entries";
+import { getNetWorthView } from "@/lib/net-worth-data";
+import { buildAgenda } from "@/lib/personal-space/agenda";
+import type { LifeEntryCategory, LifeEntryRow } from "@/lib/db/schema-types";
+
+function istToday(): string {
+  return new Date(Date.now() + 330 * 60_000).toISOString().slice(0, 10);
+}
 
 export default async function DashboardPage({
   searchParams,
@@ -25,8 +34,19 @@ export default async function DashboardPage({
 }) {
   const session = await verifySession();
   const { week } = await searchParams;
-  const [freshness, data, indiaSnapshot, usSnapshot, indiaDistDays, usDistDays, indiaEarnings, usEarnings, vaultReminders] =
-    await Promise.all([
+  const [
+    freshness,
+    data,
+    indiaSnapshot,
+    usSnapshot,
+    indiaDistDays,
+    usDistDays,
+    indiaEarnings,
+    usEarnings,
+    vaultReminders,
+    netWorth,
+    lifeEntries,
+  ] = await Promise.all([
       getFreshnessData(),
       getDashboardData(week),
       getMarketSnapshot("IN"),
@@ -36,7 +56,12 @@ export default async function DashboardPage({
       getBusinessEarnings(session.userId, "IN"),
       getBusinessEarnings(session.userId, "US"),
       getUpcomingVaultReminders(),
+      getNetWorthView(session.userId),
+      listLifeEntries(session.userId),
     ]);
+  const byCategory: Partial<Record<LifeEntryCategory, LifeEntryRow[]>> = {};
+  for (const e of lifeEntries) (byCategory[e.category] ??= []).push(e);
+  const agenda = buildAgenda(byCategory, istToday());
 
   return (
     <>
@@ -63,6 +88,8 @@ export default async function DashboardPage({
           </>
         }
       />
+
+      <WealthBrief view={netWorth} agenda={agenda} />
 
       {/* Prev/next week slides the whole week's view sideways, like turning
           a page (app/globals.css .mj-week-*); keyed by week so React sees

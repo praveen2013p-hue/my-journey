@@ -10,6 +10,10 @@ import { verifySession } from "@/lib/auth/dal";
 import { ensureSelfProfile, getMutualFundProfileById, listMutualFundProfiles } from "@/lib/db/mutual-fund-profiles";
 import { listMutualFundEntries } from "@/lib/db/mutual-funds";
 import { buildMutualFundView } from "@/lib/mutual-fund-stats";
+import { contributionMix, monthlyReturns, recentMonthlyContribution, returnsByYear } from "@/lib/wealth-insights";
+import { ContributionMix } from "@/components/wealth/ContributionMix";
+import { GoalTracker } from "@/components/wealth/GoalTracker";
+import { ReturnsHeatmap } from "@/components/wealth/ReturnsHeatmap";
 
 export default async function MutualFundsPage({
   searchParams,
@@ -50,6 +54,24 @@ export default async function MutualFundsPage({
       <ProfileTabs profiles={allProfiles} activeProfileId={activeProfile.id} />
 
       <MutualFundDashboard dashboard={dashboard} rows={rows} />
+
+      {dashboard.latestMonth && dashboard.currentValue != null && (
+        <>
+          <GoalTracker
+            storageKey={`mj-mf-goal-${activeProfile.id}`}
+            current={dashboard.currentValue}
+            monthly={recentMonthlyContribution(entries)}
+            latestMonth={dashboard.latestMonth}
+            xirrPct={dashboard.xirrPct}
+            defaultTarget={50e7}
+            title={`${activeProfile.name} · goal tracker`}
+          />
+          <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+            <ReturnsHeatmap years={returnsByYear(monthlyReturns(entries))} />
+            <ContributionMix mix={contributionMix(entries)} gain={dashboard.gainAbs} />
+          </div>
+        </>
+      )}
 
       {byYear.length === 0 ? (
         <EmptyState>No entries yet for {activeProfile.name}. Click &ldquo;+ Add entry&rdquo; to log the first month.</EmptyState>
