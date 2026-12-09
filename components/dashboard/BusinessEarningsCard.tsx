@@ -1,4 +1,5 @@
 import { Chip } from "@/components/Chip";
+import { CountUp } from "@/components/CountUp";
 import type { BusinessEarnings } from "@/lib/business-earnings-data";
 import type { Market } from "@/lib/db/schema-types";
 import { formatMoney, formatPct } from "@/lib/format-money";
@@ -13,7 +14,7 @@ function BusinessColumn({ market, label, earnings }: { market: Market; label: st
       <h3 className="mb-1.5 text-sm font-semibold">{label}</h3>
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1.5">
         <span className={`text-2xl font-semibold tabular-nums ${colorFor(earnings.totalPnl)}`}>
-          {formatMoney(market, earnings.totalPnl)}
+          <CountUp value={earnings.totalPnl} format={market} />
         </span>
         <Chip variant={earnings.xirrPct !== null ? (earnings.xirrPct >= 0 ? "green" : "red") : "neutral"}>
           {earnings.xirrPct !== null ? `${formatPct(earnings.xirrPct)} XIRR` : "XIRR —"}

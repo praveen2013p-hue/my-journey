@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Chip } from "@/components/Chip";
+import { CountUp } from "@/components/CountUp";
 import { EmptyState } from "@/components/EmptyState";
 import { formatMoney, formatPct } from "@/lib/format-money";
 import { monthLabel } from "@/lib/month-utils";
@@ -75,7 +76,7 @@ export function NetWorthDashboard({ view }: { view: NetWorthView }) {
               <div className="text-xs text-muted">Current value</div>
               <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1.5">
                 <span className="truncate text-[34px] font-semibold leading-none tabular-nums" title={formatMoney("IN", dashboard.currentValue)}>
-                  {formatMoney("IN", dashboard.currentValue)}
+                  <CountUp value={dashboard.currentValue} format="IN" />
                 </span>
                 {dashboard.xirrPct !== null && (
                   <Chip variant={dashboard.xirrPct >= 0 ? "green" : "red"}>

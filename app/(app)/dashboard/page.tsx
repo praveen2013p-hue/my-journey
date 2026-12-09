@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ViewTransition } from "react";
 import { ChevronLeftIcon, ChevronRightIcon } from "@/components/icons";
 import { BusinessEarningsCard } from "@/components/dashboard/BusinessEarningsCard";
 import { DashboardHero } from "@/components/dashboard/DashboardHero";
@@ -47,13 +48,15 @@ export default async function DashboardPage({
           <>
             <Link
               href={`/dashboard?week=${data.prevWeek}`}
-              className="flex min-h-[44px] items-center gap-2 rounded-lg border border-border-strong bg-panel-alt px-3.5 text-text hover:bg-panel"
+              transitionTypes={["week-prev"]}
+              className="mj-press flex min-h-[44px] items-center gap-2 rounded-lg border border-border-strong bg-panel-alt px-3.5 text-text hover:bg-panel"
             >
               <ChevronLeftIcon /> Prev week
             </Link>
             <Link
               href={`/dashboard?week=${data.nextWeek}`}
-              className="flex min-h-[44px] items-center gap-2 rounded-lg border border-border-strong bg-panel-alt px-3.5 text-text hover:bg-panel"
+              transitionTypes={["week-next"]}
+              className="mj-press flex min-h-[44px] items-center gap-2 rounded-lg border border-border-strong bg-panel-alt px-3.5 text-text hover:bg-panel"
             >
               Next week <ChevronRightIcon />
             </Link>
@@ -61,25 +64,42 @@ export default async function DashboardPage({
         }
       />
 
-      <DashboardHero triggers={data.triggers} weekEnding={data.weekEnding} />
+      {/* Prev/next week slides the whole week's view sideways, like turning
+          a page (app/globals.css .mj-week-*); keyed by week so React sees
+          a new "slide" each time. Cards rise in one after another. */}
+      <ViewTransition
+        key={data.weekEnding ?? "none"}
+        enter={{ "week-next": "mj-week-next", "week-prev": "mj-week-prev", default: "none" }}
+        exit={{ "week-next": "mj-week-next", "week-prev": "mj-week-prev", default: "none" }}
+        default="none"
+      >
+        <div className="mj-stagger flex flex-col gap-5">
+          <DashboardHero
+            triggers={data.triggers}
+            weekEnding={data.weekEnding}
+            earnings={{ IN: indiaEarnings, US: usEarnings }}
+            nextReminder={vaultReminders[0] ?? null}
+          />
 
-      <MarketSnapshotCard
-        india={indiaSnapshot}
-        us={usSnapshot}
-        indiaDistributionDays={indiaDistDays.count}
-        usDistributionDays={usDistDays.count}
-      />
+          <MarketSnapshotCard
+            india={indiaSnapshot}
+            us={usSnapshot}
+            indiaDistributionDays={indiaDistDays.count}
+            usDistributionDays={usDistDays.count}
+          />
 
-      <BusinessEarningsCard india={indiaEarnings} us={usEarnings} />
+          <BusinessEarningsCard india={indiaEarnings} us={usEarnings} />
 
-      <VaultRemindersCard reminders={vaultReminders} />
+          <VaultRemindersCard reminders={vaultReminders} />
 
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-        <TriggersCard triggers={data.triggers} weekEnding={data.weekEnding} />
-        <RegimeCard />
-      </div>
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+            <TriggersCard triggers={data.triggers} weekEnding={data.weekEnding} />
+            <RegimeCard />
+          </div>
 
-      <TopSectorsCard sectors={data.topSectors} />
+          <TopSectorsCard sectors={data.topSectors} />
+        </div>
+      </ViewTransition>
     </>
   );
 }
