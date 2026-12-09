@@ -1,7 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, Cormorant_Garamond } from "next/font/google";
 import { cookies } from "next/headers";
+import { PrivacyMask } from "@/components/PrivacyMask";
 import { ServiceWorkerRegister } from "@/components/ServiceWorkerRegister";
+import { PRIVACY_COOKIE } from "@/lib/privacy";
 import "./globals.css";
 
 const inter = Inter({
@@ -31,16 +33,21 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   // against the signed-in user's saved preference once it has a session.
   const cookieStore = await cookies();
   const theme = cookieStore.get("mj_theme")?.value === "light" ? "light" : "dark";
+  // Privacy mode (hide amounts) is remembered per browser in a cookie, so the
+  // server can mark the page before anything paints. Off unless chosen.
+  const privacy = cookieStore.get(PRIVACY_COOKIE)?.value === "on" ? "on" : "off";
 
   return (
     <html
       lang="en"
       data-theme={theme}
+      data-privacy={privacy}
       className={`${inter.variable} ${cormorant.variable} h-full antialiased`}
       suppressHydrationWarning
     >
       <body className="min-h-full flex flex-col">
         <ServiceWorkerRegister />
+        <PrivacyMask />
         {children}
       </body>
     </html>

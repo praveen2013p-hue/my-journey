@@ -617,3 +617,20 @@ textarea:focus-visible {
 @media (prefers-reduced-motion: reduce) {
   .mj-vault-card, .mj-vault-card:hover { transition: none; transform: none; }
 }
+
+/* ---- Privacy mode (lib/privacy.ts, components/PrivacyMask.tsx) ----------
+   Until the mask has run once, hide the content area so real amounts never
+   flash on a reload; the sidebar stays put. Money number fields (tagged by
+   PrivacyMask) are blurred and come back sharp while you type in them;
+   % / year fields stay readable. */
+html[data-privacy="on"]:not([data-privacy-ready]) main,
+html[data-privacy="on"]:not([data-privacy-ready]) .mj-app-content {
+  visibility: hidden;
+}
+html[data-privacy="on"] input[data-privacy-input="blur"]:not(:focus),
+html[data-privacy="on"] [data-privacy-blur]:not(:focus) {
+  filter: blur(5px);
+}
+.mj-privacy-on-only { display: none; }
+html[data-privacy="on"] .mj-privacy-on-only { display: inline; }
+html[data-privacy="on"] .mj-privacy-off-only { display: none; }

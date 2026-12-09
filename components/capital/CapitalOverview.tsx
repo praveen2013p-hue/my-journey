@@ -73,7 +73,7 @@ export function CapitalOverview({
         <div className="mb-3.5 flex items-center justify-between gap-3">
           <h2 className="text-xs font-semibold uppercase tracking-wider text-muted">Overview</h2>
           {market === "US" && (
-            <span className="text-xs text-muted" title="Live USD/INR rate (Yahoo, ~15 min delayed)">
+            <span data-privacy-skip className="text-xs text-muted" title="Live USD/INR rate (Yahoo, ~15 min delayed)">
               {usdInrRate !== null ? `1 USD = ₹${usdInrRate.toFixed(2)}` : "USD/INR —"}
             </span>
           )}

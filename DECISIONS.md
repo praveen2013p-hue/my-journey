@@ -3428,3 +3428,15 @@ Direct ask: "a welcome message pop up when i sign in with beautiful quotes", "on
 - **Welcome popup** (`components/inspiration/WelcomeQuote.tsx`, mounted in the app layout): once per sign-in. LoginForm sets a sessionStorage flag on success; the popup clears it on open, so reloads and page changes never bring it back. Time-of-day greeting with the sign-in username as the name. Word-by-word reveal; closes with the button, ×, Esc or a click outside. Uses the same quote list as the login page (Settings → Quotes), falling back to the built-in starter set.
 - **Live quote** (`LiveQuote.tsx`, top of Dashboard): a new quote every hour, picked by IST date + hour so every device shows the same one; "Inspire me again" flips ahead for that hour. Adds a "your day" bar (6 AM to 10 PM IST).
 - **Words of the day** (`WordOfTheDay.tsx`): 2 words a day from a built-in list of 120 (`lib/inspiration/word-list.ts`, no dictionary API, nothing sent out). Picked by date from a fixed shuffle, so no repeats for 60 days. Sentences are saved as `personal_notes` rows with `page_ref = "word-of-day:<date>:<word>"`, so **no migration**; Personal Space hides them and search links them to the Dashboard. Word journal shows past words + sentences; streak counter.
+
+## 2026-12-09 - Privacy button (hide amounts, keep %)
+
+Direct ask: "just add a privacy button which hides my amount from everywhere and just keep % showing".
+
+- **Button:** eye icon next to the theme toggle in the sidebar, and in the phone top bar. Shortcut Shift + H. Gold when on. Off by default.
+- **Remembered per browser** in the `mj_privacy` cookie (not the database), so the root layout stamps `<html data-privacy="on">` on the server and figures never flash on reload. Until the mask has run once the content area is hidden.
+- **How masking works:** `components/PrivacyMask.tsx` watches the rendered page and swaps any currency amount (`₹`, `$`, with L / Cr / K) for `₹••••`, in text and in `title` / `aria-label` tooltips. Real text is restored exactly when switched off. Works on every page with no change to each component, including SVG charts. JSX like `₹{n}` renders as two text nodes, so a bare number right after a currency symbol is masked too. Percentages, counts and dates never carry a currency symbol, so they stay.
+- **Canvas charts** (lightweight-charts wealth chart) have no text nodes: their axis formatter is wrapped with `privateFormatter` and re-applied on toggle.
+- **Inputs:** money number fields blur (sharp again while typing); % / year fields stay readable.
+- **Opt-out:** `data-privacy-skip` on anything that isn't "my money" (the live USD/INR rate).
+- Bars and chart shapes still show proportions, by design: like %, they don't reveal amounts.
