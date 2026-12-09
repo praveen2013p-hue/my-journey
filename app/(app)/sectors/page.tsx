@@ -2,11 +2,9 @@ import Link from "next/link";
 import { SectorsTable } from "@/components/sectors/SectorsTable";
 import { RotationHeatmap } from "@/components/sectors/RotationHeatmap";
 import { SectorLeaders } from "@/components/sectors/SectorLeaders";
-import { DataFreshnessStrip } from "@/components/DataFreshnessStrip";
 import { EmptyState } from "@/components/EmptyState";
 import { PageHeader } from "@/components/PageHeader";
 import { seedSectorMapIfEmpty } from "@/lib/db/sector-map";
-import { getFreshnessData } from "@/lib/freshness-data";
 import { SECTOR_MAP_SEED } from "@/lib/sector-map-seed";
 import { getSectorRotationMatrix } from "@/lib/sector-rotation";
 import { getSectorsPageData } from "@/lib/sectors-page-data";
@@ -21,15 +19,13 @@ export default async function SectorsPage({
   const market: Market = marketParam === "US" ? "US" : "IN";
 
   await seedSectorMapIfEmpty(SECTOR_MAP_SEED);
-  const [freshness, data, rotation] = await Promise.all([
-    getFreshnessData(),
+  const [data, rotation] = await Promise.all([
     getSectorsPageData(market),
     getSectorRotationMatrix(market),
   ]);
 
   return (
     <>
-      <DataFreshnessStrip {...freshness} />
       <PageHeader
         title="Sectors"
         subtitle="Where money is flowing and where relative strength is improving · benchmark Nifty 500 / S&P 500"

@@ -3416,3 +3416,7 @@ Direct ask: make the whole site as premium as Personal Space, plus Praveen's fol
 - **Sidebar:** gold monogram brand, regime card, icon tiles, gradient active pill, profile card. The global `a { color: gold }` rule beats Tailwind's layered utilities, so nav colours are set in `.mj-nav-link` CSS.
 - **Family Vault:** "Family readiness" card (life/health cover, deposits, loans, yearly outgo, nominee %, what's due in 60 days) and redesigned record cards tinted by category.
 - **Others:** Net Worth allocation donut + family goal; trading scorecard (win rate, payoff, profit factor, expectancy, equity curve) on both business pages; Breakouts/Pullbacks idea spotlight; Sectors leadership podium; Watchlist pulse + day % column; Settings system status strip.
+
+## 2026-12-09 - "Prices updated" strip removed from page tops
+
+Direct ask: "i do not want every where price updated lines showing which is coming in the top of almost all page". Removed `DataFreshnessStrip` from Dashboard, Breakouts, Pullbacks, Sectors and both business pages. It stays only in Settings, so the data-freshness details and the "Refresh now" button still have one home. Settings' System status strip also shows alert and price-source health.

@@ -5,23 +5,17 @@ import { CashFlowsTable } from "@/components/capital/CashFlowsTable";
 import { MonthlyPnlSection } from "@/components/capital/MonthlyPnlSection";
 import { TradeExecutionsTable } from "@/components/capital/TradeExecutionsTable";
 import { TradingScorecard } from "@/components/capital/TradingScorecard";
-import { DataFreshnessStrip } from "@/components/DataFreshnessStrip";
 import { PageHeader } from "@/components/PageHeader";
 import { verifySession } from "@/lib/auth/dal";
 import { getCapitalTrackerPageData } from "@/lib/capital-tracker-data";
-import { getFreshnessData } from "@/lib/freshness-data";
 
 export default async function InMarketBusinessPage() {
   const session = await verifySession();
 
-  const [freshness, data] = await Promise.all([
-    getFreshnessData(),
-    getCapitalTrackerPageData(session.userId, "IN"),
-  ]);
+  const data = await getCapitalTrackerPageData(session.userId, "IN");
 
   return (
     <>
-      <DataFreshnessStrip {...freshness} />
       <PageHeader
         title="Indian Market Business"
         subtitle="Deposits, trades and positions in your Indian swing-trading account"
