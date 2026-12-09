@@ -1,3 +1,4 @@
+import { sanitizeLabels, type CustomLabels } from "../custom-labels";
 import { defaultNavLayout, isValidNavLayout } from "../nav-layout";
 import { getSupabaseServiceClient, isSupabaseConfigured } from "./config";
 import { mutateStore, readStore } from "./local-store";
@@ -120,7 +121,19 @@ export function resolveNavLayout(settings: UserSettingsRow): NavLayout {
 
 export async function setUserNavLayout(userId: string, layout: NavLayout): Promise<void> {
   if (!isValidNavLayout(layout)) throw new Error("Invalid sidebar layout.");
-  await patchUserSettings(userId, { nav_layout: layout });
+  // The sidebar editor only knows about sections; keep the private page names alongside them.
+  const labels = sanitizeLabels(layout.labels ?? resolveNavLayout(await getUserSettings(userId)).labels);
+  await patchUserSettings(userId, { nav_layout: { sections: layout.sections, ...(Object.keys(labels).length ? { labels } : {}) } });
+}
+
+/** Saves your private page names (lib/custom-labels.ts). An empty object resets every name. */
+export async function setUserLabels(userId: string, labels: unknown): Promise<CustomLabels> {
+  const clean = sanitizeLabels(labels);
+  const current = resolveNavLayout(await getUserSettings(userId));
+  await patchUserSettings(userId, {
+    nav_layout: { sections: current.sections, ...(Object.keys(clean).length ? { labels: clean } : {}) },
+  });
+  return clean;
 }
 
 /**

@@ -193,6 +193,8 @@ export interface NavLayoutSection {
 
 export interface NavLayout {
   sections: NavLayoutSection[];
+  /** Your own private names for pages (lib/custom-labels.ts) - key -> name. Absent = built-in names. */
+  labels?: Record<string, string>;
 }
 
 export interface StrategyTagRow {

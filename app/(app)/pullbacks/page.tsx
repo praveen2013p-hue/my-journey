@@ -1,4 +1,5 @@
 import { BreakoutsTable } from "@/components/breakouts/BreakoutsTable";
+import { SignalSpotlight } from "@/components/breakouts/SignalSpotlight";
 import { FilterBar } from "@/components/breakouts/FilterBar";
 import { BreakoutsTabs } from "@/components/breakouts/Tabs";
 import { DataFreshnessStrip } from "@/components/DataFreshnessStrip";
@@ -55,6 +56,7 @@ export default async function PullbacksPage({
         availableSectors={data.availableSectors}
         availableIndustries={data.availableIndustries}
       />
+      <SignalSpotlight rows={data.rows} label="Pullbacks" />
       <BreakoutsTable rows={data.rows} signalType="pullback" />
     </>
   );

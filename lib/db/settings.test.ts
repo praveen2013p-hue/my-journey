@@ -3,7 +3,7 @@ import os from "os";
 import path from "path";
 import { beforeEach, describe, expect, it } from "vitest";
 import { __resetStoreForTests } from "./local-store";
-import { getUserSettings, resolveNavLayout, setUserNavLayout } from "./settings";
+import { getUserSettings, resolveNavLayout, setUserLabels, setUserNavLayout } from "./settings";
 import { defaultNavLayout, NAV_ITEM_IDS } from "../nav-layout";
 
 const STORE_PATH = path.join(os.tmpdir(), "my-journey-dev-store.json");
@@ -71,5 +71,22 @@ describe("setUserNavLayout", () => {
     await setUserNavLayout("praveen@example.com", layout);
     const saved = resolveNavLayout(await getUserSettings("praveen@example.com"));
     expect(saved.sections.flatMap((s) => s.itemIds).sort()).toEqual([...NAV_ITEM_IDS].sort());
+  });
+});
+
+describe("setUserLabels (private page names)", () => {
+  it("saves names per user and keeps them when the sidebar layout is re-saved", async () => {
+    await setUserLabels("praveen@example.com", { vault: "Our Locker", bogus: "x" });
+    const layout = resolveNavLayout(await getUserSettings("praveen@example.com"));
+    expect(layout.labels).toEqual({ vault: "Our Locker" });
+
+    await setUserNavLayout("praveen@example.com", { sections: [...layout.sections].reverse() });
+    expect(resolveNavLayout(await getUserSettings("praveen@example.com")).labels).toEqual({ vault: "Our Locker" });
+
+    // another login never sees them
+    expect(resolveNavLayout(await getUserSettings("spouse@example.com")).labels).toBeUndefined();
+
+    await setUserLabels("praveen@example.com", {});
+    expect(resolveNavLayout(await getUserSettings("praveen@example.com")).labels).toBeUndefined();
   });
 });

@@ -3406,3 +3406,13 @@ a browser (add trip → fill days → transport + stay → auto budget → card)
 - Wealth chart (MF, NPS, Net Worth): gold gradient area, ₹ L / Cr axis (`lib/format-compact-inr.ts`) instead of raw "6000000.00", legend chips, no accidental scroll/zoom. NPS reuses the MF chart.
 - Mutual Funds: goal tracker (default ₹50 Cr from the page's own "Aiming for 50 Crore"; goal, year and return kept per profile in localStorage), projected date at the current pace, monthly need for a chosen year, crore milestones; calendar-style monthly returns heatmap (that month's contribution removed, never across a gap); where the money came from (SIP / lumpsum / STP / other). Helpers in `lib/wealth-insights.ts`. NPS gets the heatmap and mix.
 - Dashboard: "Family net worth" brief at the top (CountUp value, month change, XIRR, gain, 3-year sparkline, share by profile) beside a Personal Space "Coming up" list. `lib/net-worth-data.ts` is now shared by the Net Worth page and the Dashboard.
+
+## 2026-12-09 - Premium pass, round 2
+
+Direct ask: make the whole site as premium as Personal Space, plus Praveen's follow-ups (goal tracker SIP was wrong, sidebar not premium, upgrade Family Vault, rename anything with the names kept private).
+
+- **Goal tracker SIP:** it averaged the last 12 months of money added, lumpsums included, so it overstated the monthly SIP. Now uses the latest month's `sip_amount` (`currentMonthlySip`, looks back up to 3 entries past a skipped month). Net Worth sums every profile's SIP + NPS. The SIP is also an editable field kept in localStorage, with "Use actual" to go back.
+- **Rename pages:** Settings → General → Rename pages. Stored as `labels` inside `user_settings.nav_layout` (already per-user JSON, so no migration). Only known keys, max 40 chars. Sidebar, page headings and scanner tabs read them through `LabelsProvider`. URLs and the browser tab title don't change. Saving the sidebar layout keeps the names.
+- **Sidebar:** gold monogram brand, regime card, icon tiles, gradient active pill, profile card. The global `a { color: gold }` rule beats Tailwind's layered utilities, so nav colours are set in `.mj-nav-link` CSS.
+- **Family Vault:** "Family readiness" card (life/health cover, deposits, loans, yearly outgo, nominee %, what's due in 60 days) and redesigned record cards tinted by category.
+- **Others:** Net Worth allocation donut + family goal; trading scorecard (win rate, payoff, profit factor, expectancy, equity curve) on both business pages; Breakouts/Pullbacks idea spotlight; Sectors leadership podium; Watchlist pulse + day % column; Settings system status strip.

@@ -10,7 +10,7 @@ import { verifySession } from "@/lib/auth/dal";
 import { ensureSelfProfile, getMutualFundProfileById, listMutualFundProfiles } from "@/lib/db/mutual-fund-profiles";
 import { listMutualFundEntries } from "@/lib/db/mutual-funds";
 import { buildMutualFundView } from "@/lib/mutual-fund-stats";
-import { contributionMix, monthlyReturns, recentMonthlyContribution, returnsByYear } from "@/lib/wealth-insights";
+import { contributionMix, currentMonthlySip, monthlyReturns, returnsByYear } from "@/lib/wealth-insights";
 import { ContributionMix } from "@/components/wealth/ContributionMix";
 import { GoalTracker } from "@/components/wealth/GoalTracker";
 import { ReturnsHeatmap } from "@/components/wealth/ReturnsHeatmap";
@@ -60,7 +60,7 @@ export default async function MutualFundsPage({
           <GoalTracker
             storageKey={`mj-mf-goal-${activeProfile.id}`}
             current={dashboard.currentValue}
-            monthly={recentMonthlyContribution(entries)}
+            monthly={currentMonthlySip(entries)}
             latestMonth={dashboard.latestMonth}
             xirrPct={dashboard.xirrPct}
             defaultTarget={50e7}

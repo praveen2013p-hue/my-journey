@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { addMonths, contributionMix, monthlyReturns, monthsToTarget, recentMonthlyContribution, returnsByYear } from "./wealth-insights";
+import { currentMonthlySip } from "./wealth-insights";
 
 const e = (month: string, added: number, value: number, extra = {}) => ({ month, amount_added: added, withdrawal: 0, current_value: value, ...extra });
 
@@ -36,5 +37,25 @@ describe("wealth insights", () => {
     expect(monthsToTarget(0, 0, 0, 1)).toBeNull();
     expect(addMonths("2026-11", 3)).toBe("2027-02");
     expect(addMonths("2026-12-01", 1)).toBe("2027-01");
+  });
+});
+
+describe("currentMonthlySip", () => {
+  const e = (month: string, sip: number, lump = 0) => ({
+    month,
+    amount_added: sip + lump,
+    withdrawal: 0,
+    current_value: 0,
+    sip_amount: sip,
+    lumpsum_amount: lump,
+  });
+  it("uses the latest month's SIP and ignores lumpsums", () => {
+    expect(currentMonthlySip([e("2026-10-01", 75000), e("2026-11-01", 90000, 300000)])).toBe(90000);
+  });
+  it("looks back past a skipped month", () => {
+    expect(currentMonthlySip([e("2026-10-01", 75000), e("2026-11-01", 0)])).toBe(75000);
+  });
+  it("is 0 with no SIP", () => {
+    expect(currentMonthlySip([])).toBe(0);
   });
 });

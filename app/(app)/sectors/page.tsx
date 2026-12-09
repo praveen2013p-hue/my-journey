@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { SectorsTable } from "@/components/sectors/SectorsTable";
 import { RotationHeatmap } from "@/components/sectors/RotationHeatmap";
+import { SectorLeaders } from "@/components/sectors/SectorLeaders";
 import { DataFreshnessStrip } from "@/components/DataFreshnessStrip";
 import { EmptyState } from "@/components/EmptyState";
 import { PageHeader } from "@/components/PageHeader";
@@ -56,6 +57,7 @@ export default async function SectorsPage({
         </EmptyState>
       ) : (
         <>
+          <SectorLeaders rows={data.rows} />
           <div className="text-xs text-muted">Week ending {data.weekEnding}</div>
           <SectorsTable rows={data.rows} showKindToggle={market === "US"} market={market} />
         </>
