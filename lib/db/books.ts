@@ -14,6 +14,8 @@ export interface CreateBookInput {
   status: BookStatus | null;
   genre: string | null;
   total_pages: number | null;
+  /** A back entry's own read date (see lib/personal-space/read-date.ts); defaults to now when created as finished. */
+  finished_at?: string | null;
 }
 
 /** Newest first - the order a "recently added" list wants. */
@@ -42,7 +44,7 @@ export async function createBook(userId: string, input: CreateBookInput): Promis
     review: null,
     key_takeaway: null,
     current_page: null,
-    finished_at: input.status === "finished" ? new Date().toISOString() : null,
+    finished_at: input.finished_at ?? (input.status === "finished" ? new Date().toISOString() : null),
   };
   if (isSupabaseConfigured()) {
     const supabase = getSupabaseServiceClient();
@@ -60,16 +62,27 @@ export async function createBook(userId: string, input: CreateBookInput): Promis
 export type BookUpdateInput = Partial<
   Pick<
     BookRow,
-    "title" | "author" | "status" | "rating" | "review" | "key_takeaway" | "genre" | "current_page" | "total_pages"
+    | "title"
+    | "author"
+    | "status"
+    | "rating"
+    | "review"
+    | "key_takeaway"
+    | "genre"
+    | "current_page"
+    | "total_pages"
+    | "finished_at"
   >
 >;
 
 /**
  * Sets `finished_at` the first time status becomes 'finished' (never
  * overwritten again after that, even if status later changes away and
- * back) - the timestamp the reading-stats panel groups by.
+ * back) - the timestamp the reading-stats panel groups by. An explicit
+ * finished_at in the update (the "when did I read it" picker) always wins.
  */
 function withFinishedAt(current: Pick<BookRow, "status" | "finished_at">, input: BookUpdateInput) {
+  if (input.finished_at !== undefined) return input;
   if (input.status === "finished" && current.status !== "finished" && !current.finished_at) {
     return { ...input, finished_at: new Date().toISOString() };
   }

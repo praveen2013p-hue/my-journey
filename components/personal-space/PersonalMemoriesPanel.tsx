@@ -2,6 +2,7 @@
 
 import { useMemo } from "react";
 import { useRouter } from "next/navigation";
+import { decodeReadDate } from "@/lib/personal-space/read-date";
 import type {
   BookRow,
   LifeEntryCategory,
@@ -123,7 +124,12 @@ export function PersonalMemoriesPanel({
           href: "/personal-space?tab=books",
         });
       }
-      if (book.finished_at && isSameMonthDay(book.finished_at, todayMonthDay)) {
+      // Only books logged to the exact day: a year-only back entry has no "on this day".
+      if (
+        book.finished_at &&
+        decodeReadDate(book.finished_at)?.precision === "day" &&
+        isSameMonthDay(book.finished_at, todayMonthDay)
+      ) {
         const finishedYear = Number(book.finished_at.slice(0, 4));
         if (finishedYear < currentYear) {
           items.push({

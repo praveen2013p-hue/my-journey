@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getOptionalSession } from "@/lib/auth/dal";
 import { deleteBook, updateBook, type BookUpdateInput } from "@/lib/db/books";
 import type { BookStatus } from "@/lib/db/schema-types";
+import { isValidReadDate } from "@/lib/personal-space/read-date";
 
 export const dynamic = "force-dynamic";
 
@@ -59,6 +60,13 @@ export async function PATCH(
       typeof body.total_pages === "number" && Number.isFinite(body.total_pages) && body.total_pages > 0
         ? body.total_pages
         : null;
+  }
+
+  if (body?.finished_at !== undefined) {
+    if (body.finished_at !== null && !isValidReadDate(body.finished_at)) {
+      return NextResponse.json({ error: "invalid_finished_at" }, { status: 400 });
+    }
+    update.finished_at = body.finished_at;
   }
 
   const book = await updateBook(session.userId, id, update);

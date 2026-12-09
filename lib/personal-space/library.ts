@@ -6,6 +6,7 @@
  */
 
 import type { BookRow } from "../db/schema-types";
+import { decodeReadDate, readYear } from "./read-date";
 
 function hash(text: string): number {
   let h = 2166136261;
@@ -75,7 +76,7 @@ export function packShelves<T>(items: T[], widthOf: (item: T) => number, rowWidt
   return rows;
 }
 
-export type ShelfGrouping = "status" | "genre" | "author";
+export type ShelfGrouping = "status" | "year" | "genre" | "author";
 
 export interface Shelf {
   key: string;
@@ -92,6 +93,7 @@ const STATUS_SHELVES: Array<{ key: string; label: string }> = [
 
 /** Groups books into labelled shelves - like the brass label plates on a real library case. */
 export function groupShelves(books: BookRow[], by: ShelfGrouping): Shelf[] {
+  if (by === "year") return yearShelves(books);
   if (by === "status") {
     return STATUS_SHELVES.map(({ key, label }) => ({
       key,
@@ -109,5 +111,55 @@ export function groupShelves(books: BookRow[], by: ShelfGrouping): Shelf[] {
   }
   return [...map.entries()]
     .sort(([a], [b]) => a.localeCompare(b))
-    .map(([key, list]) => ({ key, label: key, books: list.sort((x, y) => x.title.localeCompare(y.title)) }));
+    .map(([key, list]) => ({
+      key,
+      label: key,
+      books: list.sort((x, y) => x.title.localeCompare(y.title)),
+    }));
+}
+
+/** Sort key inside a year: books with a month/day first-to-last, year-only ones at the end. */
+function readOrder(b: BookRow): string {
+  const d = decodeReadDate(b.finished_at);
+  if (!d) return "9999";
+  return `${d.month ? String(d.month).padStart(2, "0") : "13"}${d.day ? String(d.day).padStart(2, "0") : "32"}`;
+}
+
+/**
+ * One shelf per year read, newest year first. Only finished books have a
+ * year; finished books with no date yet sit on a last "Year not set" shelf.
+ */
+export function yearShelves(books: BookRow[]): Shelf[] {
+  const map = new Map<number, BookRow[]>();
+  const undated: BookRow[] = [];
+  for (const b of books) {
+    if (b.status !== "finished") continue;
+    const y = readYear(b.finished_at);
+    if (y == null) undated.push(b);
+    else map.set(y, [...(map.get(y) ?? []), b]);
+  }
+  const shelves: Shelf[] = [...map.entries()]
+    .sort(([a], [b]) => b - a)
+    .map(([y, list]) => ({
+      key: String(y),
+      label: String(y),
+      books: list.sort((x, z) => readOrder(x).localeCompare(readOrder(z)) || x.title.localeCompare(z.title)),
+    }));
+  if (undated.length) shelves.push({ key: "undated", label: "Year not set", books: undated });
+  return shelves;
+}
+
+/** Books finished per year, oldest to newest, with empty years filled in, for the year strip. */
+export function booksPerYear(books: BookRow[]): Array<{ year: number; count: number }> {
+  const counts = new Map<number, number>();
+  for (const b of books) {
+    if (b.status !== "finished") continue;
+    const y = readYear(b.finished_at);
+    if (y != null) counts.set(y, (counts.get(y) ?? 0) + 1);
+  }
+  if (!counts.size) return [];
+  const years = [...counts.keys()];
+  const out: Array<{ year: number; count: number }> = [];
+  for (let y = Math.min(...years); y <= Math.max(...years); y++) out.push({ year: y, count: counts.get(y) ?? 0 });
+  return out;
 }
