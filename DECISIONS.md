@@ -3398,3 +3398,11 @@ a browser (add trip → fill days → transport + stay → auto budget → card)
 - An explicit `finished_at` from the API always wins over the automatic "set once when finished" rule; future dates are rejected.
 - Library gets an "Arrange by: Year read" option (one shelf per year, newest first, "Year not set" last) with a reading-by-year bar chart. Add book asks "When did you read it?" for finished books and has "Save & add another" (keeps status and year) for back-filling. Each book's detail has a "When I read it" editor.
 - "On this day" memories skip books logged with only a year or month.
+
+## 2026-12-09 - Whole-site premium pass, round 1 (headers, Dashboard, Mutual Funds, NPS)
+
+- Praveen: the rest of the site should match Personal Space's premium feel, keeping every idea and all saved data. Done in rounds; round 1 is the shared shell plus the money pages.
+- `PageHeader` is now a hero band (section eyebrow from the sidebar groups, 40px serif title, gold glow, faint emblem), so every page upgrades without per-page changes.
+- Wealth chart (MF, NPS, Net Worth): gold gradient area, ₹ L / Cr axis (`lib/format-compact-inr.ts`) instead of raw "6000000.00", legend chips, no accidental scroll/zoom. NPS reuses the MF chart.
+- Mutual Funds: goal tracker (default ₹50 Cr from the page's own "Aiming for 50 Crore"; goal, year and return kept per profile in localStorage), projected date at the current pace, monthly need for a chosen year, crore milestones; calendar-style monthly returns heatmap (that month's contribution removed, never across a gap); where the money came from (SIP / lumpsum / STP / other). Helpers in `lib/wealth-insights.ts`. NPS gets the heatmap and mix.
+- Dashboard: "Family net worth" brief at the top (CountUp value, month change, XIRR, gain, 3-year sparkline, share by profile) beside a Personal Space "Coming up" list. `lib/net-worth-data.ts` is now shared by the Net Worth page and the Dashboard.
