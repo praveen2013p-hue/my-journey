@@ -322,7 +322,7 @@ function EditBookDetailsForm({ book, onDone }: { book: BookRow; onDone: () => vo
   );
 }
 
-function BookCard({
+export function BookCard({
   book,
   notes,
   strategyTagNames,

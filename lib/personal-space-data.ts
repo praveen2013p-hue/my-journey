@@ -37,7 +37,7 @@ export const LIFE_ENTRY_CATEGORIES: LifeEntryCategory[] = [
 export interface HabitWithStats {
   habit: HabitRow;
   stats: HabitStats;
-  /** This habit's own last-60-days completion history, as period keys - enough for a simple strip/calendar view without shipping every completion ever. */
+  /** This habit's own last-year completion history (371 days = 53 heatmap weeks), as period keys - enough for the heatmap without shipping every completion ever. */
   recentCompletedPeriods: string[];
 }
 
@@ -98,7 +98,7 @@ export async function getPersonalSpacePageData(userId: string): Promise<Personal
   }
   const cutoffPeriodKey = (() => {
     const d = new Date(`${todayIso}T00:00:00Z`);
-    d.setUTCDate(d.getUTCDate() - 60);
+    d.setUTCDate(d.getUTCDate() - 371);
     return d.toISOString().slice(0, 10);
   })();
   const habitsWithStats: HabitWithStats[] = habits.map((habit) => {
