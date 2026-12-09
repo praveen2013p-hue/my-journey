@@ -3213,3 +3213,83 @@ pre-existing sector-backfill timing flake unrelated to this, already
 documented, confirmed passing at a higher timeout). Live Playwright:
 sidebar now shows no chevron/tree, added a "Wife" profile via the new tab
 row, switched between Self/Wife tabs, zero console errors.
+
+## 2026-12-09 - Deep scan of all Supabase-touching code, then fixed what it found
+
+Asked to deep-scan everywhere Supabase work had been done. The headline
+finding: this app's `lib/db/*.ts` repos exclusively use
+`getSupabaseServiceClient()` (the service-role key), and the Supabase
+anon key is never used anywhere client-side - confirmed with a repo-wide
+grep, zero hits. That means **every RLS policy across all 37 tables is
+decorative** - the service role bypasses RLS unconditionally, so the
+actual security boundary is 100% in application code: whether every
+repo's update/delete call includes `.eq("user_id", userId)`. Audited that
+directly (every `.update(`/`.delete(` call site across every `lib/db/*.ts`
+file, not a sample) rather than trusting the RLS policies to be doing the
+job their SQL text describes.
+
+Found and fixed:
+
+- **`resolveSupabaseUserId()` (`lib/auth/supabase-user-id.ts`) had two
+  latent bugs**: `auth.admin.listUsers()` was called with no `perPage`,
+  so it defaulted to Supabase's 50/page limit - harmless today at 2 real
+  accounts, but a silent landmine if it ever needed a second page (it
+  would stop finding existing users and start creating duplicate shadow
+  `auth.users` rows for the same email). Raised to `perPage: 1000`,
+  comfortably past any scale this app will reach, instead of building a
+  full pagination loop for a problem this app's user count will never
+  cause. Second: a race between two concurrent first-logins for the same
+  brand-new email (two cold-started serverless instances both reaching
+  "no existing user" at once) would have the loser's `createUser` throw
+  `email_exists`/`user_already_exists` and crash the request instead of
+  just using the winner's row. Now catches exactly those two error codes,
+  re-fetches, and only re-throws a genuinely different failure. Added
+  `lib/auth/supabase-user-id.test.ts` (5 cases, including the race) - this
+  function had no test coverage before, since every other repo test in
+  this codebase exercises the local-store fallback instead of mocking
+  Supabase directly; this one has no local-store path (Supabase-only), so
+  it needed its own `vi.mock("../db/config")`-based tests, a new pattern
+  for this codebase worth reusing for the next Supabase-only function
+  that needs one.
+- **`app/api/auth/mock-login/` renamed to `app/api/auth/login/`.** The
+  route's *content* was already rewritten to real username/password auth
+  back when Google OAuth was dropped for the simpler LOGIN_USERS
+  approach - only the folder name never caught up, so it still read as a
+  placeholder/insecure endpoint to anyone (including a future me) scanning
+  the routes. Updated the 3 remaining references
+  (`components/LoginForm.tsx`, `lib/auth/dal.ts`, `lib/auth/session.ts`)
+  and rewrote `session.ts`'s docstring, which still described the cookie
+  as "standing in for real Supabase Google OAuth" - also stale, since
+  Supabase Auth is never used for sign-in at all (confirmed above: no
+  anon-key client exists). Trimmed one directly-contradicted README
+  sentence too ("I'll then wire up real Google sign-in... and remove the
+  mock-login code"); the rest of README's Google OAuth section is a
+  separate, bigger piece of staleness (describes an abandoned plan,
+  doesn't document `LOGIN_USERS` at all) flagged to the user rather than
+  rewritten here.
+- **`is_allowed_user()`'s mutable search_path** (the one real, zero-risk
+  Supabase advisor finding) - pinned with `set search_path = public`,
+  applied directly to the live project via migration
+  `0028_pin_is_allowed_user_search_path.sql`, reconfirmed cleared via
+  `get_advisors`.
+
+**Re-assessed and left alone, not a bug**: `quotes.ts`'s update/delete
+have no owner check, meaning either account can edit/delete any login-page
+quote. Initially flagged this as inconsistent with every other table's
+`user_id` scoping, but on reflection it's the same category as Family
+Vault - a feature both household members are meant to jointly curate, not
+private per-person data. Locking it to the original adder would be a
+product regression (one person couldn't manage quotes the other added),
+not a security fix, so left as designed.
+
+**Deliberately not done**: rewriting all 73 RLS policies to use
+`(select auth.uid())` instead of `auth.uid()` (the Supabase-recommended
+performance pattern). It's real, but since RLS never actually runs in
+this app's request path (service-role bypass, confirmed above), fixing it
+changes a code path that executes zero times in production - not worth
+the migration review burden right now. Worth revisiting only if this
+app's Supabase access pattern ever changes to include an anon-key client.
+
+Verified: `tsc`/`eslint`/`npm run build` clean, full suite 566/566 (5 new
+tests, zero regressions), live Playwright confirmed login still works
+end-to-end through the renamed route with no console errors.

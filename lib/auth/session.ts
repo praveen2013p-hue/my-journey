@@ -1,9 +1,8 @@
 /**
- * Phase 1 mock session (DECISIONS.md) standing in for real Supabase Google
- * OAuth. A signed, HMAC-protected cookie — not a JWT, not Supabase's own
- * session format — so swapping to real auth later means replacing this
- * file and `app/api/auth/mock-login`, not anything that reads
- * `verifySession()` elsewhere in the app.
+ * Session cookie for this app's own username/password login
+ * (`app/api/auth/login`, lib/auth/login-credentials.ts) - a signed,
+ * HMAC-protected cookie, not a JWT and not Supabase's own session format,
+ * since Supabase Auth itself is never used for sign-in (DECISIONS.md).
  *
  * Uses the Web Crypto API (`crypto.subtle`), not Node's `crypto` module,
  * so the same code works in both `proxy.ts` (edge runtime) and Node server

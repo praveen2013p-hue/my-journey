@@ -22,6 +22,26 @@ import { getSupabaseServiceClient, isSupabaseConfigured } from "../db/config";
 
 const cache = new Map<string, string>();
 
+export function __resetSupabaseUserIdCacheForTests(): void {
+  cache.clear();
+}
+
+/**
+ * `listUsers()` defaults to 50 users/page - this app only ever has a
+ * handful of real accounts (BRIEF.md: 2 family members, Supabase's own
+ * project ID confirms a single small org), so one page of 1000 covers it
+ * comfortably rather than adding a pagination loop for a scale this app
+ * will never reach.
+ */
+async function findExistingUser(
+  supabase: ReturnType<typeof getSupabaseServiceClient>,
+  email: string,
+) {
+  const { data: list, error: listError } = await supabase.auth.admin.listUsers({ perPage: 1000 });
+  if (listError) throw listError;
+  return list.users.find((u) => u.email === email);
+}
+
 export async function resolveSupabaseUserId(email: string): Promise<string> {
   if (!isSupabaseConfigured()) return email;
 
@@ -30,17 +50,26 @@ export async function resolveSupabaseUserId(email: string): Promise<string> {
 
   const supabase = getSupabaseServiceClient();
 
-  const { data: list, error: listError } = await supabase.auth.admin.listUsers();
-  if (listError) throw listError;
-  let user = list.users.find((u) => u.email === email);
+  let user = await findExistingUser(supabase, email);
 
   if (!user) {
     const { data: created, error: createError } = await supabase.auth.admin.createUser({
       email,
       email_confirm: true,
     });
-    if (createError) throw createError;
-    user = created.user;
+    if (createError) {
+      // Two concurrent first-logins for the same brand-new email can both
+      // reach this point (e.g. two cold-started serverless instances) -
+      // the loser gets "email_exists"/"user_already_exists" from the
+      // winner's createUser, not a real failure. Re-fetch instead of
+      // crashing the request; only a genuinely different error propagates.
+      const code = (createError as { code?: string }).code;
+      if (code !== "email_exists" && code !== "user_already_exists") throw createError;
+      user = await findExistingUser(supabase, email);
+      if (!user) throw createError;
+    } else {
+      user = created.user;
+    }
   }
 
   cache.set(email, user.id);

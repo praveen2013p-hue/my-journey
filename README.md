@@ -206,12 +206,10 @@ nothing requires all of them at once.
 5. Go to the **SQL Editor**, paste in the contents of
    `supabase/migrations/0001_init.sql`, and run it. This creates every
    table.
-6. Tell me once this is done — I'll then wire up real Google sign-in
-   through Supabase (replacing the "pick your account" button) and remove
-   the mock-login code. This is also when data finally persists reliably
-   on a Vercel deployment - without Supabase, the local-file store lives
-   in `/tmp` on Vercel, which is wiped on every cold start and isn't
-   shared between concurrent requests (see `DECISIONS.md`).
+6. Tell me once this is done. This is also when data finally persists
+   reliably on a Vercel deployment - without Supabase, the local-file
+   store lives in `/tmp` on Vercel, which is wiped on every cold start
+   and isn't shared between concurrent requests (see `DECISIONS.md`).
 
 ### Setting up Google OAuth (for real sign-in, after Supabase exists)
 
