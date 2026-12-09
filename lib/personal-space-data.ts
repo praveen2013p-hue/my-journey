@@ -11,6 +11,7 @@ import { listMutualFundProfiles } from "./db/mutual-fund-profiles";
 import { listMutualFundEntries } from "./db/mutual-funds";
 import { listNpsEntries } from "./db/nps";
 import { listAllPersonalNotes } from "./db/personal-notes";
+import { isWordNote } from "./inspiration/daily";
 import type { BookRow, HabitRow, LifeEntryCategory, LifeEntryRow, PersonalNoteRow } from "./db/schema-types";
 import { computeHabitStats, periodKeyFor, type HabitStats } from "./habit-stats";
 import { buildMutualFundView } from "./mutual-fund-stats";
@@ -78,7 +79,8 @@ export async function getPersonalSpacePageData(userId: string): Promise<Personal
   ]);
 
   const bookById = new Map(books.map((b) => [b.id, b]));
-  const notesWithBook: PersonalNoteWithBook[] = notes.map((n) => {
+  // Word-of-the-day sentences live in personal_notes too (lib/db/word-sentences.ts) but belong to the Dashboard.
+  const notesWithBook: PersonalNoteWithBook[] = notes.filter((n) => !isWordNote(n.page_ref)).map((n) => {
     const book = n.book_id ? bookById.get(n.book_id) : undefined;
     return { ...n, bookTitle: book?.title ?? null, bookAuthor: book?.author ?? null };
   });

@@ -9,6 +9,7 @@
 import { listBooks } from "./db/books";
 import { listLifeEntries } from "./db/life-entries";
 import { listAllPersonalNotes } from "./db/personal-notes";
+import { parseWordNoteRef } from "./inspiration/daily";
 import type { LifeEntryCategory } from "./db/schema-types";
 import { listTradeExecutions } from "./db/trade-executions";
 
@@ -86,6 +87,17 @@ export async function searchEverything(userId: string, rawQuery: string): Promis
 
   for (const note of notes) {
     if (!note.insight.toLowerCase().includes(q)) continue;
+    const wordRef = parseWordNoteRef(note.page_ref);
+    if (wordRef) {
+      results.push({
+        id: `note-${note.id}`,
+        type: "note",
+        title: note.insight.length > 80 ? `${note.insight.slice(0, 80)}…` : note.insight,
+        subtitle: `Word of the day · ${wordRef.word}`,
+        href: "/dashboard#word-of-the-day",
+      });
+      continue;
+    }
     results.push({
       id: `note-${note.id}`,
       type: "note",
