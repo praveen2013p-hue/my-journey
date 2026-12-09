@@ -1,3 +1,4 @@
+import "@/components/personal-space/personal-space.css";
 import { PersonalSpaceTabs } from "@/components/personal-space/PersonalSpaceTabs";
 import { PageHeader } from "@/components/PageHeader";
 import { verifySession } from "@/lib/auth/dal";

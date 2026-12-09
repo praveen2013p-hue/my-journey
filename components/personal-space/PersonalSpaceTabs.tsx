@@ -9,6 +9,9 @@ import { AddBookModal } from "./AddBookModal";
 import { AddNoteModal } from "./AddNoteModal";
 import { CategorySummary, HomeSummary } from "./HomeSummary";
 import { HabitsView } from "./HabitsView";
+import { JournalView } from "./JournalView";
+import { LibraryView } from "./LibraryView";
+import { TravelView } from "./TravelView";
 import { LifeCategoryView } from "./LifeCategoryView";
 import { PersonalMemoriesPanel } from "./PersonalMemoriesPanel";
 import { PersonalSpaceView } from "./PersonalSpaceView";
@@ -34,7 +37,7 @@ const TABS: Array<{ key: PersonalSpaceTab; label: string }> = [
   { key: "books", label: "Books" },
   { key: "wishlist", label: "Wishlist" },
   { key: "dream", label: "Dream" },
-  { key: "life", label: "Life" },
+  { key: "life", label: "Journal" },
   { key: "financial_plan", label: "Financial Plan" },
   { key: "habits", label: "Habits" },
   { key: "things_to_experience", label: "Things to Experience" },
@@ -75,6 +78,7 @@ export function PersonalSpaceTabs({
   currentNetWorth: number | null;
 }) {
   const [tab, setTab] = useState<PersonalSpaceTab>("home");
+  const [booksView, setBooksView] = useState<"shelves" | "notes">("shelves");
   const searchParams = useSearchParams();
 
   const genreOptions = useMemo(
@@ -150,7 +154,7 @@ export function PersonalSpaceTabs({
     },
     {
       tab: "life",
-      label: "Life",
+      label: "Journal",
       count: lifeEntriesByCategory.life.length,
       latest: [...lifeEntriesByCategory.life].reverse().slice(0, 3).map((e) => e.title),
     },
@@ -206,11 +210,36 @@ export function PersonalSpaceTabs({
 
       {tab === "books" && (
         <>
-          <div className="flex justify-end gap-2.5">
-            <AddBookModal genreOptions={genreOptions} />
-            <AddNoteModal books={books} strategyTagNames={strategyTagNames} />
+          <div className="flex flex-wrap items-center justify-between gap-2.5">
+            <div className="flex gap-1 rounded-full border border-border-strong bg-panel p-1">
+              {(
+                [
+                  ["shelves", "📚 Library shelves"],
+                  ["notes", "✎ Notes & highlights"],
+                ] as const
+              ).map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => setBooksView(key)}
+                  className={`rounded-full px-4 py-1.5 text-sm font-medium transition-colors ${
+                    booksView === key ? "bg-gold text-bg" : "text-muted hover:text-text"
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <div className="flex gap-2.5">
+              <AddBookModal genreOptions={genreOptions} />
+              <AddNoteModal books={books} strategyTagNames={strategyTagNames} />
+            </div>
           </div>
-          <PersonalSpaceView books={books} notes={notes} strategyTagNames={strategyTagNames} />
+          {booksView === "shelves" ? (
+            <LibraryView books={books} notes={notes} strategyTagNames={strategyTagNames} />
+          ) : (
+            <PersonalSpaceView books={books} notes={notes} strategyTagNames={strategyTagNames} />
+          )}
         </>
       )}
 
@@ -218,7 +247,11 @@ export function PersonalSpaceTabs({
 
       {tab === "habits" && <HabitsView habits={habits} />}
 
-      {isLifeEntryCategory(tab) && (
+      {tab === "travel" && <TravelView entries={lifeEntriesByCategory.travel} />}
+
+      {tab === "life" && <JournalView entries={lifeEntriesByCategory.life} />}
+
+      {isLifeEntryCategory(tab) && tab !== "travel" && tab !== "life" && (
         <LifeCategoryView
           category={tab}
           label={CATEGORY_LABELS[tab]}

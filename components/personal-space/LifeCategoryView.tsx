@@ -40,7 +40,7 @@ function costFieldLabel(category: LifeEntryCategory): string {
 }
 
 /** Resizes/compresses an image client-side to a small JPEG data URL - this app has no object storage (lib/db/schema-types.ts), so a photo is stored directly as a data URL, and a single small image doesn't need one. */
-async function compressImageToDataUrl(file: File, maxDimension = 1000, quality = 0.72): Promise<string> {
+export async function compressImageToDataUrl(file: File, maxDimension = 1000, quality = 0.72): Promise<string> {
   const bitmap = await createImageBitmap(file);
   const scale = Math.min(1, maxDimension / Math.max(bitmap.width, bitmap.height));
   const canvas = document.createElement("canvas");

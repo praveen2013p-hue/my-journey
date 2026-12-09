@@ -3314,3 +3314,36 @@ and two tiny client components, so no new dependency and no bundle cost.
 - Charts wipe in left to right (`.mj-chart-reveal`), hero band gets a one-off
   gold sheen, richer card hover glow, press feedback, mobile drawer slide-in.
 - All of it is off under `prefers-reduced-motion`.
+## Personal Space premium upgrade (Journal, Travel, Habits, Books library)
+
+Direct ask: each part of Personal Space should feel like the best site in
+its segment - a Blogspot-style blog, a MakeMyTrip-level travel planner,
+a top habit tracker, and books standing on real library shelves.
+
+- **No migration.** Everything reuses existing columns. Journal posts are
+  `life_entries` rows in the `life` category (title, note = body,
+  category_tag = label, photo_url = cover, start_date = post date for
+  back-dating). The "Life" tab is relabelled "Journal". Trips use the
+  existing travel columns; an itinerary is read from the note ("Day 1: ..."
+  lines). A dedicated `blog_posts` table (drafts, multiple labels) is a
+  possible later step, not done here.
+- **Journal body is a small Markdown subset** (`##`, `###`, `>`, `-`,
+  `---`, `**bold**`, `*italic*`), parsed in `lib/personal-space/journal.ts`
+  and rendered as React nodes - never raw HTML, so no sanitiser needed.
+- **Library spines are generated, not fetched.** Cloth colour, height and
+  band style come from a hash of the book; thickness from `total_pages`.
+  No cover images from Open Library etc., so book titles never leave the
+  app. Shelves are labelled compartments (status / genre / author).
+- **Habits heatmap needs a year of completions**, so
+  `recentCompletedPeriods` now covers 371 days (was 60).
+- **Styles live in `components/personal-space/personal-space.css`**,
+  imported by the Personal Space page only, to stay clear of the motion
+  work in `app/globals.css` (PR 30). Plain CSS, no animation library.
+- Branched from master, not PR 30: the two don't touch the same files.
+
+Verified: `tsc`, `eslint`, `next build` clean; new helper tests pass;
+full suite 581/582 run serially (`--no-file-parallelism`), the one failure
+being the known flaky sector-backfill idempotency timeout. Run in
+parallel, many unrelated tests fail with "Unexpected end of JSON input"
+because test files share one temp store file - a pre-existing race, not
+caused by this change.
