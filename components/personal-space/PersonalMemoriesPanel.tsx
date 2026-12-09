@@ -2,7 +2,11 @@
 
 import { useMemo } from "react";
 import { useRouter } from "next/navigation";
-import type { BookRow, LifeEntryCategory, LifeEntryRow } from "@/lib/db/schema-types";
+import type {
+  BookRow,
+  LifeEntryCategory,
+  LifeEntryRow,
+} from "@/lib/db/schema-types";
 
 const CATEGORY_LABELS: Record<LifeEntryCategory, string> = {
   travel: "Travel",
@@ -41,7 +45,8 @@ function isSameMonthDay(dateIso: string, monthDay: string): boolean {
 }
 
 function daysUntilLabel(days: number): { text: string; className: string } {
-  if (days < 0) return { text: `${Math.abs(days)}d overdue`, className: "text-neg" };
+  if (days < 0)
+    return { text: `${Math.abs(days)}d overdue`, className: "text-neg" };
   if (days === 0) return { text: "Today", className: "text-neg" };
   if (days <= 7) return { text: `in ${days}d`, className: "text-warn" };
   return { text: `in ${days}d`, className: "text-pos" };
@@ -50,9 +55,12 @@ function daysUntilLabel(days: number): { text: string; className: string } {
 export function PersonalMemoriesPanel({
   lifeEntriesByCategory,
   books,
+  showUpcoming = true,
 }: {
   lifeEntriesByCategory: Record<LifeEntryCategory, LifeEntryRow[]>;
   books: BookRow[];
+  /** Home shows its own full agenda, so it turns this list off. */
+  showUpcoming?: boolean;
 }) {
   const router = useRouter();
   const todayIso = useMemo(() => new Date().toISOString().slice(0, 10), []);
@@ -61,10 +69,14 @@ export function PersonalMemoriesPanel({
 
   const upcoming = useMemo<UpcomingItem[]>(() => {
     const items: UpcomingItem[] = [];
-    for (const category of Object.keys(lifeEntriesByCategory) as LifeEntryCategory[]) {
+    if (!showUpcoming) return items;
+    for (const category of Object.keys(
+      lifeEntriesByCategory,
+    ) as LifeEntryCategory[]) {
       for (const entry of lifeEntriesByCategory[category]) {
         if (entry.done) continue;
-        const dateIso = category === "travel" ? entry.start_date : entry.target_date;
+        const dateIso =
+          category === "travel" ? entry.start_date : entry.target_date;
         if (!dateIso) continue;
         items.push({
           id: entry.id,
@@ -77,11 +89,13 @@ export function PersonalMemoriesPanel({
       }
     }
     return items.sort((a, b) => a.daysUntil - b.daysUntil).slice(0, 5);
-  }, [lifeEntriesByCategory, todayIso]);
+  }, [lifeEntriesByCategory, todayIso, showUpcoming]);
 
   const memories = useMemo<MemoryItem[]>(() => {
     const items: MemoryItem[] = [];
-    for (const category of Object.keys(lifeEntriesByCategory) as LifeEntryCategory[]) {
+    for (const category of Object.keys(
+      lifeEntriesByCategory,
+    ) as LifeEntryCategory[]) {
       for (const entry of lifeEntriesByCategory[category]) {
         if (isSameMonthDay(entry.created_at, todayMonthDay)) {
           const year = Number(entry.created_at.slice(0, 4));
@@ -98,7 +112,10 @@ export function PersonalMemoriesPanel({
     }
     for (const book of books) {
       const addedYear = Number(book.created_at.slice(0, 4));
-      if (isSameMonthDay(book.created_at, todayMonthDay) && addedYear < currentYear) {
+      if (
+        isSameMonthDay(book.created_at, todayMonthDay) &&
+        addedYear < currentYear
+      ) {
         items.push({
           id: `added-book-${book.id}`,
           label: `You added "${book.title}" to your reading list`,
@@ -141,9 +158,16 @@ export function PersonalMemoriesPanel({
                     className="flex w-full items-center justify-between gap-3 rounded-lg px-2 py-1.5 text-left text-sm transition-colors hover:bg-panel-alt"
                   >
                     <span className="min-w-0 truncate">
-                      {item.title} <span className="text-xs text-muted">· {item.categoryLabel}</span>
+                      {item.title}{" "}
+                      <span className="text-xs text-muted">
+                        · {item.categoryLabel}
+                      </span>
                     </span>
-                    <span className={`shrink-0 text-xs font-semibold ${className}`}>{text}</span>
+                    <span
+                      className={`shrink-0 text-xs font-semibold ${className}`}
+                    >
+                      {text}
+                    </span>
                   </button>
                 </li>
               );

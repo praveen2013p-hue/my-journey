@@ -14,9 +14,22 @@
   border-radius: 14px;
   padding: 18px 18px 8px;
   background:
-    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.06) 0 2px, transparent 2px 9px),
-    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.025) 0 1px, transparent 1px 23px),
-    linear-gradient(180deg, var(--wood-light), var(--wood) 40%, var(--wood-dark));
+    repeating-linear-gradient(
+      90deg,
+      rgba(0, 0, 0, 0.06) 0 2px,
+      transparent 2px 9px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.025) 0 1px,
+      transparent 1px 23px
+    ),
+    linear-gradient(
+      180deg,
+      var(--wood-light),
+      var(--wood) 40%,
+      var(--wood-dark)
+    );
   box-shadow:
     inset 0 0 0 1px rgba(255, 255, 255, 0.06),
     inset 0 2px 0 rgba(255, 255, 255, 0.12),
@@ -45,10 +58,20 @@
   padding: 14px 14px 0;
   border-radius: 6px 6px 0 0;
   background:
-    radial-gradient(ellipse at 50% 0%, rgba(255, 214, 150, 0.16), transparent 60%),
-    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.08) 0 1px, transparent 1px 14px),
+    radial-gradient(
+      ellipse at 50% 0%,
+      rgba(255, 214, 150, 0.16),
+      transparent 60%
+    ),
+    repeating-linear-gradient(
+      90deg,
+      rgba(0, 0, 0, 0.08) 0 1px,
+      transparent 1px 14px
+    ),
     linear-gradient(180deg, #24160c, #2f1d10 70%, #3a2414);
-  box-shadow: inset 0 10px 18px -6px rgba(0, 0, 0, 0.75), inset 0 -2px 6px rgba(0, 0, 0, 0.5);
+  box-shadow:
+    inset 0 10px 18px -6px rgba(0, 0, 0, 0.75),
+    inset 0 -2px 6px rgba(0, 0, 0, 0.5);
   overflow-x: auto;
   overflow-y: visible;
   scrollbar-width: thin;
@@ -58,9 +81,15 @@
   height: 16px;
   border-radius: 0 0 4px 4px;
   background:
-    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.1) 0 1px, transparent 1px 7px),
+    repeating-linear-gradient(
+      90deg,
+      rgba(0, 0, 0, 0.1) 0 1px,
+      transparent 1px 7px
+    ),
     linear-gradient(180deg, #b07a4c, #7a4c2a 55%, #50301a);
-  box-shadow: 0 8px 12px -4px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  box-shadow:
+    0 8px 12px -4px rgba(0, 0, 0, 0.7),
+    inset 0 1px 0 rgba(255, 255, 255, 0.25);
 }
 .ps-shelf-plate {
   position: absolute;
@@ -77,7 +106,9 @@
   color: #3a2a0e;
   white-space: nowrap;
   background: linear-gradient(180deg, #f3dc9a, #c9a24a 60%, #a88232);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.6),
+    inset 0 1px 0 rgba(255, 255, 255, 0.6);
 }
 .ps-spine {
   position: relative;
@@ -103,7 +134,13 @@
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  background: linear-gradient(90deg, rgba(0, 0, 0, 0.25), rgba(255, 255, 255, 0.12) 30%, rgba(0, 0, 0, 0) 55%, rgba(0, 0, 0, 0.3));
+  background: linear-gradient(
+    90deg,
+    rgba(0, 0, 0, 0.25),
+    rgba(255, 255, 255, 0.12) 30%,
+    rgba(0, 0, 0, 0) 55%,
+    rgba(0, 0, 0, 0.3)
+  );
   pointer-events: none;
 }
 .ps-spine:hover,
@@ -264,6 +301,112 @@
   .ps-trip-card .ps-trip-media,
   .ps-check-pop {
     transition: none !important;
+    animation: none !important;
+  }
+}
+
+/* Bucket-list folder shelf */
+.ps-folder-tile {
+  scroll-snap-align: start;
+}
+.ps-folder-tile:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 14px 28px -16px rgb(0 0 0 / 0.55);
+}
+.ps-folder-strip {
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ps-folder-tile:hover {
+    transform: none;
+  }
+}
+
+/* Home "glimpse" slides: the visible slide (the carousel marks the rest
+   inert) slowly zooms its picture and lifts its text in, every time it
+   comes round. Reduced motion: everything is simply shown. */
+@keyframes ps-kenburns {
+  from {
+    transform: scale(1.02) translate3d(0, 0, 0);
+  }
+  to {
+    transform: scale(1.12) translate3d(-1.5%, -1%, 0);
+  }
+}
+@keyframes ps-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes ps-grow-x {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+@keyframes ps-ring {
+  from {
+    stroke-dasharray: 0 100;
+  }
+}
+@keyframes ps-spine-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.ps-glimpse-bg {
+  transform-origin: 60% 40%;
+}
+[aria-roledescription="slide"]:not([inert]) .ps-glimpse-bg {
+  animation: ps-kenburns 9s ease-out both;
+}
+[aria-roledescription="slide"]:not([inert]) .ps-glimpse-rise {
+  animation: ps-rise 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+[aria-roledescription="slide"]:not([inert]) .ps-glimpse-rise-2 {
+  animation-delay: 0.12s;
+}
+[aria-roledescription="slide"]:not([inert]) .ps-glimpse-rise-3 {
+  animation-delay: 0.24s;
+}
+[aria-roledescription="slide"]:not([inert]) .ps-glimpse-bar {
+  transform-origin: left;
+  animation: ps-grow-x 1s 0.3s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+[aria-roledescription="slide"]:not([inert]) .ps-glimpse-ring {
+  animation: ps-ring 1.2s 0.25s ease-out both;
+}
+[aria-roledescription="slide"]:not([inert]) .ps-glimpse-spine {
+  animation: ps-spine-in 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.ps-glimpse-spine {
+  box-shadow:
+    inset -3px 0 4px rgb(0 0 0 / 0.35),
+    inset 2px 0 2px rgb(255 255 255 / 0.12);
+}
+.ps-agenda-row {
+  animation: ps-rise 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ps-glimpse-bg,
+  .ps-glimpse-rise,
+  .ps-glimpse-bar,
+  .ps-glimpse-ring,
+  .ps-glimpse-spine,
+  .ps-agenda-row {
     animation: none !important;
   }
 }

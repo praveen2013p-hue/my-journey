@@ -3347,3 +3347,46 @@ being the known flaky sector-backfill idempotency timeout. Run in
 parallel, many unrelated tests fail with "Unexpected end of JSON input"
 because test files share one temp store file - a pre-existing race, not
 caused by this change.
+
+## Personal Space round 2: bucket list, saved links, trip planner, Dream, Financial Plan
+
+Direct asks: a visible way to add a bucket-list place; saving useful links
+while planning; an advanced trip planner (per day: what, when, which
+transport, fare, where to stay, links, automatic budget); and Dream and
+Financial Plan "equipped with the best tools in their segment".
+
+- **Still no migration.** Everything lives in existing `life_entries`
+  columns:
+  - Saved links: the `link` text column, one `Title | url` per line
+    (`lib/personal-space/links.ts`). Only http(s) URLs are ever rendered.
+  - Trip plan: JSON after a `---trip-plan---` marker at the end of the
+    trip's `note` (`lib/personal-space/trip-plan.ts`); text before it stays
+    the trip's notes. An older "Day 1: ..." text itinerary is converted into
+    planner days when the trip is next edited. The trip's `cost` is set to
+    the plan's total when the plan has costs.
+  - Dream: `category_tag` = life area, `photo_url` = vision-board picture,
+    `cost` = rough cost, milestones as `- [ ] step` lines in `note`.
+  - Financial Plan: `cost` = target in today's money, `price` = saved so
+    far, `category_tag` = goal type. Expected return and inflation are the
+    user's own assumptions, kept in localStorage, not the database.
+  A proper `trip_items` / `goal_contributions` table would allow
+  per-item queries and history; worth it only if those are wanted.
+- **A bucket-list place is just a trip with no dates**, as before; it now
+  has its own button and form (no date fields), and "Start planning" turns
+  it into a dated trip.
+- **Goal health** compares saved vs a straight-line path from the goal's
+  creation to its date (🟢 ≥90%, 🟡 ≥60%, 🔴 below). Goals under 30 days
+  old show "Just started" instead of a misleading verdict. Required SIP uses
+  monthly compounding with start-of-month contributions, matching common
+  Indian SIP calculators. Labelled as estimates, not advice.
+
+Verified: `tsc`, `eslint`, `next build` clean; full suite run serially
+599/600 (the known flaky sector-backfill timeout); planner flow driven in
+a browser (add trip → fill days → transport + stay → auto budget → card).
+
+## Personal Space round 3: saving fix, simple/detailed planner, bucket folders, Home
+
+- **Saving failures were schema drift, not code.** The live database was missing migration 0022 (extra books/life_entries columns) and its `life_entries_category_check` did not allow `financial_plan` / `next_action`, so inserts failed with PGRST204 / a check violation. Applied 0022 and the new `0029_life_entries_more_categories.sql` to production with Praveen's approval (2026-12-09). Lesson: check live columns in information_schema before assuming a migration file is applied.
+- **Trip planner Simple vs Detailed** is a `detail` field inside the trip-plan JSON. New plans start Simple (time, what, ₹ per line); older plans open Detailed. Switching never drops data, Simple just hides the extra fields.
+- **Bucket-list folders** use `category_tag` on travel rows (unused before), so no migration. Empty folders live in localStorage until a place goes in. Rename = PATCH every place in the folder; delete = places go back to "Unsorted", never deleted.
+- **Home** is now a front page: an auto-playing glimpse carousel (one slide per section that has data, reusing `components/Carousel.tsx`, CSS-only Ken Burns / rise animations, off for reduced motion) and a "Coming up" agenda of every dated item (trip start, or return while away; target_date elsewhere; journal posts and past trips excluded), grouped Overdue / Today / This week / This month / Later. Pure helpers in `lib/personal-space/agenda.ts`.
