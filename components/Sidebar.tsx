@@ -21,8 +21,8 @@ import {
 // fixed... everything else freely draggable") - a single landing page at
 // the top, a single admin page at the bottom, never moved by the layout
 // editor below.
-const DASHBOARD_ITEM = { href: "/dashboard", label: "Dashboard", Icon: DashboardIcon };
-const SETTINGS_ITEM = { href: "/settings", label: "Settings", Icon: SettingsIcon };
+const DASHBOARD_ITEM = { href: "/dashboard", label: "Dashboard", labelKey: "dashboard", Icon: DashboardIcon };
+const SETTINGS_ITEM = { href: "/settings", label: "Settings", labelKey: "settings", Icon: SettingsIcon };
 
 const COLLAPSE_STORAGE_KEY = "mj.sidebar.collapsed";
 
@@ -81,11 +81,17 @@ export function Sidebar({ siteName, email, navLayout }: SidebarProps) {
 
   const nav = (
     <>
-      <div className="flex items-center justify-between px-2">
-        <span
-          className={`font-serif text-[28px] font-semibold text-gold transition-opacity ${collapsed ? "opacity-0 w-0 overflow-hidden" : "opacity-100"}`}
-        >
-          {siteName}
+      <div className={`flex items-center gap-2.5 px-1 ${collapsed ? "flex-col" : "justify-between"}`}>
+        <span className="flex min-w-0 items-center gap-2.5">
+          <span className="mj-brand-mark grid h-10 w-10 shrink-0 place-items-center rounded-xl font-serif text-lg font-semibold" aria-hidden="true">
+            {siteName.trim().charAt(0).toUpperCase() || "M"}
+          </span>
+          {!collapsed && (
+            <span className="min-w-0">
+              <span className="block truncate font-serif text-[22px] font-semibold leading-tight text-gold-light">{siteName}</span>
+              <span className="block text-[10px] font-medium uppercase tracking-[0.22em] text-muted">Private workspace</span>
+            </span>
+          )}
         </span>
         <button
           type="button"
@@ -100,7 +106,7 @@ export function Sidebar({ siteName, email, navLayout }: SidebarProps) {
       <CommandPalette collapsed={collapsed} />
 
       <div
-        className={`flex flex-col gap-1.5 rounded-[10px] border border-border bg-panel-alt p-2.5 text-xs text-muted ${collapsed ? "items-center px-1" : ""}`}
+        className={`mj-regime-card flex flex-col gap-1.5 rounded-xl border p-2.5 text-xs text-muted ${collapsed ? "items-center px-1" : ""}`}
         aria-label="Market regime"
       >
         {collapsed ? (
@@ -110,17 +116,18 @@ export function Sidebar({ siteName, email, navLayout }: SidebarProps) {
           </div>
         ) : (
           <>
+            <div className="mb-0.5 text-[10px] font-semibold uppercase tracking-[0.2em] text-muted/80">Market regime</div>
             <div className="flex items-center justify-between gap-2">
-              <span>India</span>
+              <span>🇮🇳 India</span>
               <span className="flex items-center gap-2 text-text">
-                <span className={`inline-block h-[9px] w-[9px] rounded-full ${regimeDotClass(regime.india)}`} />
+                <span className={`${regime.india === 2 ? "mj-live-dot " : ""}inline-block h-[9px] w-[9px] rounded-full ${regimeDotClass(regime.india)}`} />
                 {regimeLabel(regime.india)}
               </span>
             </div>
             <div className="flex items-center justify-between gap-2">
-              <span>US</span>
+              <span>🇺🇸 US</span>
               <span className="flex items-center gap-2 text-text">
-                <span className={`inline-block h-[9px] w-[9px] rounded-full ${regimeDotClass(regime.us)}`} />
+                <span className={`${regime.us === 2 ? "mj-live-dot " : ""}inline-block h-[9px] w-[9px] rounded-full ${regimeDotClass(regime.us)}`} />
                 {regimeLabel(regime.us)}
               </span>
             </div>
@@ -128,7 +135,7 @@ export function Sidebar({ siteName, email, navLayout }: SidebarProps) {
         )}
       </div>
 
-      <nav className="flex flex-1 flex-col gap-1" aria-label="Main">
+      <nav className="flex flex-1 flex-col gap-0.5" aria-label="Main">
         <NavLink item={DASHBOARD_ITEM} collapsed={collapsed} pathname={pathname} onNavigate={onNavigate} />
 
         <NavLayoutEditor
@@ -138,16 +145,21 @@ export function Sidebar({ siteName, email, navLayout }: SidebarProps) {
           onNavigate={onNavigate}
         />
 
-        <div className={collapsed ? "my-1 border-t border-border" : "my-1.5 border-t border-border"} />
+        <div className="mj-nav-rule my-2 h-px" />
         <NavLink item={SETTINGS_ITEM} collapsed={collapsed} pathname={pathname} onNavigate={onNavigate} />
       </nav>
 
-      <div className={`flex flex-col gap-2 px-1.5 text-sm text-muted ${collapsed ? "items-center" : ""}`}>
+      <div className={`mj-profile-card flex flex-col gap-2 rounded-xl border p-2.5 text-sm text-muted ${collapsed ? "items-center px-1" : ""}`}>
         <div className="flex min-w-0 items-center gap-2.5">
-          <span className="inline-flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-panel-alt font-semibold text-gold-light">
+          <span className="mj-avatar inline-flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full font-semibold">
             {email.charAt(0).toUpperCase()}
           </span>
-          {!collapsed && <span className="min-w-0 truncate">{email}</span>}
+          {!collapsed && (
+            <span className="min-w-0">
+              <span className="block truncate text-[13px] text-text">{email.split("@")[0]}</span>
+              <span className="block text-[10px] uppercase tracking-[0.18em] text-gold-light/80">Signed in</span>
+            </span>
+          )}
         </div>
         <div className={`flex items-center gap-2 ${collapsed ? "flex-col" : ""}`}>
           <ThemeToggleButton compact={collapsed} />
@@ -183,7 +195,7 @@ export function Sidebar({ siteName, email, navLayout }: SidebarProps) {
             className="mj-backdrop absolute inset-0 bg-black/50"
             onClick={() => setMobileOpen(false)}
           />
-          <aside className="mj-drawer relative z-50 flex h-full w-[260px] flex-col gap-5 overflow-y-auto overscroll-contain bg-sidebar p-4">
+          <aside className="mj-drawer mj-sidebar relative z-50 flex h-full w-[272px] flex-col gap-5 overflow-y-auto overscroll-contain bg-sidebar p-4">
             {nav}
           </aside>
         </div>
@@ -191,8 +203,8 @@ export function Sidebar({ siteName, email, navLayout }: SidebarProps) {
 
       <aside
         style={{ viewTransitionName: "mj-sidebar" }}
-        className={`hidden md:sticky md:top-0 md:flex md:h-screen md:flex-col md:gap-5 self-start overflow-y-auto border-r border-border bg-sidebar p-4 transition-[flex-basis] ${
-          collapsed ? "md:basis-[68px] md:px-2.5" : "md:basis-[232px]"
+        className={`mj-sidebar hidden md:sticky md:top-0 md:flex md:h-screen md:flex-col md:gap-5 self-start overflow-y-auto border-r border-border bg-sidebar p-4 transition-[flex-basis] ${
+          collapsed ? "md:basis-[72px] md:px-2.5" : "md:basis-[248px]"
         } flex-shrink-0`}
       >
         {nav}

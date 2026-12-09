@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Chip } from "@/components/Chip";
 import { EmptyState } from "@/components/EmptyState";
 import type { VaultDocumentRow, VaultItemCategory, VaultItemRow } from "@/lib/db/schema-types";
 import { FREQUENCY_OPTIONS, VAULT_CATEGORY_META, formatDueDate, frequencyLabel, subKindLabel } from "./category-meta";
@@ -315,8 +314,31 @@ function formatAmount(value: number): string {
   return `₹${value.toLocaleString("en-IN")}`;
 }
 
+const ICONS: Record<string, string> = {
+  "insurance:life": "🛡️",
+  "insurance:health": "🩺",
+  "insurance:vehicle": "🚗",
+  "insurance:home": "🏠",
+  "bank_account:fixed_deposit": "🏦",
+  "bank_account:recurring_deposit": "🔁",
+  "loan:home": "🏡",
+  "loan:vehicle": "🚙",
+  "loan:credit_card": "💳",
+};
+const CATEGORY_ICON: Record<VaultItemCategory, string> = { insurance: "🛡️", bank_account: "🏛️", loan: "📄" };
+
+function iconFor(category: VaultItemCategory, subKind: string | null): string {
+  return ICONS[`${category}:${subKind}`] ?? CATEGORY_ICON[category];
+}
+
+function daysFromToday(dueIso: string, todayIso: string): number {
+  return Math.round((Date.parse(`${dueIso}T00:00:00Z`) - Date.parse(`${todayIso}T00:00:00Z`)) / 86_400_000);
+}
+
 function ItemRow({ item, documents }: { item: VaultItemRow; documents: VaultDocumentRow[] }) {
   const router = useRouter();
+  // IST "today", read once - due badges only need day precision.
+  const [today] = useState(() => new Date(Date.now() + 330 * 60_000).toISOString().slice(0, 10));
   const [editing, setEditing] = useState(false);
   const meta = VAULT_CATEGORY_META[item.category];
 
@@ -340,20 +362,28 @@ function ItemRow({ item, documents }: { item: VaultItemRow; documents: VaultDocu
     );
   }
 
+  const headline =
+    item.amount_primary != null ? { label: meta.amountPrimaryLabel, value: formatAmount(item.amount_primary) } : null;
+  const days = item.due_date ? daysFromToday(item.due_date, today) : null;
+  const needsNominee = item.category !== "loan" && !item.nominee?.trim();
+
   return (
-    <div className="mj-fade-in flex flex-col gap-2.5 rounded-xl border border-border bg-panel p-4 transition-all duration-200 hover:border-border-strong hover:shadow-lg hover:shadow-black/10">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0 flex-1">
-          <p className="font-serif text-[15px] leading-snug text-text">{item.title}</p>
-          <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-            <Chip variant="gold">{item.institution}</Chip>
-            {subKindLabel(item.category, item.sub_kind) && (
-              <Chip variant="neutral">{subKindLabel(item.category, item.sub_kind)}</Chip>
-            )}
-            <Chip variant="neutral">{item.owner_label}</Chip>
+    <div className={`mj-vault-card mj-vault-${item.category} mj-fade-in group relative flex flex-col overflow-hidden rounded-2xl border`}>
+      <div className="mj-vault-band flex items-start justify-between gap-3 px-4 pb-3 pt-4">
+        <div className="flex min-w-0 items-start gap-3">
+          <span className="mj-vault-icon grid h-10 w-10 shrink-0 place-items-center rounded-xl text-lg" aria-hidden="true">
+            {iconFor(item.category, item.sub_kind)}
+          </span>
+          <div className="min-w-0">
+            <p className="truncate font-serif text-[17px] font-semibold leading-snug text-text">{item.title}</p>
+            <p className="truncate text-xs text-muted">
+              {item.institution}
+              {subKindLabel(item.category, item.sub_kind) ? ` · ${subKindLabel(item.category, item.sub_kind)}` : ""} ·{" "}
+              {item.owner_label}
+            </p>
           </div>
         </div>
-        <div className="flex shrink-0 gap-1.5">
+        <div className="flex shrink-0 gap-1 opacity-70 transition-opacity group-hover:opacity-100">
           <button
             type="button"
             onClick={() => setEditing(true)}
@@ -370,30 +400,52 @@ function ItemRow({ item, documents }: { item: VaultItemRow; documents: VaultDocu
           </button>
         </div>
       </div>
-      <div className="flex flex-col gap-1 text-xs text-muted">
-        <span className="flex items-center gap-1.5">
-          {meta.identifierLabel}: <RevealIdentifier itemId={item.id} hasIdentifier={Boolean(item.identifier_enc)} />
-        </span>
-        {item.amount_primary != null && (
-          <span>
-            {meta.amountPrimaryLabel}: {formatAmount(item.amount_primary)}
+      <div className="flex flex-1 flex-col gap-3 px-4 pb-4">
+        {headline && (
+          <div>
+            <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted">{headline.label}</div>
+            <div className="mt-0.5 text-2xl font-semibold tabular-nums tracking-tight">{headline.value}</div>
+          </div>
+        )}
+        <dl className="grid grid-cols-2 gap-x-3 gap-y-2 text-xs">
+          {item.amount_secondary != null && meta.amountSecondaryLabel && (
+            <div>
+              <dt className="text-muted">{meta.amountSecondaryLabel}</dt>
+              <dd className="font-medium tabular-nums">
+                {formatAmount(item.amount_secondary)}
+                {frequencyLabel(item.frequency) && <span className="text-muted"> / {frequencyLabel(item.frequency)?.toLowerCase()}</span>}
+              </dd>
+            </div>
+          )}
+          {item.due_date && (
+            <div>
+              <dt className="text-muted">{meta.dueDateLabel}</dt>
+              <dd className="font-medium">{formatDueDate(item.due_date)}</dd>
+            </div>
+          )}
+          <div>
+            <dt className="text-muted">Nominee</dt>
+            <dd className={`font-medium ${needsNominee ? "text-gold-light" : ""}`}>{item.nominee || (item.category === "loan" ? "—" : "Not named yet")}</dd>
+          </div>
+          <div>
+            <dt className="text-muted">{meta.identifierLabel}</dt>
+            <dd className="font-medium">
+              <RevealIdentifier itemId={item.id} hasIdentifier={Boolean(item.identifier_enc)} />
+            </dd>
+          </div>
+        </dl>
+        {days != null && days >= 0 && days <= 60 && (
+          <span
+            className={`w-fit rounded-full border px-2.5 py-1 text-[11px] font-medium ${days <= 7 ? "border-neg-border bg-neg-wash text-neg" : "border-gold-border bg-gold-wash text-gold-light"}`}
+          >
+            ⏰ {days === 0 ? "Due today" : days === 1 ? "Due tomorrow" : `Due in ${days} days`}
           </span>
         )}
-        {item.amount_secondary != null && meta.amountSecondaryLabel && (
-          <span>
-            {meta.amountSecondaryLabel}: {formatAmount(item.amount_secondary)}
-            {frequencyLabel(item.frequency) && ` (${frequencyLabel(item.frequency)})`}
-          </span>
-        )}
-        {item.due_date && (
-          <span>
-            {meta.dueDateLabel}: {formatDueDate(item.due_date)}
-          </span>
-        )}
-        {item.nominee && <span>Nominee: {item.nominee}</span>}
+        {item.notes && <p className="whitespace-pre-wrap text-sm text-muted">{item.notes}</p>}
+        <div className="mt-auto">
+          <VaultDocuments vaultItemId={item.id} documents={documents} />
+        </div>
       </div>
-      {item.notes && <p className="whitespace-pre-wrap text-sm text-muted">{item.notes}</p>}
-      <VaultDocuments vaultItemId={item.id} documents={documents} />
     </div>
   );
 }

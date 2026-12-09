@@ -15,6 +15,8 @@ interface Saved {
   target: number;
   year: number;
   rate: number;
+  /** Your own monthly SIP, when you'd rather plan with a different figure than the one on record. */
+  sip?: number | null;
 }
 
 /**
@@ -26,7 +28,7 @@ interface Saved {
 export function GoalTracker({
   storageKey,
   current,
-  monthly,
+  monthly: actualMonthly,
   latestMonth,
   xirrPct,
   defaultTarget,
@@ -67,6 +69,8 @@ export function GoalTracker({
     });
   }
 
+  const monthly = s.sip != null && s.sip >= 0 ? s.sip : actualMonthly;
+  const usingOwnSip = s.sip != null && s.sip !== actualMonthly;
   const pct = Math.min(100, (current / s.target) * 100);
   const months = useMemo(() => monthsToTarget(current, monthly, s.rate, s.target), [current, monthly, s.rate, s.target]);
   const reach = months != null ? addMonths(latestMonth, months) : null;
@@ -85,7 +89,10 @@ export function GoalTracker({
     <section className="mj-wealth-card relative overflow-hidden rounded-2xl border p-5 sm:p-6" aria-label={title}>
       <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="text-[11px] font-semibold uppercase tracking-[0.24em] text-gold-light">{title}</h2>
-        <span className="text-xs text-muted">Assumes {s.rate}% a year and ₹{Math.round(monthly).toLocaleString("en-IN")}/mo going in</span>
+        <span className="text-xs text-muted">
+          Assumes {s.rate}% a year and a ₹{Math.round(monthly).toLocaleString("en-IN")}/mo SIP
+          {usingOwnSip ? " (your figure)" : " (your latest SIP)"}
+        </span>
       </div>
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)]">
         <div className="flex items-center gap-5">
@@ -138,7 +145,23 @@ export function GoalTracker({
             <b className="tabular-nums">₹{Math.round(needed).toLocaleString("en-IN")}/mo</b>
             {onTrack ? ", and you're already putting in more." : `, ₹${Math.round(needed - monthly).toLocaleString("en-IN")}/mo more than now.`}
           </div>
-          <div className="grid grid-cols-3 gap-2 text-[11px] text-muted">
+          <div className="grid grid-cols-2 gap-2 text-[11px] text-muted sm:grid-cols-4">
+            <label>
+              Monthly SIP (₹)
+              <input
+                type="number"
+                min={0}
+                step={1000}
+                value={Math.round(monthly)}
+                onChange={(e) => Number(e.target.value) >= 0 && update({ sip: Number(e.target.value) })}
+                className="mt-0.5 block min-h-[36px] w-full rounded-lg border border-border-strong bg-field px-2 text-sm text-text"
+              />
+              {usingOwnSip && (
+                <button type="button" onClick={() => update({ sip: null })} className="mt-0.5 text-[10px] text-gold-light hover:underline">
+                  Use actual ₹{Math.round(actualMonthly).toLocaleString("en-IN")}
+                </button>
+              )}
+            </label>
             <label>
               Goal (₹ Cr)
               <input

@@ -101,6 +101,20 @@ export function recentMonthlyContribution(entries: MonthlyEntryLike[], window = 
   return sorted.reduce((s, e) => s + e.amount_added - e.withdrawal, 0) / sorted.length;
 }
 
+/**
+ * The SIP actually running now: the latest month's `sip_amount` (lumpsums,
+ * STPs and one-offs left out, since they are not a monthly habit). Falls
+ * back to the most recent month that had a SIP, within the last 3 entries,
+ * so a single skipped month doesn't read as "no SIP".
+ */
+export function currentMonthlySip(entries: MonthlyEntryLike[]): number {
+  const sorted = [...entries].sort((a, b) => b.month.localeCompare(a.month)).slice(0, 3);
+  for (const e of sorted) {
+    if ((e.sip_amount ?? 0) > 0) return e.sip_amount as number;
+  }
+  return 0;
+}
+
 /** Months until `current` + `monthly` a month, growing at `annualPct`, reaches `target`; null if not within 80 years. */
 export function monthsToTarget(current: number, monthly: number, annualPct: number, target: number): number | null {
   if (current >= target) return 0;

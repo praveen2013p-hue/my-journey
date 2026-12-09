@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { PageTitleText } from "./LabelsProvider";
 
 /*
  * Every page's header is a small "hero" band in the same spirit as
@@ -51,7 +52,9 @@ export function PageHeader({
             {label}
           </p>
         )}
-        <h1 className="font-serif text-[34px] font-semibold leading-[1.05] tracking-[-0.3px] sm:text-[40px]">{title}</h1>
+        <h1 className="font-serif text-[34px] font-semibold leading-[1.05] tracking-[-0.3px] sm:text-[40px]">
+          <PageTitleText title={title} />
+        </h1>
         {subtitle && <div className="mt-1.5 text-sm text-muted">{subtitle}</div>}
       </div>
       {actions && <div className="relative flex flex-wrap items-center gap-2.5">{actions}</div>}

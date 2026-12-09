@@ -1,6 +1,8 @@
 import { Suspense, type ReactNode } from "react";
 import { QuotesManager } from "@/components/settings/QuotesManager";
+import { RenamePanel } from "@/components/settings/RenamePanel";
 import { StrategyTagsManager } from "@/components/settings/StrategyTagsManager";
+import { SystemStatus } from "@/components/settings/SystemStatus";
 import { UnresolvedSectorSymbols } from "@/components/settings/UnresolvedSectorSymbols";
 import { DataFreshnessStrip } from "@/components/DataFreshnessStrip";
 import { PageHeader } from "@/components/PageHeader";
@@ -12,7 +14,7 @@ import { getConstituentCounts } from "@/lib/db/sector-constituents";
 import { listAllQuotes } from "@/lib/db/quotes";
 import { getZerodhaSession } from "@/lib/db/provider-session";
 import { listSectorMap, seedSectorMapIfEmpty } from "@/lib/db/sector-map";
-import { getAppSettings, getUserSettings } from "@/lib/db/settings";
+import { getAppSettings, getUserSettings, resolveNavLayout } from "@/lib/db/settings";
 import { listStrategyTags } from "@/lib/db/strategy-tags";
 import { listUnmappedSymbols } from "@/lib/db/symbol-map";
 import { getFreshnessData } from "@/lib/freshness-data";
@@ -157,11 +159,45 @@ export default async function SettingsPage({
   const isOwner = isOwnerEmail(session.email);
   const backfillResult = parseBackfillResult(sp.backfill);
   const stockImportResult = parseStockImportResult(sp.stockImport);
+  const sectorsWithStocks = indiaSectors.filter((s) => constituentCounts[s.display_name]).length;
 
   return (
     <>
       <DataFreshnessStrip {...freshness} />
       <PageHeader title="Settings" subtitle="Everything that controls how My Journey looks and behaves" />
+
+      <SystemStatus
+        items={[
+          {
+            label: "TradingView alerts",
+            value: health.missingThisWeek ? "No alerts this week" : `${health.acceptedThisWeek} this week`,
+            detail: `Last: ${formatIst(health.lastAlertAt)}`,
+            tone: health.missingThisWeek ? "bad" : health.rejectedThisWeek > 0 ? "warn" : "ok",
+            href: "#trading",
+          },
+          {
+            label: "India prices",
+            value: zerodhaSession ? "Zerodha live" : kiteConfigured ? "Zerodha not connected" : "Yahoo / mock",
+            detail: zerodhaSession ? `Token until ${formatIst(zerodhaSession.expiresAt)}` : "Reconnect daily for live Kite prices",
+            tone: zerodhaSession || !kiteConfigured ? "ok" : "warn",
+            href: "#market-data",
+          },
+          {
+            label: "Symbol mapping",
+            value: unmapped.length === 0 ? "All mapped" : `${unmapped.length} unmapped`,
+            detail: "Tickers without a price source",
+            tone: unmapped.length === 0 ? "ok" : "warn",
+            href: "#market-data",
+          },
+          {
+            label: "Sector stocks",
+            value: `${sectorsWithStocks}/${indiaSectors.length} sectors`,
+            detail: "India sectors with a constituent list",
+            tone: sectorsWithStocks === indiaSectors.length ? "ok" : "warn",
+            href: "#market-data",
+          },
+        ]}
+      />
 
       <nav
         aria-label="Settings categories"
@@ -202,6 +238,10 @@ export default async function SettingsPage({
             </button>
           </form>
           <p className="mt-2 text-xs text-muted">Shown in the sidebar, the browser tab title, and on the login page.</p>
+        </SettingRow>
+
+        <SettingRow title="Rename pages" badge={<span className="rounded-full border border-gold-border px-2 py-0.5 text-[10px] text-gold-light">Private to you</span>}>
+          <RenamePanel initial={resolveNavLayout(userSettings).labels ?? {}} />
         </SettingRow>
 
         <QuotesManager quotes={quotes} />

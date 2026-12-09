@@ -187,7 +187,7 @@ export function NavLayoutEditor({
     const Icon = ICON_BY_ITEM_ID[itemId as NavItemId];
     const meta = NAV_ITEM_REGISTRY[itemId as NavItemId];
     return (
-      <NavLink item={{ href: meta.href, label: meta.label, Icon }} collapsed={false} pathname={pathname} onNavigate={onNavigate} />
+      <NavLink item={{ href: meta.href, label: meta.label, labelKey: itemId, Icon }} collapsed={false} pathname={pathname} onNavigate={onNavigate} />
     );
   }
 
@@ -314,15 +314,14 @@ function SectionBlock({
       style={{ transform: CSS.Transform.toString(transform), transition }}
       className={isDragging ? "opacity-50" : ""}
     >
-      <div className="my-1.5">
-        <div className="border-t border-border" />
-        <div className="group flex items-center gap-1 px-1 py-1.5">
+      <div className="mt-3 mb-0.5">
+        <div className="group flex items-center gap-1 px-1 py-1">
           <button
             type="button"
             {...attributes}
             {...listeners}
             aria-label={`Drag to reorder "${section.label}" section`}
-            className="flex-shrink-0 cursor-grab rounded p-0.5 text-muted/50 hover:bg-panel-alt hover:text-muted active:cursor-grabbing"
+            className="flex-shrink-0 cursor-grab rounded p-0.5 text-muted/50 opacity-0 transition-opacity hover:bg-panel-alt hover:text-muted focus-visible:opacity-100 group-hover:opacity-100 active:cursor-grabbing"
           >
             <GripIcon />
           </button>
@@ -345,7 +344,7 @@ function SectionBlock({
               />
             </form>
           ) : (
-            <span className="min-w-0 flex-1 truncate text-[11px] font-semibold uppercase tracking-wider text-muted" title={section.label}>
+            <span className="mj-nav-section min-w-0 flex-1 truncate text-[10px] font-semibold uppercase tracking-[0.22em] text-muted" title={section.label}>
               {section.label}
             </span>
           )}

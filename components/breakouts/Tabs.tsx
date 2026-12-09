@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Chip } from "@/components/Chip";
+import { PageTitleText } from "@/components/LabelsProvider";
 import type { Market, SignalType } from "@/lib/db/schema-types";
 
 const ZERO_COUNTS: Record<SignalType, Record<Market, number>> = {
@@ -36,7 +37,7 @@ export function BreakoutsTabs({
           active === "breakout" ? "border-gold text-gold-light" : "border-transparent text-muted hover:text-text"
         }`}
       >
-        Breakouts <Chip variant="neutral">{label("breakout")}</Chip>
+        <PageTitleText title="Breakouts" /> <Chip variant="neutral">{label("breakout")}</Chip>
       </Link>
       <Link
         href={`/pullbacks${suffix}`}
@@ -44,7 +45,7 @@ export function BreakoutsTabs({
           active === "pullback" ? "border-gold text-gold-light" : "border-transparent text-muted hover:text-text"
         }`}
       >
-        Pullbacks <Chip variant="neutral">{label("pullback")}</Chip>
+        <PageTitleText title="Pullbacks" /> <Chip variant="neutral">{label("pullback")}</Chip>
       </Link>
       <Link
         href="/watchlist"
@@ -52,7 +53,7 @@ export function BreakoutsTabs({
           active === "watchlist" ? "border-gold text-gold-light" : "border-transparent text-muted hover:text-text"
         }`}
       >
-        Watchlist {watchlistCount !== undefined && <Chip variant="neutral">{watchlistCount}</Chip>}
+        <PageTitleText title="Watchlist" /> {watchlistCount !== undefined && <Chip variant="neutral">{watchlistCount}</Chip>}
       </Link>
       <Link
         href="/alert-rules"
