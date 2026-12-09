@@ -27,7 +27,7 @@ export function NavLink({
       // (DECISIONS.md). Off by default; a real click still navigates
       // immediately, it just isn't pre-warmed.
       prefetch={false}
-      className={`relative flex min-h-[44px] items-center gap-3 rounded-xl px-3 py-2.5 font-medium transition-all duration-200 ${
+      className={`relative flex min-h-[44px] items-center gap-3 rounded-xl px-3 py-2.5 font-medium transition-all duration-200 [&>svg]:transition-transform [&>svg]:duration-200 hover:[&>svg]:scale-110 ${
         collapsed ? "justify-center px-2.5" : ""
       } ${
         isActive
@@ -37,7 +37,12 @@ export function NavLink({
       onClick={onNavigate}
     >
       {isActive && !collapsed && (
-        <span className="absolute left-0.5 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-full bg-gold" />
+        <span
+          // Named, so the gold marker glides from the old tab to the new
+          // one during the page transition (app/globals.css).
+          style={{ viewTransitionName: "mj-nav-marker" }}
+          className="absolute left-0.5 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-full bg-gold"
+        />
       )}
       <Icon />
       {!collapsed && <span>{label}</span>}

@@ -160,7 +160,10 @@ export function Sidebar({ siteName, email, navLayout }: SidebarProps) {
   return (
     <>
       {/* Mobile top bar */}
-      <div className="flex items-center justify-between border-b border-border bg-sidebar px-4 py-3 md:hidden">
+      <div
+        className="flex items-center justify-between border-b border-border bg-sidebar px-4 py-3 md:hidden"
+        style={{ viewTransitionName: "mj-topbar" }}
+      >
         <span className="font-serif text-xl font-semibold text-gold">{siteName}</span>
         <button
           type="button"
@@ -177,16 +180,17 @@ export function Sidebar({ siteName, email, navLayout }: SidebarProps) {
           <button
             type="button"
             aria-label="Close menu"
-            className="absolute inset-0 bg-black/50"
+            className="mj-backdrop absolute inset-0 bg-black/50"
             onClick={() => setMobileOpen(false)}
           />
-          <aside className="relative z-50 flex h-full w-[260px] flex-col gap-5 overflow-y-auto overscroll-contain bg-sidebar p-4">
+          <aside className="mj-drawer relative z-50 flex h-full w-[260px] flex-col gap-5 overflow-y-auto overscroll-contain bg-sidebar p-4">
             {nav}
           </aside>
         </div>
       )}
 
       <aside
+        style={{ viewTransitionName: "mj-sidebar" }}
         className={`hidden md:sticky md:top-0 md:flex md:h-screen md:flex-col md:gap-5 self-start overflow-y-auto border-r border-border bg-sidebar p-4 transition-[flex-basis] ${
           collapsed ? "md:basis-[68px] md:px-2.5" : "md:basis-[232px]"
         } flex-shrink-0`}

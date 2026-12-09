@@ -84,7 +84,7 @@ export function SectorTrendChart({ points }: { points: SectorTrendPoint[] }) {
 
   return (
     <div>
-      <div ref={containerRef} className="w-full" />
+      <div ref={containerRef} className="mj-chart-reveal w-full" />
       <div className="mt-1.5 text-xs text-muted">White = Mansfield RS · yellow = % vs 30W MA · dashed = zero line</div>
     </div>
   );

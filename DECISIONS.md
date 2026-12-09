@@ -3293,3 +3293,24 @@ app's Supabase access pattern ever changes to include an anon-key client.
 Verified: `tsc`/`eslint`/`npm run build` clean, full suite 566/566 (5 new
 tests, zero regressions), live Playwright confirmed login still works
 end-to-end through the renamed route with no console errors.
+
+## 2026-12-09 - Premium motion pass: page transitions, slides, count-ups
+
+Direct ask: "make this website a premium website with some animation, slides etc."
+Kept the earlier "no animation library" call (2026-12-08): everything is
+React's built-in `<ViewTransition>` (Next 16 App Router, no config) plus CSS
+and two tiny client components, so no new dependency and no bundle cost.
+
+- Page transitions: `app/(app)/template.tsx` fades the old page out and the
+  new one up and in. Sidebar/mobile top bar are named view-transition
+  groups pinned still; the active nav's gold marker glides to the new tab.
+- Dashboard prev/next week slides sideways (Link `transitionTypes`), cards
+  rise in one after another (`.mj-stagger`).
+- Dashboard hero is now a 3-slide carousel (`components/Carousel.tsx`,
+  CSS scroll-snap, arrows, dots, swipe, keys, 7s autoplay that pauses on
+  hover/focus): signals this week, business P&L, next Family Vault due.
+- `components/CountUp.tsx`: headline numbers count up on first view
+  (Dashboard, Net Worth, Mutual Funds, NPS, Business earnings).
+- Charts wipe in left to right (`.mj-chart-reveal`), hero band gets a one-off
+  gold sheen, richer card hover glow, press feedback, mobile drawer slide-in.
+- All of it is off under `prefers-reduced-motion`.

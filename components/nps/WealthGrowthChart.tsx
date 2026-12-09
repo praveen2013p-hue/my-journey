@@ -70,7 +70,7 @@ export function WealthGrowthChart({ points }: { points: WealthGrowthPoint[] }) {
 
   return (
     <div>
-      <div ref={containerRef} className="w-full" />
+      <div ref={containerRef} className="mj-chart-reveal w-full" />
       <div className="mt-1.5 text-xs text-muted">Gold = portfolio value · gray = total invested</div>
     </div>
   );
