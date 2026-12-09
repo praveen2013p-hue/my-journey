@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import type { BookStatus } from "@/lib/db/schema-types";
+import { ReadDatePicker, readDateIso, type ReadDateValue } from "./ReadDatePicker";
 
 export const STATUS_LABELS: Record<BookStatus, string> = {
   want_to_read: "Want to read",
@@ -16,6 +17,15 @@ export function AddBookModal({ genreOptions }: { genreOptions: string[] }) {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
+  const [status, setStatus] = useState("");
+  const thisYear = new Date().getFullYear();
+  const [readDate, setReadDate] = useState<ReadDateValue>({
+    year: thisYear,
+    month: null,
+    day: null,
+  });
+  const [added, setAdded] = useState<string[]>([]);
+  const [keepOpen, setKeepOpen] = useState(false);
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -23,7 +33,6 @@ export function AddBookModal({ genreOptions }: { genreOptions: string[] }) {
     const data = new FormData(e.currentTarget);
     const title = String(data.get("title") ?? "").trim();
     const author = String(data.get("author") ?? "").trim();
-    const status = String(data.get("status") ?? "");
     const genre = String(data.get("genre") ?? "").trim();
     const totalPagesRaw = String(data.get("total_pages") ?? "").trim();
 
@@ -43,12 +52,20 @@ export function AddBookModal({ genreOptions }: { genreOptions: string[] }) {
           status: status || null,
           genre: genre || null,
           total_pages: totalPagesRaw ? Number(totalPagesRaw) : null,
+          ...(status === "finished" ? { finished_at: readDateIso(readDate) } : {}),
         }),
       });
       if (!res.ok) throw new Error("Couldn't save the book.");
-      setOpen(false);
       formRef.current?.reset();
       router.refresh();
+      if (keepOpen) {
+        // Back-filling a reading history: keep the status and year, clear the rest.
+        setAdded((cur) => [title, ...cur]);
+        formRef.current?.querySelector<HTMLInputElement>("#book-title")?.focus();
+      } else {
+        setOpen(false);
+        setAdded([]);
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong.");
     } finally {
@@ -115,7 +132,8 @@ export function AddBookModal({ genreOptions }: { genreOptions: string[] }) {
                 <select
                   id="book-status"
                   name="status"
-                  defaultValue=""
+                  value={status}
+                  onChange={(e) => setStatus(e.target.value)}
                   className="min-h-[44px] w-full rounded-lg border border-border-strong bg-field px-3 py-2 text-text"
                 >
                   <option value="">No status</option>
@@ -158,19 +176,47 @@ export function AddBookModal({ genreOptions }: { genreOptions: string[] }) {
                 </div>
               </div>
 
+              {status === "finished" && (
+                <div className="rounded-lg border border-gold-border bg-gold-wash p-3">
+                  <p className="mb-2 text-xs font-medium text-gold-light">
+                    When did you read it? Just the year is fine for older books.
+                  </p>
+                  <ReadDatePicker value={readDate} onChange={setReadDate} thisYear={thisYear} idPrefix="add-read" />
+                </div>
+              )}
+
+              {added.length > 0 && (
+                <p className="text-xs text-pos">
+                  ✓ Added {added.length}: {added.slice(0, 3).join(", ")}
+                  {added.length > 3 ? "…" : ""}
+                </p>
+              )}
+
               {error && <p className="text-sm text-neg">{error}</p>}
 
               <div className="mt-2 flex justify-end gap-2.5">
                 <button
                   type="button"
-                  onClick={() => setOpen(false)}
+                  onClick={() => {
+                    setOpen(false);
+                    setAdded([]);
+                  }}
                   className="min-h-[44px] rounded-lg border border-border-strong bg-panel-alt px-3.5 text-text hover:bg-panel"
                 >
-                  Cancel
+                  {added.length ? "Done" : "Cancel"}
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
+                  onClick={() => setKeepOpen(true)}
+                  className="min-h-[44px] rounded-lg border border-gold-border px-3.5 text-sm font-medium text-gold-light hover:bg-gold-wash disabled:opacity-60"
+                >
+                  Save &amp; add another
+                </button>
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  onClick={() => setKeepOpen(false)}
                   className="min-h-[44px] rounded-lg border border-gold bg-gold px-3.5 font-semibold text-bg hover:bg-gold-hover disabled:opacity-60"
                 >
                   {submitting ? "Saving…" : "Save"}

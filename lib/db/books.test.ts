@@ -102,6 +102,15 @@ describe("books", () => {
     expect(book.finished_at).not.toBeNull();
   });
 
+  it("keeps a back-dated read date given on create or edit", async () => {
+    const book = await createBook(USER_ID, bookInput({ status: "finished", finished_at: "2019-01-01T12:00:01.001Z" }));
+    expect(book.finished_at).toBe("2019-01-01T12:00:01.001Z");
+    const edited = await updateBook(USER_ID, book.id, { finished_at: "2021-03-01T12:00:02.002Z" });
+    expect(edited?.finished_at).toBe("2021-03-01T12:00:02.002Z");
+    const cleared = await updateBook(USER_ID, book.id, { finished_at: null });
+    expect(cleared?.finished_at).toBeNull();
+  });
+
   it("deleting a book cascades to its notes", async () => {
     const book = await createBook(USER_ID, bookInput());
     await createPersonalNote(USER_ID, {

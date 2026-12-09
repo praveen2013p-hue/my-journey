@@ -1,5 +1,6 @@
 "use client";
 
+import { readYear } from "@/lib/personal-space/read-date";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Carousel } from "@/components/Carousel";
 import type {
@@ -256,8 +257,8 @@ export function HomeView({
     // 2. The reading desk
     const reading = books.filter((b) => b.status === "reading");
     const year = t.slice(0, 4);
-    const finishedThisYear = books.filter((b) =>
-      b.finished_at?.startsWith(year),
+    const finishedThisYear = books.filter(
+      (b) => String(readYear(b.finished_at)) === year,
     ).length;
     const shelf = (
       reading.length ? reading : books.filter((b) => b.status === "finished")

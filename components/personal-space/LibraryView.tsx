@@ -3,7 +3,17 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { BookRow } from "@/lib/db/schema-types";
 import type { PersonalNoteWithBook } from "@/lib/personal-space-data";
-import { groupShelves, packShelves, spineStyle, type ShelfGrouping, type SpineStyle } from "@/lib/personal-space/library";
+import { useRouter } from "next/navigation";
+import {
+  booksPerYear,
+  groupShelves,
+  packShelves,
+  spineStyle,
+  type ShelfGrouping,
+  type SpineStyle,
+} from "@/lib/personal-space/library";
+import { readDateLabel, readYear } from "@/lib/personal-space/read-date";
+import { ReadDatePicker, readDateIso, readDateValueFrom, type ReadDateValue } from "./ReadDatePicker";
 import { EmptyState } from "@/components/EmptyState";
 import { STATUS_LABELS } from "./AddBookModal";
 import { BookCard } from "./PersonalSpaceView";
@@ -85,11 +95,18 @@ function Spine({
         <span
           aria-hidden="true"
           className="absolute -top-2 right-1.5 h-4 w-1.5 rounded-b-sm"
-          style={{ background: "#c0392b", boxShadow: "0 1px 1px rgba(0,0,0,.5)" }}
+          style={{
+            background: "#c0392b",
+            boxShadow: "0 1px 1px rgba(0,0,0,.5)",
+          }}
         />
       )}
       {book.rating === 5 && (
-        <span aria-hidden="true" className="absolute bottom-1 left-1/2 -translate-x-1/2 text-[9px]" style={{ color: s.ink }}>
+        <span
+          aria-hidden="true"
+          className="absolute bottom-1 left-1/2 -translate-x-1/2 text-[9px]"
+          style={{ color: s.ink }}
+        >
           ★
         </span>
       )}
@@ -159,7 +176,14 @@ function Shelves({
         caseRows.map((caseRow, ri) => {
           const height = Math.max(...caseRow.map((c) => c.rows.length));
           return (
-            <div key={ri} className="grid" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, columnGap: gap }}>
+            <div
+              key={ri}
+              className="grid"
+              style={{
+                gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`,
+                columnGap: gap,
+              }}
+            >
               {caseRow.map(({ shelf, rows }) => (
                 <div key={shelf.key} className="min-w-0">
                   {Array.from({ length: height }, (_, i) => rows[i] ?? []).map((row, i) => (
@@ -198,7 +222,7 @@ function Shelves({
 function LibraryStats({ books }: { books: BookRow[] }) {
   const year = new Date().getFullYear();
   const finished = books.filter((b) => b.status === "finished");
-  const finishedThisYear = finished.filter((b) => b.finished_at && new Date(b.finished_at).getFullYear() === year);
+  const finishedThisYear = finished.filter((b) => readYear(b.finished_at) === year);
   const pagesRead = finished.reduce((s, b) => s + (b.total_pages ?? 0), 0);
   const rated = books.filter((b) => b.rating);
   const avgRating = rated.length ? rated.reduce((s, b) => s + (b.rating ?? 0), 0) / rated.length : null;
@@ -264,13 +288,17 @@ function BookDetail({
         {pct != null && book.status === "reading" && (
           <div>
             <div className="h-2 overflow-hidden rounded-full bg-chip-neutral">
-              <div className="h-full rounded-full bg-gold transition-[width] duration-700" style={{ width: `${pct}%` }} />
+              <div
+                className="h-full rounded-full bg-gold transition-[width] duration-700"
+                style={{ width: `${pct}%` }}
+              />
             </div>
             <p className="mt-1 text-xs text-muted">
               Page {book.current_page} of {book.total_pages} · {pct}% read
             </p>
           </div>
         )}
+        <ReadDateEditor key={book.id} book={book} />
         <BookCard book={book} notes={notes} strategyTagNames={strategyTagNames} />
       </div>
     </section>
@@ -296,7 +324,7 @@ export function LibraryView({
     try {
       const stored = window.localStorage.getItem(GROUPING_KEY);
       // eslint-disable-next-line react-hooks/set-state-in-effect
-      if (stored === "status" || stored === "genre" || stored === "author") setGrouping(stored);
+      if (stored === "status" || stored === "year" || stored === "genre" || stored === "author") setGrouping(stored);
     } catch {
       // ignore
     }
@@ -313,7 +341,12 @@ export function LibraryView({
 
   function open(id: string) {
     setSelectedId((cur) => (cur === id ? null : id));
-    requestAnimationFrame(() => detailRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }));
+    requestAnimationFrame(() =>
+      detailRef.current?.scrollIntoView({
+        behavior: "smooth",
+        block: "nearest",
+      }),
+    );
   }
 
   const selected = books.find((b) => b.id === selectedId) ?? null;
@@ -333,6 +366,7 @@ export function LibraryView({
           {(
             [
               ["status", "Reading status"],
+              ["year", "Year read"],
               ["genre", "Genre"],
               ["author", "Author"],
             ] as Array<[ShelfGrouping, string]>
@@ -358,6 +392,8 @@ export function LibraryView({
         />
       </div>
 
+      {grouping === "year" && <YearStrip books={books} />}
+
       <Shelves books={books} grouping={grouping} query={query} selectedId={selectedId} onOpen={open} />
       <p className="-mt-1 text-center text-xs text-muted">
         Tap a spine to take the book off the shelf. A red ribbon marks what you&apos;re reading now.
@@ -372,6 +408,130 @@ export function LibraryView({
             onClose={() => setSelectedId(null)}
           />
         )}
+      </div>
+    </div>
+  );
+}
+
+/** Books finished per year as a small bar chart; the busiest year is gold. */
+function YearStrip({ books }: { books: BookRow[] }) {
+  const years = booksPerYear(books);
+  const undated = books.filter((b) => b.status === "finished" && readYear(b.finished_at) == null).length;
+  if (!years.length) {
+    return (
+      <p className="rounded-xl border border-dashed border-border px-4 py-3 text-sm text-muted">
+        No finished books have a year yet. Open a finished book and set &ldquo;When I read it&rdquo;, or add older books
+        with + Add book.
+      </p>
+    );
+  }
+  const max = Math.max(...years.map((y) => y.count));
+  const total = years.reduce((s, y) => s + y.count, 0);
+  return (
+    <section className="rounded-2xl border border-border bg-panel px-5 py-4">
+      <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+        <h3 className="font-serif text-xl font-semibold">Reading by year</h3>
+        <span className="text-xs text-muted">
+          {total} books over {years.length} year{years.length === 1 ? "" : "s"}
+          {undated ? ` · ${undated} without a year` : ""}
+        </span>
+      </div>
+      <div className="flex h-32 items-end gap-1.5 overflow-x-auto pb-1">
+        {years.map(({ year, count }) => (
+          <div key={year} className="flex min-w-[34px] flex-1 flex-col items-center gap-1">
+            <span className="text-[11px] font-semibold text-text">{count || ""}</span>
+            <span
+              className="ps-year-bar w-full max-w-[44px] rounded-t-md"
+              style={{
+                height: `${count ? Math.max(8, (count / max) * 84) : 3}px`,
+                background:
+                  count === max ? "var(--color-gold)" : count ? "var(--color-gold-border)" : "var(--color-border)",
+              }}
+              title={`${year}: ${count} book${count === 1 ? "" : "s"}`}
+            />
+            <span className="text-[10px] text-muted">{year}</span>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/** "When I read it": set or change the read date of any book; setting one marks the book finished. */
+function ReadDateEditor({ book }: { book: BookRow }) {
+  const router = useRouter();
+  const thisYear = new Date().getFullYear();
+  const [editing, setEditing] = useState(false);
+  const [value, setValue] = useState<ReadDateValue>(() => readDateValueFrom(book.finished_at, thisYear));
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const label = book.status === "finished" ? readDateLabel(book.finished_at) : null;
+
+  async function save(finished_at: string | null) {
+    setSaving(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/books/${book.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(finished_at ? { finished_at, status: "finished" } : { finished_at: null }),
+      });
+      if (!res.ok) throw new Error("Couldn't save the date.");
+      setEditing(false);
+      router.refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Something went wrong.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  if (!editing) {
+    return (
+      <div className="flex flex-wrap items-center gap-2 text-sm">
+        <span className="rounded-full border border-gold-border bg-gold-wash px-3 py-1 text-gold-light">
+          📅 {label ?? (book.status === "finished" ? "Year not set" : "Not finished yet")}
+        </span>
+        <button
+          type="button"
+          onClick={() => {
+            setValue(readDateValueFrom(book.finished_at, thisYear));
+            setEditing(true);
+          }}
+          className="rounded-full border border-border-strong px-3 py-1 text-xs text-muted hover:text-text"
+        >
+          {label ? "Change" : book.status === "finished" ? "Set the year" : "I've read it"}
+        </button>
+      </div>
+    );
+  }
+  return (
+    <div className="mj-fade-in rounded-xl border border-gold-border bg-gold-wash p-3">
+      <p className="mb-2 text-xs font-medium text-gold-light">When I read it (year is enough for older books)</p>
+      <ReadDatePicker value={value} onChange={setValue} thisYear={thisYear} idPrefix={`edit-${book.id}`} />
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          disabled={saving}
+          onClick={() => save(readDateIso(value))}
+          className="rounded-full bg-gold px-4 py-1.5 text-sm font-semibold text-bg disabled:opacity-60"
+        >
+          {saving ? "Saving…" : "Save"}
+        </button>
+        {book.finished_at && (
+          <button
+            type="button"
+            disabled={saving}
+            onClick={() => save(null)}
+            className="rounded-full px-3 py-1.5 text-sm text-muted hover:text-text"
+          >
+            Remove date
+          </button>
+        )}
+        <button type="button" onClick={() => setEditing(false)} className="text-sm text-muted hover:text-text">
+          Cancel
+        </button>
+        {error && <span className="text-sm text-neg">{error}</span>}
       </div>
     </div>
   );

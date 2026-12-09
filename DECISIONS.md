@@ -3390,3 +3390,11 @@ a browser (add trip → fill days → transport + stay → auto budget → card)
 - **Trip planner Simple vs Detailed** is a `detail` field inside the trip-plan JSON. New plans start Simple (time, what, ₹ per line); older plans open Detailed. Switching never drops data, Simple just hides the extra fields.
 - **Bucket-list folders** use `category_tag` on travel rows (unused before), so no migration. Empty folders live in localStorage until a place goes in. Rename = PATCH every place in the folder; delete = places go back to "Unsorted", never deleted.
 - **Home** is now a front page: an auto-playing glimpse carousel (one slide per section that has data, reusing `components/Carousel.tsx`, CSS-only Ken Burns / rise animations, off for reduced motion) and a "Coming up" agenda of every dated item (trip start, or return while away; target_date elsewhere; journal posts and past trips excluded), grouped Overdue / Today / This week / This month / Later. Pure helpers in `lib/personal-space/agenda.ts`.
+
+## 2026-12-09 - Books: year read, with back entries
+
+- Praveen wants to see which books he read each year, and to log older books. The read date reuses `books.finished_at` (timestamptz, already live), so no migration.
+- Flexible precision: year only, month and year, or exact day. Stored at 12:00 UTC (same calendar day in India and the US); the precision is encoded in the time (`12:00:01.001` = year only, `12:00:02.002` = month). Anything else, including the app's old automatic timestamps, is an exact day read in IST. Helpers and tests in `lib/personal-space/read-date.ts`.
+- An explicit `finished_at` from the API always wins over the automatic "set once when finished" rule; future dates are rejected.
+- Library gets an "Arrange by: Year read" option (one shelf per year, newest first, "Year not set" last) with a reading-by-year bar chart. Add book asks "When did you read it?" for finished books and has "Save & add another" (keeps status and year) for back-filling. Each book's detail has a "When I read it" editor.
+- "On this day" memories skip books logged with only a year or month.

@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { readYear } from "@/lib/personal-space/read-date";
 import { Chip } from "@/components/Chip";
 import { EmptyState } from "@/components/EmptyState";
 import type { PersonalNoteWithBook } from "@/lib/personal-space-data";
@@ -457,9 +458,7 @@ function ReadingStats({ books }: { books: BookRow[] }) {
   const finished = books.filter((b) => b.status === "finished");
   const reading = books.filter((b) => b.status === "reading");
   const thisYear = new Date().getFullYear();
-  const finishedThisYear = finished.filter(
-    (b) => b.finished_at && new Date(b.finished_at).getFullYear() === thisYear,
-  ).length;
+  const finishedThisYear = finished.filter((b) => readYear(b.finished_at) === thisYear).length;
 
   const byGenre = useMemo(() => {
     const counts = new Map<string, number>();
@@ -473,8 +472,8 @@ function ReadingStats({ books }: { books: BookRow[] }) {
   const byYear = useMemo(() => {
     const counts = new Map<number, number>();
     for (const b of finished) {
-      if (!b.finished_at) continue;
-      const year = new Date(b.finished_at).getFullYear();
+      const year = readYear(b.finished_at);
+      if (year == null) continue;
       counts.set(year, (counts.get(year) ?? 0) + 1);
     }
     return Array.from(counts.entries())

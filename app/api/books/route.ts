@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getOptionalSession } from "@/lib/auth/dal";
 import { createBook } from "@/lib/db/books";
 import type { BookStatus } from "@/lib/db/schema-types";
+import { isValidReadDate } from "@/lib/personal-space/read-date";
 
 export const dynamic = "force-dynamic";
 
@@ -25,10 +26,15 @@ export async function POST(request: Request): Promise<NextResponse> {
       ? body.total_pages
       : null;
 
+  if (body?.finished_at != null && !isValidReadDate(body.finished_at)) {
+    return NextResponse.json({ error: "invalid_finished_at" }, { status: 400 });
+  }
+  const finished_at = body?.finished_at ?? undefined;
+
   if (!title) {
     return NextResponse.json({ error: "invalid_params" }, { status: 400 });
   }
 
-  const book = await createBook(session.userId, { title, author, status, genre, total_pages });
+  const book = await createBook(session.userId, { title, author, status, genre, total_pages, finished_at });
   return NextResponse.json({ book }, { status: 201 });
 }
