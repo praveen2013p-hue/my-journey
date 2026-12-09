@@ -2,13 +2,21 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import type { BookRow, LifeEntryCategory, LifeEntryRow } from "@/lib/db/schema-types";
-import type { HabitWithStats, PersonalNoteWithBook } from "@/lib/personal-space-data";
+import type {
+  BookRow,
+  LifeEntryCategory,
+  LifeEntryRow,
+} from "@/lib/db/schema-types";
+import type {
+  HabitWithStats,
+  PersonalNoteWithBook,
+} from "@/lib/personal-space-data";
 import type { YearInReviewData } from "@/lib/year-in-review-data";
 import { AddBookModal } from "./AddBookModal";
 import { AddNoteModal } from "./AddNoteModal";
 import { CategorySummary, HomeSummary } from "./HomeSummary";
 import { HabitsView } from "./HabitsView";
+import { HomeView } from "./HomeView";
 import { DreamView } from "./DreamView";
 import { FinancialPlanView } from "./FinancialPlanView";
 import { JournalView } from "./JournalView";
@@ -84,7 +92,12 @@ export function PersonalSpaceTabs({
   const searchParams = useSearchParams();
 
   const genreOptions = useMemo(
-    () => Array.from(new Set(books.map((b) => b.genre).filter((g): g is string => Boolean(g)))).sort(),
+    () =>
+      Array.from(
+        new Set(
+          books.map((b) => b.genre).filter((g): g is string => Boolean(g)),
+        ),
+      ).sort(),
     [books],
   );
 
@@ -134,43 +147,64 @@ export function PersonalSpaceTabs({
       tab: "travel",
       label: "Travel",
       count: lifeEntriesByCategory.travel.length,
-      latest: [...lifeEntriesByCategory.travel].reverse().slice(0, 3).map((e) => e.title),
+      latest: [...lifeEntriesByCategory.travel]
+        .reverse()
+        .slice(0, 3)
+        .map((e) => e.title),
     },
     {
       tab: "books",
       label: "Books",
       count: notes.length,
-      latest: [...notes].reverse().slice(0, 3).map((n) => n.insight),
+      latest: [...notes]
+        .reverse()
+        .slice(0, 3)
+        .map((n) => n.insight),
     },
     {
       tab: "wishlist",
       label: "Wishlist",
       count: lifeEntriesByCategory.wishlist.length,
-      latest: [...lifeEntriesByCategory.wishlist].reverse().slice(0, 3).map((e) => e.title),
+      latest: [...lifeEntriesByCategory.wishlist]
+        .reverse()
+        .slice(0, 3)
+        .map((e) => e.title),
     },
     {
       tab: "dream",
       label: "Dream",
       count: lifeEntriesByCategory.dream.length,
-      latest: [...lifeEntriesByCategory.dream].reverse().slice(0, 3).map((e) => e.title),
+      latest: [...lifeEntriesByCategory.dream]
+        .reverse()
+        .slice(0, 3)
+        .map((e) => e.title),
     },
     {
       tab: "life",
       label: "Journal",
       count: lifeEntriesByCategory.life.length,
-      latest: [...lifeEntriesByCategory.life].reverse().slice(0, 3).map((e) => e.title),
+      latest: [...lifeEntriesByCategory.life]
+        .reverse()
+        .slice(0, 3)
+        .map((e) => e.title),
     },
     {
       tab: "things_to_experience",
       label: "Things to Experience",
       count: lifeEntriesByCategory.things_to_experience.length,
-      latest: [...lifeEntriesByCategory.things_to_experience].reverse().slice(0, 3).map((e) => e.title),
+      latest: [...lifeEntriesByCategory.things_to_experience]
+        .reverse()
+        .slice(0, 3)
+        .map((e) => e.title),
     },
     {
       tab: "financial_plan",
       label: "Financial Plan",
       count: lifeEntriesByCategory.financial_plan.length,
-      latest: [...lifeEntriesByCategory.financial_plan].reverse().slice(0, 3).map((e) => e.title),
+      latest: [...lifeEntriesByCategory.financial_plan]
+        .reverse()
+        .slice(0, 3)
+        .map((e) => e.title),
     },
     {
       tab: "habits",
@@ -178,7 +212,10 @@ export function PersonalSpaceTabs({
       count: habits.length,
       latest: habits
         .slice(0, 3)
-        .map((h) => `${h.habit.name} - ${h.stats.currentStreak > 0 ? `🔥${h.stats.currentStreak}` : "no streak yet"}`),
+        .map(
+          (h) =>
+            `${h.habit.name} - ${h.stats.currentStreak > 0 ? `🔥${h.stats.currentStreak}` : "no streak yet"}`,
+        ),
     },
   ];
 
@@ -204,10 +241,24 @@ export function PersonalSpaceTabs({
       </div>
 
       {tab === "home" && (
-        <div className="flex flex-col gap-4">
-          <PersonalMemoriesPanel lifeEntriesByCategory={lifeEntriesByCategory} books={books} />
-          <HomeSummary summaries={summaries} onNavigate={choose} />
-        </div>
+        <HomeView
+          lifeEntriesByCategory={lifeEntriesByCategory}
+          books={books}
+          habits={habits}
+          onNavigate={choose}
+        >
+          <PersonalMemoriesPanel
+            lifeEntriesByCategory={lifeEntriesByCategory}
+            books={books}
+            showUpcoming={false}
+          />
+          <div>
+            <h3 className="mb-3 font-serif text-2xl font-semibold">
+              Every section
+            </h3>
+            <HomeSummary summaries={summaries} onNavigate={choose} />
+          </div>
+        </HomeView>
       )}
 
       {tab === "books" && (
@@ -225,7 +276,9 @@ export function PersonalSpaceTabs({
                   type="button"
                   onClick={() => setBooksView(key)}
                   className={`rounded-full px-4 py-1.5 text-sm font-medium transition-colors ${
-                    booksView === key ? "bg-gold text-bg" : "text-muted hover:text-text"
+                    booksView === key
+                      ? "bg-gold text-bg"
+                      : "text-muted hover:text-text"
                   }`}
                 >
                   {label}
@@ -238,9 +291,17 @@ export function PersonalSpaceTabs({
             </div>
           </div>
           {booksView === "shelves" ? (
-            <LibraryView books={books} notes={notes} strategyTagNames={strategyTagNames} />
+            <LibraryView
+              books={books}
+              notes={notes}
+              strategyTagNames={strategyTagNames}
+            />
           ) : (
-            <PersonalSpaceView books={books} notes={notes} strategyTagNames={strategyTagNames} />
+            <PersonalSpaceView
+              books={books}
+              notes={notes}
+              strategyTagNames={strategyTagNames}
+            />
           )}
         </>
       )}
@@ -249,24 +310,32 @@ export function PersonalSpaceTabs({
 
       {tab === "habits" && <HabitsView habits={habits} />}
 
-      {tab === "travel" && <TravelView entries={lifeEntriesByCategory.travel} />}
+      {tab === "travel" && (
+        <TravelView entries={lifeEntriesByCategory.travel} />
+      )}
 
       {tab === "life" && <JournalView entries={lifeEntriesByCategory.life} />}
 
       {tab === "dream" && <DreamView entries={lifeEntriesByCategory.dream} />}
 
       {tab === "financial_plan" && (
-        <FinancialPlanView entries={lifeEntriesByCategory.financial_plan} currentNetWorth={currentNetWorth} />
-      )}
-
-      {isLifeEntryCategory(tab) && !["travel", "life", "dream", "financial_plan"].includes(tab) && (
-        <LifeCategoryView
-          category={tab}
-          label={CATEGORY_LABELS[tab]}
-          entries={lifeEntriesByCategory[tab]}
-          currentNetWorth={tab === "financial_plan" ? currentNetWorth : undefined}
+        <FinancialPlanView
+          entries={lifeEntriesByCategory.financial_plan}
+          currentNetWorth={currentNetWorth}
         />
       )}
+
+      {isLifeEntryCategory(tab) &&
+        !["travel", "life", "dream", "financial_plan"].includes(tab) && (
+          <LifeCategoryView
+            category={tab}
+            label={CATEGORY_LABELS[tab]}
+            entries={lifeEntriesByCategory[tab]}
+            currentNetWorth={
+              tab === "financial_plan" ? currentNetWorth : undefined
+            }
+          />
+        )}
     </div>
   );
 }

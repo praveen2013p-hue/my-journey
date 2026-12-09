@@ -20,7 +20,22 @@ import {
 import { compressImageToDataUrl } from "./LifeCategoryView";
 import { SavedLinksEditor } from "./SavedLinks";
 import { TripPlanTimeline, TripPlanner } from "./TripPlanner";
-import { emptyPlan, joinTripNote, planBudget, splitTripNote, type TripPlan } from "@/lib/personal-space/trip-plan";
+import { BucketFolders, FolderSelect, moveToFolder } from "./BucketFolders";
+import {
+  bucketFolders,
+  folderOf,
+  inFolder,
+  readSavedFolders,
+  writeSavedFolders,
+  UNSORTED,
+} from "@/lib/personal-space/bucket-folders";
+import {
+  emptyPlan,
+  joinTripNote,
+  planBudget,
+  splitTripNote,
+  type TripPlan,
+} from "@/lib/personal-space/trip-plan";
 
 /*
  * Travel = trips stored as life_entries rows in the 'travel' category:
@@ -28,7 +43,8 @@ import { emptyPlan, joinTripNote, planBudget, splitTripNote, type TripPlan } fro
  * budget/spend (₹), photo_url = cover, note = itinerary ("Day 1: ..."
  * lines become a day-by-day timeline), done = visited, link = saved
  * links (one "Title | url" per line, see lib/personal-space/links.ts).
- * A bucket-list place is simply a trip with no dates yet.
+ * A bucket-list place is simply a trip with no dates yet; its folder
+ * (India, Europe, Trekking...) is category_tag, see bucket-folders.ts.
  */
 
 type Section = "upcoming" | "bucket" | "past";
@@ -147,7 +163,9 @@ function TripCard({
   const nights = tripNights(trip.start_date, trip.end_date);
   const range = dateRange(trip);
   const split = splitTripNote(trip.note);
-  const days = split.plan ? split.plan.days.length : parseItinerary(split.notes).days.length;
+  const days = split.plan
+    ? split.plan.days.length
+    : parseItinerary(split.notes).days.length;
   const links = parseLinks(trip.link).length;
   return (
     <button
@@ -209,11 +227,18 @@ function initialPlan(note: string | null): { notes: string; plan: TripPlan } {
     plan: {
       v: 1,
       travellers: 1,
+      detail: "simple",
       days: legacy.days.map((d, i) => ({
         id: `legacy-${i}`,
         title: d.label.replace(/^Day \d+ · ?/, ""),
         stay: null,
-        items: d.items.map((t, j) => ({ id: `legacy-${i}-${j}`, kind: "activity" as const, time: "", title: t, cost: 0 })),
+        items: d.items.map((t, j) => ({
+          id: `legacy-${i}-${j}`,
+          kind: "activity" as const,
+          time: "",
+          title: t,
+          cost: 0,
+        })),
       })),
     },
   };
@@ -232,12 +257,19 @@ interface FormValues {
 function TripForm({
   trip,
   bucket,
+  folders,
+  defaultFolder,
   onClose,
 }: {
   trip: LifeEntryRow | null;
   bucket: boolean;
+  folders: string[];
+  defaultFolder: string | null;
   onClose: () => void;
 }) {
+  const [folder, setFolderValue] = useState<string | null>(
+    trip ? folderOf(trip) : defaultFolder,
+  );
   const router = useRouter();
   const [initial] = useState(() => initialPlan(trip?.note ?? null));
   const [v, setV] = useState<FormValues>({
@@ -291,6 +323,7 @@ function TripForm({
       photo_url: v.photo_url || null,
       note: joinTripNote(v.note, plan),
       link: serializeLinks(links),
+      ...(bucket ? { category_tag: folder } : {}),
     };
     try {
       const res = trip
@@ -386,13 +419,40 @@ function TripForm({
           </>
         )}
         <label className="text-xs font-medium text-muted">
-          {bucket ? "Rough budget (₹)" : autoTotal > 0 ? "Budget (auto from plan)" : "Budget / spent (₹)"}
+          {bucket
+            ? "Rough budget (₹)"
+            : autoTotal > 0
+              ? "Budget (auto from plan)"
+              : "Budget / spent (₹)"}
           {autoTotal > 0 ? (
-            <span className={`${field} flex items-center font-semibold text-gold-light`}>{rupees(autoTotal)}</span>
+            <span
+              className={`${field} flex items-center font-semibold text-gold-light`}
+            >
+              {rupees(autoTotal)}
+            </span>
           ) : (
-            <input type="number" min="0" step="1" value={v.cost} onChange={set("cost")} placeholder="0" className={field} />
+            <input
+              type="number"
+              min="0"
+              step="1"
+              value={v.cost}
+              onChange={set("cost")}
+              placeholder="0"
+              className={field}
+            />
           )}
         </label>
+        {bucket && (
+          <label className="text-xs font-medium text-muted">
+            Folder
+            <FolderSelect
+              value={folder}
+              names={folders}
+              onChange={setFolderValue}
+              className={field}
+            />
+          </label>
+        )}
         <label className="text-xs font-medium text-muted">
           Cover photo
           <span
@@ -411,19 +471,34 @@ function TripForm({
       {!bucket && (
         <div>
           <div className="mb-2 flex items-baseline justify-between gap-2">
-            <h4 className="font-serif text-xl font-semibold">Day-by-day plan</h4>
-            <span className="text-xs text-muted">Transport, timings, stays, links. The budget totals itself.</span>
+            <h4 className="font-serif text-xl font-semibold">
+              Day-by-day plan
+            </h4>
+            <span className="text-xs text-muted">
+              Transport, timings, stays, links. The budget totals itself.
+            </span>
           </div>
-          <TripPlanner plan={plan} onChange={setPlan} start={v.start_date || null} end={v.end_date || null} />
+          <TripPlanner
+            plan={plan}
+            onChange={setPlan}
+            start={v.start_date || null}
+            end={v.end_date || null}
+          />
         </div>
       )}
       <label className="text-xs font-medium text-muted">
-        {bucket ? "Why I want to go, ideas" : "Notes (packing list, visas, reminders)"}
+        {bucket
+          ? "Why I want to go, ideas"
+          : "Notes (packing list, visas, reminders)"}
         <textarea
           value={v.note}
           onChange={set("note")}
           rows={bucket ? 5 : 3}
-          placeholder={bucket ? "Best time to go: Sep-Mar\nWant to see the aurora and stay in a glass igloo" : "Carry passports, book airport cab a day before…"}
+          placeholder={
+            bucket
+              ? "Best time to go: Sep-Mar\nWant to see the aurora and stay in a glass igloo"
+              : "Carry passports, book airport cab a day before…"
+          }
           className="mt-1 block w-full rounded-xl border border-border-strong bg-field px-3 py-2 text-sm leading-relaxed text-text"
         />
       </label>
@@ -457,14 +532,28 @@ function TripDetail({
   onClose,
   onEdit,
   onPlan,
+  folders,
 }: {
   trip: LifeEntryRow;
   today: string;
   onClose: () => void;
   onEdit: () => void;
   onPlan: () => void;
+  folders: string[];
 }) {
   const router = useRouter();
+  const [movingTo, setMovingTo] = useState<string | null | undefined>(
+    undefined,
+  );
+  async function move(folder: string | null) {
+    setMovingTo(folder);
+    try {
+      await moveToFolder(trip.id, folder);
+      router.refresh();
+    } finally {
+      setMovingTo(undefined);
+    }
+  }
   const [links, setLinks] = useState<SavedLink[]>(() => parseLinks(trip.link));
   const [savingLinks, setSavingLinks] = useState(false);
 
@@ -591,7 +680,9 @@ function TripDetail({
 
           {structured && (
             <section>
-              <h3 className="mb-3 text-xs font-semibold uppercase tracking-[0.2em] text-muted">Day-by-day plan</h3>
+              <h3 className="mb-3 text-xs font-semibold uppercase tracking-[0.2em] text-muted">
+                Day-by-day plan
+              </h3>
               <TripPlanTimeline plan={structured} start={trip.start_date} />
             </section>
           )}
@@ -623,6 +714,23 @@ function TripDetail({
                   </li>
                 ))}
               </ol>
+            </section>
+          )}
+
+          {phase === "bucket" && (
+            <section className="flex flex-wrap items-center gap-3">
+              <h3 className="text-xs font-semibold uppercase tracking-[0.2em] text-muted">
+                Folder
+              </h3>
+              <FolderSelect
+                value={movingTo !== undefined ? movingTo : folderOf(trip)}
+                names={folders}
+                onChange={move}
+                className="min-h-[38px] rounded-xl border border-border-strong bg-field px-3 text-sm"
+              />
+              {movingTo !== undefined && (
+                <span className="text-xs text-muted">Moving…</span>
+              )}
             </section>
           )}
 
@@ -693,6 +801,19 @@ export function TravelView({ entries }: { entries: LifeEntryRow[] }) {
     id: string | null;
     bucket: boolean;
   } | null>(null);
+  const [savedFolders, setSavedFolders] = useState<string[]>([]);
+  const [activeFolder, setActiveFolder] = useState<string | null>(null);
+
+  // Empty folders live in this browser only (see bucket-folders.ts).
+  // eslint-disable-next-line react-hooks/set-state-in-effect
+  useEffect(() => setSavedFolders(readSavedFolders()), []);
+  function updateSaved(fn: (cur: string[]) => string[]) {
+    setSavedFolders((cur) => {
+      const next = fn(cur);
+      writeSavedFolders(next);
+      return next;
+    });
+  }
 
   // Today's date only on the client, so the server render and the
   // browser never disagree about "days to go" across a timezone edge.
@@ -747,7 +868,19 @@ export function TravelView({ entries }: { entries: LifeEntryRow[] }) {
     ["past", "Past trips", grouped.past.length],
   ];
 
-  const list = grouped[section];
+  const folders = useMemo(
+    () => bucketFolders(grouped.bucket, savedFolders),
+    [grouped.bucket, savedFolders],
+  );
+  const folderNames = folders.map((f) => f.name).filter((n) => n !== UNSORTED);
+  const folderStillThere =
+    activeFolder != null && folders.some((f) => f.name === activeFolder);
+  const shownFolder = folderStillThere ? activeFolder : null;
+
+  const list =
+    section === "bucket" && shownFolder
+      ? inFolder(grouped.bucket, shownFolder)
+      : grouped[section];
 
   return (
     <div className="flex flex-col gap-5">
@@ -825,6 +958,8 @@ export function TravelView({ entries }: { entries: LifeEntryRow[] }) {
           key={`${form.id ?? "new"}-${form.bucket}`}
           trip={editing}
           bucket={form.bucket}
+          folders={folderNames}
+          defaultFolder={shownFolder === UNSORTED ? null : shownFolder}
           onClose={() => setForm(null)}
         />
       )}
@@ -842,13 +977,32 @@ export function TravelView({ entries }: { entries: LifeEntryRow[] }) {
         ))}
       </div>
 
+      {section === "bucket" &&
+        (grouped.bucket.length > 0 || savedFolders.length > 0) && (
+          <BucketFolders
+            places={grouped.bucket}
+            folders={folders}
+            active={shownFolder}
+            onSelect={setActiveFolder}
+            onCreate={(name) => updateSaved((cur) => [...cur, name])}
+            onRenamed={(from, to) =>
+              updateSaved((cur) => [...cur.filter((n) => n !== from), to])
+            }
+            onDeleted={(name) =>
+              updateSaved((cur) => cur.filter((n) => n !== name))
+            }
+          />
+        )}
+
       {list.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-border bg-panel/60 px-6 py-12 text-center">
           <p className="font-serif text-2xl">
             {section === "upcoming"
               ? "No trips on the calendar."
               : section === "bucket"
-                ? "Your bucket list is empty."
+                ? shownFolder
+                  ? `Nothing in ${shownFolder} yet.`
+                  : "Your bucket list is empty."
                 : "No past trips yet."}
           </p>
           <p className="mt-1 text-sm text-muted">
@@ -908,6 +1062,7 @@ export function TravelView({ entries }: { entries: LifeEntryRow[] }) {
           trip={open}
           today={t}
           onClose={() => setOpenId(null)}
+          folders={folderNames}
           onEdit={() => {
             setOpenId(null);
             setForm({ id: open.id, bucket: tripPhase(open, t) === "bucket" });

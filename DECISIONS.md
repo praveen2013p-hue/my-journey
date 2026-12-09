@@ -3383,3 +3383,10 @@ Financial Plan "equipped with the best tools in their segment".
 Verified: `tsc`, `eslint`, `next build` clean; full suite run serially
 599/600 (the known flaky sector-backfill timeout); planner flow driven in
 a browser (add trip → fill days → transport + stay → auto budget → card).
+
+## Personal Space round 3: saving fix, simple/detailed planner, bucket folders, Home
+
+- **Saving failures were schema drift, not code.** The live database was missing migration 0022 (extra books/life_entries columns) and its `life_entries_category_check` did not allow `financial_plan` / `next_action`, so inserts failed with PGRST204 / a check violation. Applied 0022 and the new `0029_life_entries_more_categories.sql` to production with Praveen's approval (2026-12-09). Lesson: check live columns in information_schema before assuming a migration file is applied.
+- **Trip planner Simple vs Detailed** is a `detail` field inside the trip-plan JSON. New plans start Simple (time, what, ₹ per line); older plans open Detailed. Switching never drops data, Simple just hides the extra fields.
+- **Bucket-list folders** use `category_tag` on travel rows (unused before), so no migration. Empty folders live in localStorage until a place goes in. Rename = PATCH every place in the folder; delete = places go back to "Unsorted", never deleted.
+- **Home** is now a front page: an auto-playing glimpse carousel (one slide per section that has data, reusing `components/Carousel.tsx`, CSS-only Ken Burns / rise animations, off for reduced motion) and a "Coming up" agenda of every dated item (trip start, or return while away; target_date elsewhere; journal posts and past trips excluded), grouped Overdue / Today / This week / This month / Later. Pure helpers in `lib/personal-space/agenda.ts`.

@@ -4,6 +4,7 @@ import { dayDate, emptyPlan, joinTripNote, planBudget, sortedItems, splitTripNot
 const plan: TripPlan = {
   v: 1,
   travellers: 2,
+  detail: "detailed",
   days: [
     {
       id: "a",

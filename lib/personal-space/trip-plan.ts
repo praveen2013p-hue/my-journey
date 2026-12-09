@@ -58,14 +58,18 @@ export interface PlanDay {
   items: PlanItem[];
 }
 
+export type PlanDetail = "simple" | "detailed";
+
 export interface TripPlan {
   v: 1;
   travellers: number;
+  /** How the planner shows this trip: a quick list, or every field. Data is the same either way. */
+  detail: PlanDetail;
   days: PlanDay[];
 }
 
 export function emptyPlan(): TripPlan {
-  return { v: 1, travellers: 1, days: [] };
+  return { v: 1, travellers: 1, detail: "simple", days: [] };
 }
 
 function num(x: unknown): number {
@@ -108,7 +112,8 @@ export function splitTripNote(note: string | null | undefined): { notes: string;
         }),
       };
     });
-    return { notes, plan: { v: 1, travellers: Math.max(1, Math.round(num(raw.travellers)) || 1), days } };
+    const detail: PlanDetail = raw.detail === "simple" ? "simple" : "detailed";
+    return { notes, plan: { v: 1, travellers: Math.max(1, Math.round(num(raw.travellers)) || 1), detail, days } };
   } catch {
     return { notes: text.trim(), plan: null };
   }
