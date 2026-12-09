@@ -3347,3 +3347,39 @@ being the known flaky sector-backfill idempotency timeout. Run in
 parallel, many unrelated tests fail with "Unexpected end of JSON input"
 because test files share one temp store file - a pre-existing race, not
 caused by this change.
+
+## Personal Space round 2: bucket list, saved links, trip planner, Dream, Financial Plan
+
+Direct asks: a visible way to add a bucket-list place; saving useful links
+while planning; an advanced trip planner (per day: what, when, which
+transport, fare, where to stay, links, automatic budget); and Dream and
+Financial Plan "equipped with the best tools in their segment".
+
+- **Still no migration.** Everything lives in existing `life_entries`
+  columns:
+  - Saved links: the `link` text column, one `Title | url` per line
+    (`lib/personal-space/links.ts`). Only http(s) URLs are ever rendered.
+  - Trip plan: JSON after a `---trip-plan---` marker at the end of the
+    trip's `note` (`lib/personal-space/trip-plan.ts`); text before it stays
+    the trip's notes. An older "Day 1: ..." text itinerary is converted into
+    planner days when the trip is next edited. The trip's `cost` is set to
+    the plan's total when the plan has costs.
+  - Dream: `category_tag` = life area, `photo_url` = vision-board picture,
+    `cost` = rough cost, milestones as `- [ ] step` lines in `note`.
+  - Financial Plan: `cost` = target in today's money, `price` = saved so
+    far, `category_tag` = goal type. Expected return and inflation are the
+    user's own assumptions, kept in localStorage, not the database.
+  A proper `trip_items` / `goal_contributions` table would allow
+  per-item queries and history; worth it only if those are wanted.
+- **A bucket-list place is just a trip with no dates**, as before; it now
+  has its own button and form (no date fields), and "Start planning" turns
+  it into a dated trip.
+- **Goal health** compares saved vs a straight-line path from the goal's
+  creation to its date (🟢 ≥90%, 🟡 ≥60%, 🔴 below). Goals under 30 days
+  old show "Just started" instead of a misleading verdict. Required SIP uses
+  monthly compounding with start-of-month contributions, matching common
+  Indian SIP calculators. Labelled as estimates, not advice.
+
+Verified: `tsc`, `eslint`, `next build` clean; full suite run serially
+599/600 (the known flaky sector-backfill timeout); planner flow driven in
+a browser (add trip → fill days → transport + stay → auto budget → card).

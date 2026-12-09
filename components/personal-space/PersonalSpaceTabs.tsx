@@ -9,6 +9,8 @@ import { AddBookModal } from "./AddBookModal";
 import { AddNoteModal } from "./AddNoteModal";
 import { CategorySummary, HomeSummary } from "./HomeSummary";
 import { HabitsView } from "./HabitsView";
+import { DreamView } from "./DreamView";
+import { FinancialPlanView } from "./FinancialPlanView";
 import { JournalView } from "./JournalView";
 import { LibraryView } from "./LibraryView";
 import { TravelView } from "./TravelView";
@@ -251,7 +253,13 @@ export function PersonalSpaceTabs({
 
       {tab === "life" && <JournalView entries={lifeEntriesByCategory.life} />}
 
-      {isLifeEntryCategory(tab) && tab !== "travel" && tab !== "life" && (
+      {tab === "dream" && <DreamView entries={lifeEntriesByCategory.dream} />}
+
+      {tab === "financial_plan" && (
+        <FinancialPlanView entries={lifeEntriesByCategory.financial_plan} currentNetWorth={currentNetWorth} />
+      )}
+
+      {isLifeEntryCategory(tab) && !["travel", "life", "dream", "financial_plan"].includes(tab) && (
         <LifeCategoryView
           category={tab}
           label={CATEGORY_LABELS[tab]}
