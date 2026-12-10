@@ -22,7 +22,8 @@ import { BookCard } from "./PersonalSpaceView";
 
 const GROUPING_KEY = "mj.personalSpace.libraryGrouping";
 const DISPLAY_KEY = "mj.personalSpace.libraryDisplay";
-type ShelfDisplay = "covers" | "spines";
+/** covers = new walnut case with face-out covers; spines = spines on the new case; classic = the original shelves. */
+type ShelfDisplay = "covers" | "spines" | "classic";
 const SHELF_PADDING = 28 + 32; // shelf inner padding + two bookends
 const COVERS_PADDING = 36 + 6; // face-out shelf padding + the last book's page edge
 
@@ -232,7 +233,7 @@ function FaceOutBook({
 function columnsFor(width: number, display: ShelfDisplay): number {
   // Face-out covers take more room than spines, so the case gets fewer, wider compartments.
   if (display === "covers") return width >= 1500 ? 3 : width >= 640 ? 2 : 1;
-  if (width >= 1040) return 3;
+  if (width >= (display === "classic" ? 1100 : 1040)) return 3;
   if (width >= 680) return 2;
   return 1;
 }
@@ -263,7 +264,7 @@ function Shelves({
   // the same number of shelves, so a short section shows empty shelves.
   const cols = Math.min(columnsFor(width, display), Math.max(1, shelves.length));
   const gap = 14;
-  const inner = display === "covers" ? width : width - 36;
+  const inner = display === "classic" ? width - 36 : width;
   const compartmentWidth = cols ? (inner - gap * (cols - 1)) / cols : inner;
   const rowWidth = Math.max(140, compartmentWidth - (display === "covers" ? COVERS_PADDING : SHELF_PADDING));
   const coverWidth = width < 520 ? 72 : 92;
@@ -296,7 +297,7 @@ function Shelves({
                   {Array.from({ length: height }, (_, i) => rows[i] ?? []).map((row, i) => (
                     <div key={i} className="ps-shelf">
                       <div className="ps-shelf-back">
-                        {row.length > 0 && display === "spines" && <span className="ps-bookend" aria-hidden="true" />}
+                        {row.length > 0 && display !== "covers" && <span className="ps-bookend" aria-hidden="true" />}
                         {row.map((b) =>
                           display === "covers" ? (
                             <FaceOutBook
@@ -317,7 +318,7 @@ function Shelves({
                             />
                           ),
                         )}
-                        {row.length > 0 && display === "spines" && (
+                        {row.length > 0 && display !== "covers" && (
                           <span className="ps-bookend ml-1" aria-hidden="true" />
                         )}
                       </div>
@@ -450,7 +451,7 @@ export function LibraryView({
       // eslint-disable-next-line react-hooks/set-state-in-effect
       if (stored === "status" || stored === "year" || stored === "genre" || stored === "author") setGrouping(stored);
       const shown = window.localStorage.getItem(DISPLAY_KEY);
-      if (shown === "covers" || shown === "spines") setDisplay(shown);
+      if (shown === "covers" || shown === "spines" || shown === "classic") setDisplay(shown);
     } catch {
       // ignore
     }
@@ -524,6 +525,7 @@ export function LibraryView({
               [
                 ["covers", "Covers"],
                 ["spines", "Spines"],
+                ["classic", "Classic"],
               ] as Array<[ShelfDisplay, string]>
             ).map(([key, label]) => (
               <button
