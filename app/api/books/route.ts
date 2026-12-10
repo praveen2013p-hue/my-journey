@@ -3,6 +3,7 @@ import { getOptionalSession } from "@/lib/auth/dal";
 import { createBook } from "@/lib/db/books";
 import type { BookStatus } from "@/lib/db/schema-types";
 import { isValidReadDate } from "@/lib/personal-space/read-date";
+import { normaliseCoverUrl } from "@/lib/personal-space/covers";
 
 export const dynamic = "force-dynamic";
 
@@ -30,11 +31,15 @@ export async function POST(request: Request): Promise<NextResponse> {
     return NextResponse.json({ error: "invalid_finished_at" }, { status: 400 });
   }
   const finished_at = body?.finished_at ?? undefined;
+  const cover_url = body?.cover_url ? normaliseCoverUrl(body.cover_url) : null;
+  if (body?.cover_url && !cover_url) {
+    return NextResponse.json({ error: "invalid_cover_url" }, { status: 400 });
+  }
 
   if (!title) {
     return NextResponse.json({ error: "invalid_params" }, { status: 400 });
   }
 
-  const book = await createBook(session.userId, { title, author, status, genre, total_pages, finished_at });
+  const book = await createBook(session.userId, { title, author, status, genre, total_pages, finished_at, cover_url });
   return NextResponse.json({ book }, { status: 201 });
 }

@@ -3,6 +3,7 @@ import { getOptionalSession } from "@/lib/auth/dal";
 import { deleteBook, updateBook, type BookUpdateInput } from "@/lib/db/books";
 import type { BookStatus } from "@/lib/db/schema-types";
 import { isValidReadDate } from "@/lib/personal-space/read-date";
+import { normaliseCoverUrl } from "@/lib/personal-space/covers";
 
 export const dynamic = "force-dynamic";
 
@@ -67,6 +68,16 @@ export async function PATCH(
       return NextResponse.json({ error: "invalid_finished_at" }, { status: 400 });
     }
     update.finished_at = body.finished_at;
+  }
+
+  if (body?.cover_url !== undefined) {
+    if (body.cover_url === null || body.cover_url === "") {
+      update.cover_url = null;
+    } else {
+      const cover = normaliseCoverUrl(body.cover_url);
+      if (!cover) return NextResponse.json({ error: "invalid_cover_url" }, { status: 400 });
+      update.cover_url = cover;
+    }
   }
 
   const book = await updateBook(session.userId, id, update);

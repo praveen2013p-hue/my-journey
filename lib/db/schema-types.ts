@@ -437,6 +437,8 @@ export interface BookRow {
   total_pages: number | null;
   /** Set once, the first time status becomes 'finished' - drives the reading-stats panel ("finished this year", pace). Never touched again after that, even if status later changes. */
   finished_at: string | null;
+  /** A real cover image (https), chosen when the book was added or later from the library. Null = a generated cloth cover is drawn. */
+  cover_url: string | null;
   created_at: string;
 }
 
