@@ -30,7 +30,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <SyncThemeFromSettings theme={userSettings.theme} />
         <WelcomeQuote quotes={quotes} name={greetingNameForEmail(session.email)} todaysWords={todaysWords} />
         <Sidebar siteName={appSettings.site_name} email={session.email} navLayout={navLayout} />
-        <div className="flex min-w-0 flex-1 flex-col gap-5 overflow-x-clip overflow-y-clip p-4 md:p-7">{children}</div>
+        <div className="mj-app-content flex min-w-0 flex-1 flex-col gap-5 overflow-x-clip overflow-y-clip p-4 md:p-7">{children}</div>
       </div>
     </LabelsProvider>
   );

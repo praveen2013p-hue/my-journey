@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useMarketRegimes } from "@/lib/use-regime";
 import type { NavLayout } from "@/lib/db/schema-types";
+import { PrivacyToggle } from "./PrivacyToggle";
 import { CommandPalette } from "./search/CommandPalette";
 import { NavLayoutEditor } from "./sidebar/NavLayoutEditor";
 import { NavLink } from "./sidebar/NavLink";
@@ -162,6 +163,7 @@ export function Sidebar({ siteName, email, navLayout }: SidebarProps) {
           )}
         </div>
         <div className={`flex items-center gap-2 ${collapsed ? "flex-col" : ""}`}>
+          <PrivacyToggle className={collapsed ? "mt-1" : "ml-auto"} />
           <ThemeToggleButton compact={collapsed} />
           <SignOutButton compact={collapsed} />
         </div>
@@ -177,6 +179,9 @@ export function Sidebar({ siteName, email, navLayout }: SidebarProps) {
         style={{ viewTransitionName: "mj-topbar" }}
       >
         <span className="font-serif text-xl font-semibold text-gold">{siteName}</span>
+        <span className="ml-auto mr-1">
+          <PrivacyToggle />
+        </span>
         <button
           type="button"
           onClick={() => setMobileOpen(true)}
@@ -246,7 +251,7 @@ function ThemeToggleButton({ compact }: { compact: boolean }) {
       type="button"
       onClick={toggle}
       aria-label="Switch theme"
-      className={`flex min-h-[40px] items-center justify-center rounded-md border border-border-strong bg-panel-alt px-2.5 text-muted hover:bg-panel ${compact ? "mt-1" : "ml-auto"}`}
+      className={`flex min-h-[40px] items-center justify-center rounded-md border border-border-strong bg-panel-alt px-2.5 text-muted hover:bg-panel ${compact ? "mt-1" : ""}`}
     >
       <ThemeIcon />
     </button>

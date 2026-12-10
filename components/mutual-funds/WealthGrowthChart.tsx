@@ -2,6 +2,7 @@
 
 import { AreaSeries, ColorType, createChart, LineSeries, type IChartApi, type Time } from "lightweight-charts";
 import { compactInr } from "@/lib/format-compact-inr";
+import { onPrivacyChange, privateFormatter } from "@/lib/privacy";
 import { useEffect, useRef } from "react";
 
 export interface WealthGrowthPoint {
@@ -44,7 +45,9 @@ export function WealthGrowthChart({ points }: { points: WealthGrowthPoint[] }) {
       rightPriceScale: { borderVisible: false, scaleMargins: { top: 0.12, bottom: 0.04 } },
       timeScale: { borderVisible: false },
       crosshair: { mode: 0 },
-      localization: { priceFormatter: (p: number) => compactInr(p) },
+      // Canvas axis labels have no text nodes for the privacy mask, so the
+      // formatter masks them itself and is re-applied when the mode flips.
+      localization: { priceFormatter: privateFormatter(compactInr) },
       handleScroll: false,
       handleScale: false,
     });
@@ -88,9 +91,13 @@ export function WealthGrowthChart({ points }: { points: WealthGrowthPoint[] }) {
       }
     });
     resizeObserver.observe(containerRef.current);
+    const offPrivacy = onPrivacyChange(() => {
+      chart.applyOptions({ localization: { priceFormatter: privateFormatter(compactInr) } });
+    });
 
     return () => {
       resizeObserver.disconnect();
+      offPrivacy();
       chart.remove();
       chartRef.current = null;
     };
