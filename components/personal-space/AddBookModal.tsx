@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import type { BookStatus } from "@/lib/db/schema-types";
 import { ReadDatePicker, readDateIso, type ReadDateValue } from "./ReadDatePicker";
+import { CoverPicker } from "./CoverPicker";
 
 export const STATUS_LABELS: Record<BookStatus, string> = {
   want_to_read: "Want to read",
@@ -26,6 +27,10 @@ export function AddBookModal({ genreOptions }: { genreOptions: string[] }) {
   });
   const [added, setAdded] = useState<string[]>([]);
   const [keepOpen, setKeepOpen] = useState(false);
+  const [titleText, setTitleText] = useState("");
+  const [authorText, setAuthorText] = useState("");
+  const [cover, setCover] = useState<string | null>(null);
+  const [pickerKey, setPickerKey] = useState(0);
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -53,10 +58,15 @@ export function AddBookModal({ genreOptions }: { genreOptions: string[] }) {
           genre: genre || null,
           total_pages: totalPagesRaw ? Number(totalPagesRaw) : null,
           ...(status === "finished" ? { finished_at: readDateIso(readDate) } : {}),
+          ...(cover ? { cover_url: cover } : {}),
         }),
       });
       if (!res.ok) throw new Error("Couldn't save the book.");
       formRef.current?.reset();
+      setTitleText("");
+      setAuthorText("");
+      setCover(null);
+      setPickerKey((k) => k + 1);
       router.refresh();
       if (keepOpen) {
         // Back-filling a reading history: keep the status and year, clear the rest.
@@ -90,7 +100,7 @@ export function AddBookModal({ genreOptions }: { genreOptions: string[] }) {
           aria-modal="true"
           aria-label="Add book"
         >
-          <div className="w-full max-w-md rounded-xl border border-border bg-panel p-6">
+          <div className="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-xl border border-border bg-panel p-6">
             <div className="mb-4 flex items-center justify-between">
               <h2 className="font-serif text-xl font-semibold">Add book</h2>
               <button
@@ -112,6 +122,9 @@ export function AddBookModal({ genreOptions }: { genreOptions: string[] }) {
                   id="book-title"
                   name="title"
                   required
+                  value={titleText}
+                  onChange={(e) => setTitleText(e.target.value)}
+                  autoComplete="off"
                   className="min-h-[44px] w-full rounded-lg border border-border-strong bg-field px-3 py-2 text-text"
                 />
               </div>
@@ -122,9 +135,12 @@ export function AddBookModal({ genreOptions }: { genreOptions: string[] }) {
                 <input
                   id="book-author"
                   name="author"
+                  value={authorText}
+                  onChange={(e) => setAuthorText(e.target.value)}
                   className="min-h-[44px] w-full rounded-lg border border-border-strong bg-field px-3 py-2 text-text"
                 />
               </div>
+              <CoverPicker key={pickerKey} title={titleText} author={authorText} value={cover} onChange={setCover} />
               <div>
                 <label htmlFor="book-status" className="mb-1 block text-xs text-muted">
                   Status <span className="text-muted">(optional)</span>

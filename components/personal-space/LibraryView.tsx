@@ -15,11 +15,17 @@ import {
 import { readDateLabel, readYear } from "@/lib/personal-space/read-date";
 import { ReadDatePicker, readDateIso, readDateValueFrom, type ReadDateValue } from "./ReadDatePicker";
 import { EmptyState } from "@/components/EmptyState";
+import { findCovers, largeCoverUrl } from "@/lib/personal-space/covers";
+import { CoverPicker } from "./CoverPicker";
 import { STATUS_LABELS } from "./AddBookModal";
 import { BookCard } from "./PersonalSpaceView";
 
 const GROUPING_KEY = "mj.personalSpace.libraryGrouping";
+const DISPLAY_KEY = "mj.personalSpace.libraryDisplay";
+/** covers = new walnut case with face-out covers; spines = spines on the new case; classic = the original shelves. */
+type ShelfDisplay = "covers" | "spines" | "classic";
 const SHELF_PADDING = 28 + 32; // shelf inner padding + two bookends
+const COVERS_PADDING = 36 + 6; // face-out shelf padding + the last book's page edge
 
 function useWidth<T extends HTMLElement>(): [React.RefObject<T | null>, number] {
   const ref = useRef<T>(null);
@@ -114,25 +120,120 @@ function Spine({
   );
 }
 
-/** A generated cloth cover - no cover images are fetched from anywhere (book titles stay private). */
-export function BookCover({ book, className = "" }: { book: BookRow; className?: string }) {
+/** A generated cloth cover, drawn when a book has no real cover image (or it fails to load). */
+function ClothCover({ book, compact }: { book: BookRow; compact?: boolean }) {
   const s = spineStyle(book);
   return (
-    <div className={`ps-book-cover ${className}`} style={{ background: s.color, color: s.ink }}>
-      <div className="absolute inset-3 rounded-sm border" style={{ borderColor: `${s.ink}66` }} />
-      <div className="absolute inset-[18px] rounded-sm border" style={{ borderColor: `${s.ink}33` }} />
-      <div className="relative flex h-full flex-col items-center justify-center gap-3 px-6 text-center">
-        <span className="text-xs tracking-[0.3em] opacity-70">✦ ✦ ✦</span>
-        <span className="font-serif text-2xl font-semibold leading-tight">{book.title}</span>
-        {book.author && <span className="text-xs uppercase tracking-[0.18em] opacity-80">{book.author}</span>}
+    <div className="ps-cloth-cover" style={{ background: s.color, color: s.ink }}>
+      <div className="absolute rounded-sm border" style={{ inset: compact ? 5 : 12, borderColor: `${s.ink}66` }} />
+      {!compact && <div className="absolute inset-[18px] rounded-sm border" style={{ borderColor: `${s.ink}33` }} />}
+      <div
+        className={`relative flex h-full flex-col items-center justify-center text-center ${
+          compact ? "gap-1 px-2" : "gap-3 px-6"
+        }`}
+      >
+        <span className={`${compact ? "text-[7px]" : "text-xs"} tracking-[0.3em] opacity-70`}>✦ ✦ ✦</span>
+        <span
+          className={`font-serif font-semibold leading-tight ${compact ? "line-clamp-4 text-[11px]" : "text-2xl"}`}
+        >
+          {book.title}
+        </span>
+        {book.author && (
+          <span
+            className={`${compact ? "line-clamp-1 text-[7px]" : "text-xs"} uppercase tracking-[0.18em] opacity-80`}
+          >
+            {book.author}
+          </span>
+        )}
       </div>
     </div>
   );
 }
 
+/** The real cover when the book has one, else a generated cloth cover. */
+export function BookCover({
+  book,
+  className = "",
+  compact = false,
+}: {
+  book: BookRow;
+  className?: string;
+  compact?: boolean;
+}) {
+  const [failed, setFailed] = useState<string | null>(null);
+  const url = book.cover_url && failed !== book.cover_url ? book.cover_url : null;
+  return (
+    <div className={`ps-book-cover ${className}`}>
+      {url ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={compact ? url : largeCoverUrl(url)}
+          alt={`Cover of ${book.title}`}
+          loading="lazy"
+          referrerPolicy="no-referrer"
+          className="absolute inset-0 h-full w-full object-cover"
+          onLoad={(e) => {
+            if (e.currentTarget.naturalWidth < 10) setFailed(url);
+          }}
+          onError={() => setFailed(url)}
+        />
+      ) : (
+        <ClothCover book={book} compact={compact} />
+      )}
+    </div>
+  );
+}
+
+/** A book standing face-out on the shelf, like a bookshop display. */
+function FaceOutBook({
+  book,
+  width,
+  active,
+  dimmed,
+  onOpen,
+}: {
+  book: BookRow;
+  width: number;
+  active: boolean;
+  dimmed: boolean;
+  onOpen: () => void;
+}) {
+  const reading = book.status === "reading";
+  const pct =
+    reading && book.total_pages && book.current_page != null
+      ? Math.min(100, Math.round((book.current_page / book.total_pages) * 100))
+      : null;
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      data-active={active}
+      title={`${book.title}${book.author ? ` - ${book.author}` : ""}`}
+      aria-label={`${book.title}${book.author ? ` by ${book.author}` : ""}`}
+      className="ps-faceout"
+      style={{ width, opacity: dimmed ? 0.25 : 1 }}
+    >
+      <BookCover book={book} compact className="ps-faceout-cover" />
+      {reading && <span aria-hidden="true" className="ps-faceout-ribbon" />}
+      {book.rating === 5 && (
+        <span aria-hidden="true" className="ps-faceout-star">
+          ★
+        </span>
+      )}
+      {pct != null && (
+        <span aria-hidden="true" className="ps-faceout-progress">
+          <span style={{ width: `${pct}%` }} />
+        </span>
+      )}
+    </button>
+  );
+}
+
 /** Compartments per row of the bookcase, by available width. */
-function columnsFor(width: number): number {
-  if (width >= 1100) return 3;
+function columnsFor(width: number, display: ShelfDisplay): number {
+  // Face-out covers take more room than spines, so the case gets fewer, wider compartments.
+  if (display === "covers") return width >= 1500 ? 3 : width >= 640 ? 2 : 1;
+  if (width >= (display === "classic" ? 1100 : 1040)) return 3;
   if (width >= 680) return 2;
   return 1;
 }
@@ -140,12 +241,14 @@ function columnsFor(width: number): number {
 function Shelves({
   books,
   grouping,
+  display,
   query,
   selectedId,
   onOpen,
 }: {
   books: BookRow[];
   grouping: ShelfGrouping;
+  display: ShelfDisplay;
   query: string;
   selectedId: string | null;
   onOpen: (id: string) => void;
@@ -159,19 +262,24 @@ function Shelves({
   // Like a real library case: labelled compartments side by side, each
   // filled shelf by shelf. Compartments in the same row of the case get
   // the same number of shelves, so a short section shows empty shelves.
-  const cols = Math.min(columnsFor(width), Math.max(1, shelves.length));
+  const cols = Math.min(columnsFor(width, display), Math.max(1, shelves.length));
   const gap = 14;
-  const compartmentWidth = cols ? (width - 36 - gap * (cols - 1)) / cols : width;
-  const rowWidth = Math.max(140, compartmentWidth - SHELF_PADDING);
+  const inner = display === "classic" ? width - 36 : width;
+  const compartmentWidth = cols ? (inner - gap * (cols - 1)) / cols : inner;
+  const rowWidth = Math.max(140, compartmentWidth - (display === "covers" ? COVERS_PADDING : SHELF_PADDING));
+  const coverWidth = width < 520 ? 72 : 92;
   const packed = shelves.map((shelf) => ({
     shelf,
-    rows: packShelves(shelf.books, (b) => spineStyle(b).width, rowWidth),
+    rows:
+      display === "covers"
+        ? packShelves(shelf.books, () => coverWidth + 4, rowWidth, 14)
+        : packShelves(shelf.books, (b) => spineStyle(b).width, rowWidth),
   }));
   const caseRows: Array<typeof packed> = [];
   for (let i = 0; i < packed.length; i += cols) caseRows.push(packed.slice(i, i + cols));
 
   return (
-    <div ref={ref} className="ps-bookcase">
+    <div ref={ref} className="ps-bookcase" data-display={display}>
       {width > 0 &&
         caseRows.map((caseRow, ri) => {
           const height = Math.max(...caseRow.map((c) => c.rows.length));
@@ -189,17 +297,30 @@ function Shelves({
                   {Array.from({ length: height }, (_, i) => rows[i] ?? []).map((row, i) => (
                     <div key={i} className="ps-shelf">
                       <div className="ps-shelf-back">
-                        {row.length > 0 && <span className="ps-bookend" aria-hidden="true" />}
-                        {row.map((b) => (
-                          <Spine
-                            key={b.id}
-                            book={b}
-                            active={b.id === selectedId}
-                            dimmed={!matches(b)}
-                            onOpen={() => onOpen(b.id)}
-                          />
-                        ))}
-                        {row.length > 0 && <span className="ps-bookend ml-1" aria-hidden="true" />}
+                        {row.length > 0 && display !== "covers" && <span className="ps-bookend" aria-hidden="true" />}
+                        {row.map((b) =>
+                          display === "covers" ? (
+                            <FaceOutBook
+                              key={b.id}
+                              book={b}
+                              width={coverWidth}
+                              active={b.id === selectedId}
+                              dimmed={!matches(b)}
+                              onOpen={() => onOpen(b.id)}
+                            />
+                          ) : (
+                            <Spine
+                              key={b.id}
+                              book={b}
+                              active={b.id === selectedId}
+                              dimmed={!matches(b)}
+                              onOpen={() => onOpen(b.id)}
+                            />
+                          ),
+                        )}
+                        {row.length > 0 && display !== "covers" && (
+                          <span className="ps-bookend ml-1" aria-hidden="true" />
+                        )}
                       </div>
                       <div className="ps-shelf-board">
                         {i === height - 1 && (
@@ -298,7 +419,10 @@ function BookDetail({
             </p>
           </div>
         )}
-        <ReadDateEditor key={book.id} book={book} />
+        <div className="flex flex-wrap items-center gap-2">
+          <ReadDateEditor key={book.id} book={book} />
+          <CoverEditor key={`cover-${book.id}`} book={book} />
+        </div>
         <BookCard book={book} notes={notes} strategyTagNames={strategyTagNames} />
       </div>
     </section>
@@ -316,6 +440,7 @@ export function LibraryView({
   strategyTagNames: string[];
 }) {
   const [grouping, setGrouping] = useState<ShelfGrouping>("status");
+  const [display, setDisplay] = useState<ShelfDisplay>("covers");
   const [query, setQuery] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const detailRef = useRef<HTMLDivElement>(null);
@@ -325,6 +450,8 @@ export function LibraryView({
       const stored = window.localStorage.getItem(GROUPING_KEY);
       // eslint-disable-next-line react-hooks/set-state-in-effect
       if (stored === "status" || stored === "year" || stored === "genre" || stored === "author") setGrouping(stored);
+      const shown = window.localStorage.getItem(DISPLAY_KEY);
+      if (shown === "covers" || shown === "spines" || shown === "classic") setDisplay(shown);
     } catch {
       // ignore
     }
@@ -334,6 +461,15 @@ export function LibraryView({
     setGrouping(next);
     try {
       window.localStorage.setItem(GROUPING_KEY, next);
+    } catch {
+      // ignore
+    }
+  }
+
+  function chooseDisplay(next: ShelfDisplay) {
+    setDisplay(next);
+    try {
+      window.localStorage.setItem(DISPLAY_KEY, next);
     } catch {
       // ignore
     }
@@ -383,20 +519,44 @@ export function LibraryView({
             </button>
           ))}
         </div>
-        <input
-          type="search"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Find a book on the shelves…"
-          className="min-h-[38px] w-64 rounded-full border border-border-strong bg-field px-4 text-sm text-text"
-        />
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-1 rounded-full border border-border-strong bg-panel p-1 text-sm">
+            {(
+              [
+                ["covers", "Covers"],
+                ["spines", "Spines"],
+                ["classic", "Classic"],
+              ] as Array<[ShelfDisplay, string]>
+            ).map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => chooseDisplay(key)}
+                className={`rounded-full px-3 py-1 font-medium transition-colors ${
+                  display === key ? "bg-gold text-bg" : "text-muted hover:text-text"
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Find a book on the shelves…"
+            className="min-h-[38px] w-full rounded-full border border-border-strong bg-field px-4 text-sm text-text sm:w-64"
+          />
+        </div>
       </div>
+
+      <FindCovers books={books} />
 
       {grouping === "year" && <YearStrip books={books} />}
 
-      <Shelves books={books} grouping={grouping} query={query} selectedId={selectedId} onOpen={open} />
+      <Shelves books={books} grouping={grouping} display={display} query={query} selectedId={selectedId} onOpen={open} />
       <p className="-mt-1 text-center text-xs text-muted">
-        Tap a spine to take the book off the shelf. A red ribbon marks what you&apos;re reading now.
+        Tap a book to take it off the shelf. A red ribbon marks what you&apos;re reading now.
       </p>
 
       <div ref={detailRef}>
@@ -528,6 +688,185 @@ function ReadDateEditor({ book }: { book: BookRow }) {
             Remove date
           </button>
         )}
+        <button type="button" onClick={() => setEditing(false)} className="text-sm text-muted hover:text-text">
+          Cancel
+        </button>
+        {error && <span className="text-sm text-neg">{error}</span>}
+      </div>
+    </div>
+  );
+}
+
+/** "Find covers": looks up a real cover for every book that has none yet and saves the best match. */
+const COVERS_SKIPPED_KEY = "mj.personalSpace.coversSkipped";
+
+function readSkipped(): Set<string> {
+  try {
+    return new Set(JSON.parse(window.localStorage.getItem(COVERS_SKIPPED_KEY) ?? "[]") as string[]);
+  } catch {
+    return new Set();
+  }
+}
+
+function FindCovers({ books }: { books: BookRow[] }) {
+  const router = useRouter();
+  // Books already searched with no luck, or waved away with "Not now", don't keep the banner up.
+  const [skipped, setSkipped] = useState<Set<string> | null>(null);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setSkipped(readSkipped());
+  }, []);
+  const missing = skipped ? books.filter((b) => !b.cover_url && !skipped.has(b.id)) : [];
+  const [running, setRunning] = useState(false);
+  const [done, setDone] = useState<{ found: number; tried: number } | null>(null);
+  const [progress, setProgress] = useState(0);
+
+  if (!missing.length && !done) return null;
+
+  function skip(ids: string[]) {
+    const next = new Set([...(skipped ?? []), ...ids]);
+    setSkipped(next);
+    try {
+      window.localStorage.setItem(COVERS_SKIPPED_KEY, JSON.stringify([...next]));
+    } catch {
+      // ignore
+    }
+  }
+
+  async function run() {
+    setRunning(true);
+    setDone(null);
+    let found = 0;
+    const notFound: string[] = [];
+    for (let i = 0; i < missing.length; i++) {
+      setProgress(i);
+      const b = missing[i];
+      const [best] = await findCovers(b.title, b.author, { limit: 1 });
+      if (best) {
+        const res = await fetch(`/api/books/${b.id}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ cover_url: best.url }),
+        });
+        if (res.ok) found++;
+      } else {
+        notFound.push(b.id);
+      }
+    }
+    skip(notFound);
+    setRunning(false);
+    setDone({ found, tried: missing.length });
+    router.refresh();
+  }
+
+  return (
+    <div className="ps-find-covers">
+      <span className="text-lg" aria-hidden="true">
+        ✨
+      </span>
+      <p className="min-w-0 flex-1 text-sm">
+        {running ? (
+          <>
+            Finding covers… <b className="text-gold-light">{progress + 1}</b> of {missing.length}
+          </>
+        ) : done ? (
+          <>
+            Found <b className="text-gold-light">{done.found}</b> of {done.tried} covers.
+            {done.found < done.tried && " The rest keep a cloth cover; open a book to paste its cover."}
+          </>
+        ) : (
+          <>
+            <b className="text-text">{missing.length}</b> book{missing.length === 1 ? "" : "s"} still have a plain cloth
+            cover. Find the original covers?
+          </>
+        )}
+      </p>
+      {!done && !running && (
+        <button
+          type="button"
+          onClick={() => skip(missing.map((b) => b.id))}
+          className="text-sm text-muted hover:text-text"
+        >
+          Not now
+        </button>
+      )}
+      {!done && (
+        <button
+          type="button"
+          onClick={run}
+          disabled={running}
+          className="rounded-full bg-gold px-4 py-1.5 text-sm font-semibold text-bg disabled:opacity-60"
+        >
+          {running ? "Searching…" : "Find covers"}
+        </button>
+      )}
+      {done && (
+        <button
+          type="button"
+          onClick={() => setDone(null)}
+          aria-label="Close"
+          className="text-sm text-muted hover:text-text"
+        >
+          ✕
+        </button>
+      )}
+    </div>
+  );
+}
+
+/** "Change cover" under the open book: pick another found cover, paste a link, or go back to cloth. */
+function CoverEditor({ book }: { book: BookRow }) {
+  const router = useRouter();
+  const [editing, setEditing] = useState(false);
+  const [value, setValue] = useState<string | null>(book.cover_url);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function save() {
+    setSaving(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/books/${book.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ cover_url: value }),
+      });
+      if (!res.ok) throw new Error("Couldn't save the cover.");
+      setEditing(false);
+      router.refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Something went wrong.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  if (!editing) {
+    return (
+      <button
+        type="button"
+        onClick={() => {
+          setValue(book.cover_url);
+          setEditing(true);
+        }}
+        className="rounded-full border border-border-strong px-3 py-1 text-xs text-muted hover:text-text"
+      >
+        🖼 {book.cover_url ? "Change cover" : "Add cover"}
+      </button>
+    );
+  }
+  return (
+    <div className="mj-fade-in flex flex-col gap-2 rounded-xl border border-gold-border bg-gold-wash p-2.5 w-full">
+      <CoverPicker title={book.title} author={book.author ?? ""} value={value} onChange={setValue} autoPick={false} />
+      <div className="flex items-center gap-2">
+        <button
+          type="button"
+          disabled={saving}
+          onClick={save}
+          className="rounded-full bg-gold px-4 py-1.5 text-sm font-semibold text-bg disabled:opacity-60"
+        >
+          {saving ? "Saving…" : "Save"}
+        </button>
         <button type="button" onClick={() => setEditing(false)} className="text-sm text-muted hover:text-text">
           Cancel
         </button>

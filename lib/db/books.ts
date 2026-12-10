@@ -16,6 +16,8 @@ export interface CreateBookInput {
   total_pages: number | null;
   /** A back entry's own read date (see lib/personal-space/read-date.ts); defaults to now when created as finished. */
   finished_at?: string | null;
+  /** Only sent when a cover was found or chosen, so adding a book never depends on the column. */
+  cover_url?: string | null;
 }
 
 /** Newest first - the order a "recently added" list wants. */
@@ -37,9 +39,11 @@ export async function listBooks(userId: string): Promise<BookRow[]> {
 }
 
 export async function createBook(userId: string, input: CreateBookInput): Promise<BookRow> {
+  const { cover_url, ...rest } = input;
   const row = {
     user_id: userId,
-    ...input,
+    ...rest,
+    ...(cover_url ? { cover_url } : {}),
     rating: null,
     review: null,
     key_takeaway: null,
@@ -53,7 +57,7 @@ export async function createBook(userId: string, input: CreateBookInput): Promis
     return data as BookRow;
   }
   return mutateStore((store) => {
-    const full: BookRow = { id: crypto.randomUUID(), created_at: new Date().toISOString(), ...row };
+    const full: BookRow = { id: crypto.randomUUID(), created_at: new Date().toISOString(), cover_url: null, ...row };
     store.books.push(full);
     return full;
   });
@@ -72,6 +76,7 @@ export type BookUpdateInput = Partial<
     | "current_page"
     | "total_pages"
     | "finished_at"
+    | "cover_url"
   >
 >;
 
