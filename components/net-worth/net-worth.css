@@ -1,0 +1,58 @@
+/* Net Worth page (DECISIONS.md, "Net Worth redesign"). Builds on nps.css
+   (tabs, twinkle, drift) and mf.css (bars, pulse). Every animation is
+   opt-in behind prefers-reduced-motion: no-preference. */
+
+.nw-scene { display: block; width: 100%; height: auto; overflow: visible; }
+.nw-scene g { transform-box: fill-box; }
+
+.nw-stack { display: flex; height: 12px; gap: 2px; overflow: hidden; border-radius: 999px; background: var(--color-panel-alt); }
+.nw-stack > span { display: block; height: 100%; transform-origin: 0 50%; }
+.nw-stack > span:first-child { border-radius: 999px 0 0 999px; }
+.nw-stack > span:last-child { border-radius: 0 999px 999px 0; }
+
+.nw-class { position: relative; overflow: hidden; }
+.nw-class::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 4px;
+  background: var(--nw-color, var(--color-gold));
+}
+.nw-badge {
+  display: grid;
+  place-items: center;
+  height: 40px;
+  width: 40px;
+  flex-shrink: 0;
+  border-radius: 12px;
+  font-size: 20px;
+  background: color-mix(in srgb, var(--nw-color, var(--color-gold)) 18%, transparent);
+  border: 1px solid color-mix(in srgb, var(--nw-color, var(--color-gold)) 45%, transparent);
+}
+
+/* Money in vs markets split bar ("what changed") */
+.nw-split { display: flex; height: 10px; gap: 3px; }
+.nw-split > span { display: block; height: 100%; border-radius: 999px; transform-origin: 0 50%; min-width: 4px; }
+
+.nw-year-bar { height: 10px; border-radius: 999px; background: var(--color-panel-alt); overflow: hidden; display: flex; }
+.nw-year-bar > span { display: block; height: 100%; transform-origin: 0 50%; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .nw-rise { animation: nw-rise 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both; transform-origin: 50% 100%; }
+  .nw-window { animation: nw-flicker 3.6s ease-in-out infinite; }
+  .nw-road { animation: mf-stream 1.4s linear infinite; }
+  .nw-stack > span,
+  .nw-split > span,
+  .nw-year-bar > span { animation: mf-bar-in 1s var(--mj-ease-out, cubic-bezier(0.2, 0.7, 0.2, 1)) both; }
+  .nw-card-in { animation: nps-panel-in 0.5s var(--mj-ease-out, ease-out) both; }
+  .nw-class:hover .nw-badge { animation: nps-hop 0.6s ease-out; }
+}
+
+@keyframes nw-rise {
+  from { transform: scaleY(0); opacity: 0.2; }
+  to { transform: scaleY(1); opacity: 1; }
+}
+@keyframes nw-flicker {
+  0%, 100% { opacity: 0.95; }
+  50% { opacity: 0.35; }
+}

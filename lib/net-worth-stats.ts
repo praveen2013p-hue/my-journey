@@ -55,6 +55,8 @@ export interface NetWorthEntity {
   rows: NetWorthRowLike[];
   /** Where clicking this entity's name in the breakdown table should go - that profile's Mutual Funds page, or NPS. */
   href: string;
+  /** Zerodha only: which account (US amounts are already converted to rupees). */
+  market?: "IN" | "US";
 }
 
 export interface NetWorthBreakdownRow {
@@ -66,6 +68,7 @@ export interface NetWorthBreakdownRow {
   gainPct: number | null;
   xirrPct: number | null;
   href: string;
+  market?: "IN" | "US";
 }
 
 export interface NetWorthDashboard {
@@ -270,6 +273,7 @@ export function computeNetWorthBreakdown(entities: NetWorthEntity[]): NetWorthBr
     gainPct: e.dashboard.gainPct,
     xirrPct: e.dashboard.xirrPct,
     href: e.href,
+    ...(e.market ? { market: e.market } : {}),
   }));
 }
 
@@ -306,4 +310,146 @@ export function computeNetWorthView(entities: NetWorthEntity[]): NetWorthView {
     breakdown: computeNetWorthBreakdown(entities),
     chartPoints: computeNetWorthWealthSeries(entities),
   };
+}
+
+/* ------------------------------------------------------------------ */
+/* Net Worth page redesign (DECISIONS.md, "Net Worth redesign"):       */
+/* asset classes, what moved this month, and year by year.            */
+/* ------------------------------------------------------------------ */
+
+export type NetWorthClassId = "mutual_fund" | "nps" | "provident_fund" | "zerodha_in" | "zerodha_us";
+
+export function netWorthClassId(e: { kind: NetWorthEntityKind; market?: "IN" | "US" }): NetWorthClassId {
+  if (e.kind === "zerodha") return e.market === "US" ? "zerodha_us" : "zerodha_in";
+  return e.kind;
+}
+
+/** How much one entity moved between `monthsBack` months before the combined latest month and that month. */
+export interface EntityMove {
+  /** Change in value. */
+  value: number;
+  /** Change in profit/loss only (value minus money in) - the part the markets did. */
+  market: number;
+}
+
+/**
+ * Each entity's move since `monthsBack` months before the combined latest
+ * month, forward-filled the same way as `vsLastMonth` - so the moves add
+ * up exactly to the combined `vsLastMonth`/`gainVsLastMonth` (or the
+ * yearly pair). An entity with nothing at the earlier date counts from 0.
+ * Null for every entity when nothing at all existed back then (same
+ * "nothing to compare against" rule as the combined figure).
+ */
+export function entityMoves(entities: NetWorthEntity[], monthsBack: number): Array<EntityMove | null> {
+  const withEntries = entities.filter((e) => e.dashboard.latestMonth !== null);
+  if (withEntries.length === 0) return entities.map(() => null);
+  const terminal = withEntries.reduce((t, e) => (e.dashboard.latestMonth! > t ? e.dashboard.latestMonth! : t), withEntries[0].dashboard.latestMonth!);
+  const past = shiftMonth(terminal, -monthsBack);
+  if (combinedInvestedAndValueAtOrBefore(withEntries, past) === null) return entities.map(() => null);
+  return entities.map((e) => {
+    if (e.dashboard.latestMonth === null) return null;
+    const now = latestRowAtOrBefore(e.rows, terminal);
+    const then = latestRowAtOrBefore(e.rows, past);
+    const vNow = now?.entry.current_value ?? 0;
+    const iNow = now?.cumulativeInvested ?? 0;
+    const vThen = then?.entry.current_value ?? 0;
+    const iThen = then?.cumulativeInvested ?? 0;
+    return { value: vNow - vThen, market: vNow - iNow - (vThen - iThen) };
+  });
+}
+
+export interface NetWorthClass {
+  id: NetWorthClassId;
+  /** The holdings in this class, same order as passed in (one per family member for mutual funds). */
+  members: Array<NetWorthBreakdownRow & { month: EntityMove | null }>;
+  currentValue: number;
+  invested: number;
+  gainAbs: number;
+  gainPct: number | null;
+  /** Mutual funds: pooled across every profile's own cash flows; otherwise the holding's own XIRR (null where it is not tracked). */
+  xirrPct: number | null;
+  /** Share of the combined value, 0-100. */
+  sharePct: number;
+  month: EntityMove | null;
+  year: EntityMove | null;
+  /** Value at each month (forward-filled), oldest first - for a small trend line. */
+  trend: number[];
+}
+
+function sumMoves(moves: Array<EntityMove | null>): EntityMove | null {
+  if (moves.every((m) => m === null)) return null;
+  return moves.reduce<EntityMove>((s, m) => ({ value: s.value + (m?.value ?? 0), market: s.market + (m?.market ?? 0) }), { value: 0, market: 0 });
+}
+
+const CLASS_ORDER: NetWorthClassId[] = ["mutual_fund", "nps", "provident_fund", "zerodha_in", "zerodha_us"];
+
+/** Groups the entities into kinds of savings (all family mutual funds together), biggest first. */
+export function computeNetWorthClasses(entities: NetWorthEntity[]): NetWorthClass[] {
+  const live = entities.filter((e) => e.dashboard.latestMonth !== null);
+  const total = live.reduce((s, e) => s + (e.dashboard.currentValue ?? 0), 0);
+  const month = entityMoves(live, 1);
+  const year = entityMoves(live, 12);
+  const rows = computeNetWorthBreakdown(live);
+  const classes: NetWorthClass[] = [];
+  for (const id of CLASS_ORDER) {
+    const idx = live.map((e, i) => (netWorthClassId(e) === id ? i : -1)).filter((i) => i >= 0);
+    if (idx.length === 0) continue;
+    const subset = idx.map((i) => live[i]);
+    const currentValue = subset.reduce((s, e) => s + (e.dashboard.currentValue ?? 0), 0);
+    const invested = subset.reduce((s, e) => s + (e.dashboard.totalInvested ?? 0), 0);
+    const gainAbs = currentValue - invested;
+    classes.push({
+      id,
+      members: idx.map((i) => ({ ...rows[i], month: month[i] })),
+      currentValue,
+      invested,
+      gainAbs,
+      gainPct: invested > 0 ? (gainAbs / invested) * 100 : null,
+      xirrPct: id === "mutual_fund" && subset.length > 1 ? computeNetWorthDashboard(subset).xirrPct : subset[0].dashboard.xirrPct,
+      sharePct: total > 0 ? (currentValue / total) * 100 : 0,
+      month: sumMoves(idx.map((i) => month[i])),
+      year: sumMoves(idx.map((i) => year[i])),
+      trend: computeNetWorthWealthSeries(subset).map((p) => p.value),
+    });
+  }
+  return classes.sort((a, b) => b.currentValue - a.currentValue);
+}
+
+export interface NetWorthYear {
+  year: number;
+  /** Value at the last month of that year we have (for the current year: the latest month). */
+  endValue: number;
+  endInvested: number;
+  /** Change since the end of the year before (from 0 for the first year). */
+  change: number;
+  /** Of that change: new money in minus money taken out. */
+  added: number;
+  /** Of that change: what the markets did. */
+  market: number;
+  /** Null for the first year (nothing to compare against). */
+  changePct: number | null;
+}
+
+/** Year-end values from the combined monthly series, oldest first. */
+export function netWorthByYear(points: NetWorthWealthPoint[]): NetWorthYear[] {
+  const lastOfYear = new Map<number, NetWorthWealthPoint>();
+  for (const p of points) lastOfYear.set(Number(p.month.slice(0, 4)), p);
+  const years = Array.from(lastOfYear.keys()).sort((a, b) => a - b);
+  let prev: NetWorthWealthPoint | null = null;
+  return years.map((year) => {
+    const p = lastOfYear.get(year)!;
+    const change = p.value - (prev?.value ?? 0);
+    const added = p.invested - (prev?.invested ?? 0);
+    const row: NetWorthYear = {
+      year,
+      endValue: p.value,
+      endInvested: p.invested,
+      change,
+      added,
+      market: change - added,
+      changePct: prev && prev.value > 0 ? (change / prev.value) * 100 : null,
+    };
+    prev = p;
+    return row;
+  });
 }
