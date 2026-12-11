@@ -3466,3 +3466,16 @@ Direct ask: a PF section under Long-term holdings, like Mutual Funds/NPS: your c
 - **Rates:** built-in EPFO declared rates (FY 2001-02 to FY 2025-26 = 8.25%); later years use the latest rate marked "expected" until EPFO declares one or the user sets their own in the rate editor.
 - **Value shown / Net Worth:** balance plus interest earned so far this year (not yet in the passbook). PF joins Net Worth, the Dashboard brief and Personal Space through `listNetWorthEntities`, kind "provident_fund" (tag "EPF").
 - **Page:** hero (balance, shares, interest, withdrawn, where it came from, balance chart), interest month-by-month bars, year-by-year stacked bars, year table (rate and growth colour-coded), month table per FY with editable entries, and an "If you keep going" projection (same maths, yearly raise %). "Repeat for N months" adds a run of identical contributions in one save.
+
+## 2026-12-11 - Faster app opening
+
+Direct ask: "App is opening slow. Can you make it fast". Measured with a local copy whose fake database adds 150 ms to every call (the real Washington-to-Tokyo delay) and counted how many calls each page has to wait for one after another.
+
+- **Server region back to Tokyo (`vercel.json` `regions: ["hnd1"]`).** Production was answering from `iad1` (Washington, seen in the `x-vercel-id` header) while Supabase is in Tokyo, so every database wait cost ~150 ms. The Dec 9 region change was never merged. Tokyo is also closer to India than Washington. Nightly backup cron is unaffected.
+- **Session check runs alongside the page's reads** (`loadForSession` in `lib/auth/dal.ts`). Reads start from the signed cookie while `verifySession()` checks `auth_sessions`; nothing is returned (so nothing renders) until that check passes, and a signed-out session still goes to /login. Used by the app layout and the main pages.
+- **Mutual fund entries in one query** for Net Worth / Dashboard / Personal Space (`listMutualFundEntriesByProfile`), instead of waiting for the profile list and then one query per profile. Mutual Funds page reads the profile and the profile list together.
+- **Login page** reads session, settings and quotes together; the starter-quote seed check only runs when there are no active quotes (same result as before).
+- **Settings** no longer waits for the sector-map seed check before everything else.
+- **Service worker navigation preload**: the installed app starts fetching the page while the worker wakes up. Offline page unchanged; still no data caching.
+- Result (fake 150 ms database): Dashboard 502 -> 363 ms, Settings 811 -> 518 ms, Personal Space 645 -> 345 ms, Login 489 -> 170 ms; with the Tokyo region each wait drops to a few ms.
+- Not done: the quotes table holds every quote twice (90 rows = 45 x 2, likely two first-ever logins seeding at once) - data change, needs Praveen's yes. dnd-kit still loads with the sidebar (~23 KB). `auth_passwords` missing from the backup table list (test already fails on master).

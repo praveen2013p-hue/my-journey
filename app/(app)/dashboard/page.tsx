@@ -11,7 +11,7 @@ import { VaultRemindersCard } from "@/components/dashboard/VaultRemindersCard";
 import { LiveQuote } from "@/components/inspiration/LiveQuote";
 import { WordOfTheDay } from "@/components/inspiration/WordOfTheDay";
 import { PageHeader } from "@/components/PageHeader";
-import { verifySession } from "@/lib/auth/dal";
+import { loadForSession } from "@/lib/auth/dal";
 import { getBusinessEarnings } from "@/lib/business-earnings-data";
 import { getDashboardData } from "@/lib/dashboard-data";
 import { getDistributionDayCount } from "@/lib/distribution-days";
@@ -36,9 +36,10 @@ export default async function DashboardPage({
 }: {
   searchParams: Promise<{ week?: string }>;
 }) {
-  const session = await verifySession();
   const { week } = await searchParams;
   const [
+    ,
+    [
     data,
     indiaSnapshot,
     usSnapshot,
@@ -51,20 +52,23 @@ export default async function DashboardPage({
     lifeEntries,
     quoteRows,
     wordSentences,
-  ] = await Promise.all([
+    ],
+  ] = await loadForSession((me) =>
+    Promise.all([
       getDashboardData(week),
       getMarketSnapshot("IN"),
       getMarketSnapshot("US"),
       getDistributionDayCount("IN"),
       getDistributionDayCount("US"),
-      getBusinessEarnings(session.userId, "IN"),
-      getBusinessEarnings(session.userId, "US"),
+      getBusinessEarnings(me.userId, "IN"),
+      getBusinessEarnings(me.userId, "US"),
       getUpcomingVaultReminders(),
-      getNetWorthView(session.userId),
-      listLifeEntries(session.userId),
+      getNetWorthView(me.userId),
+      listLifeEntries(me.userId),
       listActiveQuotes().catch(() => []),
-      listWordSentences(session.userId),
-    ]);
+      listWordSentences(me.userId),
+    ]),
+  );
   const clock = istClockNow();
   const quotes = (quoteRows.length > 0 ? quoteRows : QUOTE_SEED).map((q) => ({ text: q.text, author: q.author }));
   const byCategory: Partial<Record<LifeEntryCategory, LifeEntryRow[]>> = {};

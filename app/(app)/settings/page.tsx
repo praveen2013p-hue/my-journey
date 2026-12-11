@@ -16,7 +16,7 @@ import { getPasswordChangedAt, isLoginSecurityAvailable, listAuthSessions } from
 import { KEEP_DAYS as BACKUP_KEEP_DAYS, listBackupLog, listStoredBackups } from "@/lib/backup/run";
 import { isBackupStoreConfigured } from "@/lib/backup/store";
 import { getVaultEncryptionStatus } from "@/lib/vault/encrypt-existing";
-import { verifySession } from "@/lib/auth/dal";
+import { loadForSession } from "@/lib/auth/dal";
 import { isOwnerEmail } from "@/lib/auth/allowed-emails";
 import { getAlertHealth } from "@/lib/alert-health";
 import { getConstituentCounts } from "@/lib/db/sector-constituents";
@@ -157,10 +157,10 @@ export default async function SettingsPage({
     vaultEnc?: string;
   }>;
 }) {
-  const session = await verifySession();
   const sp = await searchParams;
-  await seedSectorMapIfEmpty(SECTOR_MAP_SEED);
   const [
+    session,
+    [
     freshness,
     appSettings,
     health,
@@ -178,25 +178,28 @@ export default async function SettingsPage({
     storedBackups,
     vaultEnc,
     passwordChangedAt,
-  ] = await Promise.all([
+    ],
+  ] = await loadForSession((me) =>
+    Promise.all([
       getFreshnessData(),
       getAppSettings(),
       getAlertHealth(),
       listUnmappedSymbols(),
-      listSectorMap("IN").then((rows) => rows.filter((r) => r.kind === "sector")),
+      seedSectorMapIfEmpty(SECTOR_MAP_SEED).then(() => listSectorMap("IN")).then((rows) => rows.filter((r) => r.kind === "sector")),
       getConstituentCounts("IN"),
       listAllQuotes(),
-      listStrategyTags(session.userId),
+      listStrategyTags(me.userId),
       getZerodhaSession(),
-      getUserSettings(session.userId),
+      getUserSettings(me.userId),
       isLoginSecurityAvailable(),
-      getTwoStepStatus(session.email),
-      listAuthSessions(session.email),
+      getTwoStepStatus(me.email),
+      listAuthSessions(me.email),
       listBackupLog(7).catch(() => []),
       isBackupStoreConfigured() ? listStoredBackups().catch(() => []) : Promise.resolve([]),
       getVaultEncryptionStatus().catch(() => null),
-      getPasswordChangedAt(session.email),
-    ]);
+      getPasswordChangedAt(me.email),
+    ]),
+  );
   const vaultPlainCount = vaultEnc ? vaultEnc.plainItemFields + vaultEnc.plainContactFields + vaultEnc.plainDocuments : 0;
   const vaultEncResult = sp.vaultEnc?.startsWith("ok:") ? sp.vaultEnc.split(":").map(Number) : null;
   const backupStorageReady = isBackupStoreConfigured() && (process.env.NODE_ENV !== "production" || Boolean(process.env.CRON_SECRET));

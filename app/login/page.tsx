@@ -8,11 +8,21 @@ import { listActiveQuotes, seedQuotesIfEmpty } from "@/lib/db/quotes";
 import { QUOTE_SEED } from "@/lib/quotes-seed";
 
 export default async function LoginPage() {
-  const session = await getOptionalSession();
+  // Everything starts at once (speed, Dec 2026). The starter-quote seed
+  // check only runs when there are no active quotes - if any are active the
+  // table can't be empty, so seedQuotesIfEmpty would have done nothing.
+  const [session, appSettings, firstQuoteRows] = await Promise.all([
+    getOptionalSession(),
+    getAppSettings(),
+    listActiveQuotes(),
+  ]);
   if (session) redirect("/dashboard");
 
-  await seedQuotesIfEmpty(QUOTE_SEED);
-  const [appSettings, quoteRows] = await Promise.all([getAppSettings(), listActiveQuotes()]);
+  let quoteRows = firstQuoteRows;
+  if (quoteRows.length === 0) {
+    await seedQuotesIfEmpty(QUOTE_SEED);
+    quoteRows = await listActiveQuotes();
+  }
   const quotes = quoteRows.map((q) => ({ text: q.text, author: q.author }));
   // This page is always dynamically rendered per-request (never statically
   // cached/reused), so a fresh random starting quote each load is exactly

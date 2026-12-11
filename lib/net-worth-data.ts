@@ -1,6 +1,6 @@
 import { currentMonthlySip } from "./wealth-insights";
 import { listMutualFundProfiles } from "./db/mutual-fund-profiles";
-import { listMutualFundEntries } from "./db/mutual-funds";
+import { listMutualFundEntriesByProfile } from "./db/mutual-funds";
 import { listNpsEntries } from "./db/nps";
 import { buildMutualFundView } from "./mutual-fund-stats";
 import { computeNetWorthView, type NetWorthEntity, type NetWorthView } from "./net-worth-stats";
@@ -13,14 +13,16 @@ import { buildPfLedger, currentMonthIst, pfNetWorth } from "./provident-fund";
 
 /** Every Mutual Fund profile + NPS + Provident Fund + Zerodha (start-of-year balance) - shared by Net Worth, the Dashboard's wealth brief and Personal Space. */
 export async function listNetWorthEntities(userId: string): Promise<{ entities: NetWorthEntity[]; monthlySip: number }> {
-  const [profiles, npsEntries, zerodha, pfEntries, pfRates] = await Promise.all([
+  // All reads start together (one round trip to the database, not two).
+  const [profiles, entriesByProfile, npsEntries, zerodha, pfEntries, pfRates] = await Promise.all([
     listMutualFundProfiles(userId),
+    listMutualFundEntriesByProfile(userId),
     listNpsEntries(userId),
     listZerodhaInvestments(userId),
     listPfEntries(userId),
     listPfRates(userId),
   ]);
-  const mfEntriesByProfile = await Promise.all(profiles.map((profile) => listMutualFundEntries(userId, profile.id)));
+  const mfEntriesByProfile = profiles.map((profile) => entriesByProfile.get(profile.id) ?? []);
 
   const entities: NetWorthEntity[] = profiles.map((profile, i) => {
     const { dashboard, rows } = buildMutualFundView(mfEntriesByProfile[i]);
