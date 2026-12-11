@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { NegativeAmountNoteButton } from "@/components/NegativeAmountNoteButton";
 import { formatMoney } from "@/lib/format-money";
+import { WithdrawalKindSelect, kindPayload } from "./WithdrawalKindSelect";
 
 function defaultMonthValue(): string {
   const now = new Date();
@@ -21,6 +22,7 @@ export function AddEntryModal() {
   const [stpText, setStpText] = useState("");
   const [otherText, setOtherText] = useState("");
   const [negativeAmountNote, setNegativeAmountNote] = useState("");
+  const [kind, setKind] = useState("");
   const formRef = useRef<HTMLFormElement>(null);
 
   const toNum = (text: string) => (text.trim() === "" ? 0 : Number(text));
@@ -73,6 +75,7 @@ export function AddEntryModal() {
           stp_amount: toNum(stpText),
           other_amount: toNum(otherText),
           withdrawal: withdrawal === "" ? 0 : Number(withdrawal),
+          ...kindPayload(withdrawal === "" ? 0 : Number(withdrawal), kind, null),
           planned_amount: plannedAmount === "" ? null : Number(plannedAmount),
           current_value: currentValue,
           notes: notes || null,
@@ -232,6 +235,9 @@ export function AddEntryModal() {
                   placeholder="0"
                   className="min-h-[44px] w-full rounded-lg border border-border-strong bg-field px-3 py-2 text-text"
                 />
+                <div className="mt-1.5">
+                  <WithdrawalKindSelect value={kind} onChange={setKind} />
+                </div>
               </div>
 
               <div>

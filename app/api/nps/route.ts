@@ -1,6 +1,10 @@
 import { NextResponse } from "next/server";
 import { getOptionalSession } from "@/lib/auth/dal";
 import { listNpsEntries, upsertNpsEntry } from "@/lib/db/nps";
+import type { NpsWithdrawalKind } from "@/lib/db/schema-types";
+
+const WITHDRAWAL_KINDS: NpsWithdrawalKind[] = ["partial", "tier2", "exit", "other"];
+
 
 export const dynamic = "force-dynamic";
 
@@ -40,6 +44,13 @@ export async function POST(request: Request): Promise<NextResponse> {
 
   const withdrawalRaw = body?.withdrawal;
   const withdrawal = withdrawalRaw === null || withdrawalRaw === undefined || withdrawalRaw === "" ? 0 : Number(withdrawalRaw);
+  // Withdrawal type (migration 0035): only passed on when the client sent it,
+  // and forced to null when nothing was withdrawn.
+  const kindRaw = body?.withdrawal_kind;
+  const kindGiven = kindRaw !== undefined;
+  if (kindGiven && kindRaw !== null && !WITHDRAWAL_KINDS.includes(kindRaw)) {
+    return NextResponse.json({ error: "invalid_withdrawal_kind" }, { status: 400 });
+  }
   const plannedAmountRaw = body?.planned_amount;
   const plannedAmount =
     plannedAmountRaw === null || plannedAmountRaw === undefined || plannedAmountRaw === "" ? null : Number(plannedAmountRaw);
@@ -71,6 +82,7 @@ export async function POST(request: Request): Promise<NextResponse> {
     stp_amount: stpAmount,
     other_amount: otherAmount,
     withdrawal,
+    ...(kindGiven ? { withdrawal_kind: withdrawal > 0 ? (kindRaw as NpsWithdrawalKind | null) : null } : {}),
     planned_amount: plannedAmount,
     current_value: currentValue,
     notes,

@@ -1,0 +1,209 @@
+/* NPS page: cartoons, tabs and the planner (DECISIONS.md, "NPS redesign").
+   Kept out of globals.css like personal-space.css. Every animation is
+   opt-in behind prefers-reduced-motion: no-preference. */
+
+.nps-scene {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.nps-scene g,
+.nps-rule-icon g {
+  transform-box: fill-box;
+}
+
+/* Tabs: equal-width segments with one gold pill that slides */
+.nps-tabs {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--nps-tab-count, 4), minmax(0, 1fr));
+  gap: 0;
+  padding: 4px;
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+  background: var(--color-panel-alt);
+}
+.nps-tab-pill {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 4px;
+  width: calc((100% - 8px) / var(--nps-tab-count, 4));
+  border-radius: 12px;
+  border: 1px solid var(--color-gold-border);
+  background: linear-gradient(180deg, var(--color-gold-wash-strong), var(--color-gold-wash));
+  box-shadow: 0 6px 18px -10px rgb(201 162 74 / 0.6);
+  transform: translateX(calc(100% * var(--nps-tab-index, 0)));
+}
+.nps-tab {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  min-height: 48px;
+  min-width: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 12px;
+  color: var(--color-muted);
+  font-size: 14px;
+  font-weight: 600;
+}
+.nps-tab[aria-selected="true"] {
+  color: var(--color-gold-light);
+}
+.nps-tab:focus-visible {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 2px;
+}
+.nps-tab-emoji {
+  display: inline-block;
+  font-size: 18px;
+  line-height: 1;
+}
+
+/* Range sliders in the planner */
+.nps-range {
+  width: 100%;
+  accent-color: #c9a24a;
+}
+
+.nps-dot {
+  height: 12px;
+  width: 12px;
+  border-radius: 999px;
+  border: 2px solid var(--color-gold-border);
+}
+.nps-dot[data-used="true"] {
+  background: var(--color-gold);
+  border-color: var(--color-gold);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .nps-tab-pill {
+    transition: transform 0.45s var(--mj-ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+  }
+  .nps-tab[aria-selected="true"] .nps-tab-emoji {
+    animation: nps-hop 0.6s var(--mj-ease-out, ease-out);
+  }
+  .nps-panel {
+    animation: nps-panel-in 0.45s var(--mj-ease-out, ease-out) both;
+  }
+
+  .nps-bob { animation: nps-bob 3.2s ease-in-out infinite; }
+  .nps-sway { animation: nps-sway 3s ease-in-out infinite; transform-origin: 50% 100%; }
+  .nps-sway-tree { animation: nps-sway-tree 5s ease-in-out infinite; transform-origin: 50% 100%; }
+  .nps-wiggle { animation: nps-sway 1.6s ease-in-out infinite; transform-origin: 0% 50%; }
+  .nps-blink { animation: nps-blink 4.5s infinite; transform-origin: center; }
+  .nps-twinkle { animation: nps-twinkle 2.4s ease-in-out infinite; transform-origin: center; }
+  .nps-coin-drop { animation: nps-coin-drop 3.2s cubic-bezier(0.55, 0, 0.75, 0.3) infinite; }
+  .nps-shadow { animation: nps-shadow 3.2s ease-in-out infinite; transform-origin: center; }
+  .nps-spin-slow { animation: nps-spin 18s linear infinite; transform-origin: center; }
+  .nps-drift { animation: nps-drift 14s ease-in-out infinite alternate; }
+  .nps-leaf-fall { animation: nps-leaf-fall 5s ease-in infinite; }
+  .nps-wave { animation: nps-wave 2.4s linear infinite; }
+  .nps-level { transition: transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1); }
+  .nps-bubble { animation: nps-bubble 2.6s ease-in infinite; }
+  .nps-hop { animation: nps-hop 1.8s ease-in-out infinite; }
+  .nps-flame { animation: nps-flame 0.9s ease-in-out infinite alternate; transform-origin: 50% 100%; }
+  .nps-flip { animation: nps-flip 4s ease-in-out infinite; transform-origin: center; }
+  .nps-smoke { animation: nps-smoke 2.4s ease-out infinite; }
+  .nps-wobble { animation: nps-wobble 3s ease-in-out infinite; transform-origin: center; }
+  .nps-rule-card:hover .nps-rule-icon { animation: nps-hop 0.6s ease-out; }
+  .nps-grow-in { animation: nps-grow-in 0.9s var(--mj-ease-out, ease-out) both; transform-origin: 0 100%; }
+
+  .nps-delay-1 { animation-delay: 0.8s; }
+  .nps-delay-2 { animation-delay: 1.6s; }
+}
+
+@keyframes nps-panel-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes nps-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
+@keyframes nps-sway {
+  0%, 100% { transform: rotate(-4deg); }
+  50% { transform: rotate(4deg); }
+}
+@keyframes nps-sway-tree {
+  0%, 100% { transform: rotate(-1.5deg); }
+  50% { transform: rotate(1.5deg); }
+}
+@keyframes nps-blink {
+  0%, 92%, 100% { transform: scaleY(1); }
+  95% { transform: scaleY(0.1); }
+}
+@keyframes nps-twinkle {
+  0%, 100% { opacity: 0.25; transform: scale(0.7); }
+  50% { opacity: 1; transform: scale(1.1); }
+}
+@keyframes nps-coin-drop {
+  0% { transform: translate(17px, 0); opacity: 0; }
+  10% { opacity: 1; }
+  55% { transform: translate(17px, 84px); opacity: 1; }
+  62%, 100% { transform: translate(17px, 90px) scale(0.4); opacity: 0; }
+}
+@keyframes nps-shadow {
+  0%, 100% { transform: scaleX(1); opacity: 0.25; }
+  50% { transform: scaleX(0.92); opacity: 0.18; }
+}
+@keyframes nps-spin {
+  to { transform: rotate(360deg); }
+}
+@keyframes nps-drift {
+  from { transform: translateX(-10px); }
+  to { transform: translateX(60px); }
+}
+@keyframes nps-leaf-fall {
+  0% { transform: translate(0, -70px) rotate(0); opacity: 0; }
+  15% { opacity: 1; }
+  80% { transform: translate(14px, 0) rotate(160deg); opacity: 1; }
+  100% { transform: translate(14px, 0) rotate(180deg); opacity: 0; }
+}
+@keyframes nps-wave {
+  from { transform: translateX(0); }
+  to { transform: translateX(60px); }
+}
+@keyframes nps-bubble {
+  0% { transform: translateY(80px); opacity: 0; }
+  30% { opacity: 0.6; }
+  100% { transform: translateY(0); opacity: 0; }
+}
+@keyframes nps-hop {
+  0%, 100% { transform: translateY(0); }
+  40% { transform: translateY(-6px); }
+}
+@keyframes nps-flame {
+  from { transform: scale(0.85, 0.9); opacity: 0.8; }
+  to { transform: scale(1.1, 1.15); opacity: 1; }
+}
+@keyframes nps-flip {
+  0%, 40% { transform: rotate(0); }
+  50%, 90% { transform: rotate(180deg); }
+  100% { transform: rotate(360deg); }
+}
+@keyframes nps-smoke {
+  0% { transform: translateY(4px); opacity: 0; }
+  40% { opacity: 1; }
+  100% { transform: translateY(-6px); opacity: 0; }
+}
+@keyframes nps-wobble {
+  0%, 100% { transform: rotate(-5deg); }
+  50% { transform: rotate(5deg); }
+}
+@keyframes nps-grow-in {
+  from { transform: scaleY(0); }
+}
+
+@media (max-width: 639px) {
+  .nps-tab {
+    flex-direction: column;
+    gap: 2px;
+    min-height: 56px;
+    font-size: 11.5px;
+  }
+}
