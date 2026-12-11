@@ -205,20 +205,3 @@ export function MoneyTank({
     </svg>
   );
 }
-
-/** Small icon-style scene for the Invested funds teaser and empty state: a basket of coins. */
-export function FundBasket({ count = 3 }: { count?: number }) {
-  const n = Math.max(1, Math.min(7, count));
-  return (
-    <svg viewBox="0 0 120 100" className="mf-scene" aria-hidden="true">
-      {Array.from({ length: n }, (_, i) => (
-        <g key={i} className="nps-bob" style={{ animationDelay: `${i * 0.25}s` }}>
-          <circle cx={30 + ((i * 11) % 60)} cy={40 - (i % 3) * 6} r="9" fill={["#5fae69", "#c9a24a", "#6c8ec9", "#a77bd1", "#3f8f7a", "#e3c173", "#b98a5a"][i]} stroke={INK} strokeWidth="1.5" />
-        </g>
-      ))}
-      <path d="M14 48 H106 L96 90 H24Z" fill="#b07a45" stroke={INK} strokeWidth="2" />
-      <path d="M22 60 H98 M26 74 H94" stroke={INK} strokeWidth="1.4" opacity="0.5" />
-      <path d="M34 48 Q60 8 86 48" fill="none" stroke={INK} strokeWidth="3" />
-    </svg>
-  );
-}

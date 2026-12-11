@@ -2,8 +2,8 @@
 
 import { useMemo } from "react";
 import { compactInr } from "@/lib/format-compact-inr";
-import { perpetualSwp, runPlan } from "@/lib/mf-swp";
-import { FundBasket, MoneyTank } from "./MfCartoons";
+import { runPlan } from "@/lib/mf-swp";
+import { MoneyTank } from "./MfCartoons";
 import { goToMfTab, type MfTabId } from "./MfTabs";
 import { useMf } from "./mf-plan";
 import { plannerInput } from "./MfPlanner";
@@ -22,26 +22,24 @@ function Teaser({ tab, eyebrow, title, body, art }: { tab: MfTabId; eyebrow: str
   );
 }
 
-/** Three cards that summarise, and open, the Invested funds, Withdrawal and Planner tabs. */
+/** Two cards that summarise, and open, the Withdrawal and Planner tabs. */
 export function MfTeasers() {
   const mf = useMf();
-  const { base, plan, summary } = mf;
-  const forever = useMemo(() => perpetualSwp(base.currentValue, plan.swpReturnPct, plan.inflationPct), [base.currentValue, plan.swpReturnPct, plan.inflationPct]);
+  const { base, plan } = mf;
+  const corpus = plan.swpCorpus ?? base.currentValue;
+  const monthly = plan.swpMonthly ?? Math.round((corpus * 0.04) / 12 / 500) * 500;
+  const swp = useMemo(
+    () => runPlan({ corpus, sip: 0, sipStepUpPct: 0, growYears: 0, swpMonthly: monthly, swpStepUpPct: 0, swpYears: plan.swpYears, returnPct: plan.swpReturnPct, swpReturnPct: plan.swpReturnPct }),
+    [corpus, monthly, plan.swpYears, plan.swpReturnPct],
+  );
   const journey = useMemo(() => runPlan(plannerInput(mf)), [mf]);
   return (
-    <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-      <Teaser
-        tab="funds"
-        eyebrow="Invested funds"
-        title={summary.count ? `${summary.active} fund${summary.active === 1 ? "" : "s"} running` : "Add your funds"}
-        body={summary.count ? `${compactInr(summary.monthlySip)}/mo SIP across them` : "Track each scheme, its SIP and live NAV"}
-        art={<FundBasket count={summary.count || 3} />}
-      />
+    <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
       <Teaser
         tab="withdrawal"
-        eyebrow="SWP you can do today"
-        title={`${compactInr(forever)}/mo`}
-        body="Rises with inflation, never runs out (estimate)"
+        eyebrow="SWP calculator"
+        title={`${compactInr(monthly)}/mo`}
+        body={swp.depletedAfterMonths === null ? `🟢 ${compactInr(swp.endValue)} left after ${plan.swpYears} yrs at ${plan.swpReturnPct}%` : `🔴 Runs out in ${Math.round(swp.depletedAfterMonths / 12)} yrs`}
         art={<MoneyTank level={0.7} />}
       />
       <Teaser
