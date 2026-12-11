@@ -3,42 +3,41 @@
 A private swing-trading workspace for Praveen and his wife — built from
 `BRIEF.md`. This README is written for Praveen, not assuming you write code.
 
-## What's built (Phases 1, 2 and 3 - everything in BRIEF.md)
+## What's built
 
-- Sign-in restricted to two Google accounts (allow-listed by email)
-- A webhook that receives your TradingView alerts (stock alerts and the
-  weekly sector-board snapshot) and stores them
-- Breakouts and Pullbacks pages: filter by week, date range, market, grade,
-  sector, industry; live/last prices; a detail panel per stock with a
-  weekly chart, your own notes, and fundamentals when the alert includes them
-- Sectors page: ranked table (Stage, Mansfield RS, 4/13/26/52-week RS
-  change, traded value, 1-week deltas), focus-star rule, India/US toggle
-- Dashboard: this week's triggers, top focus sectors, market regime light,
-  open trades and P&L (India and US always kept separate)
-- Journal: log buy/sell trades, strategy tags, win rate/expectancy/
-  per-strategy results, open and closed tabs
-- Weekly Review: an auto-generated summary of each week (triggers, focus
-  sector changes, trades, win rate) plus your own free-text reflection
-- Performance: time-frame and market filters, trade stats (win rate,
-  profit factor, max drawdown, equity curve...), "if I had held" vs. your
-  actual exits, and how every triggered stock performed whether you bought
-  it or not
-- Settings: alert health, symbol mapping, sector constituents upload,
-  login-page quotes manager, strategy tags manager, Zerodha connection
-  status, and CSV/Excel downloads of your alerts, trades and sector data
-- The "New since last visit" banner and badges, data-freshness strip,
-  market-regime red banner
-- A login page, sidebar, dark/light theme — matching your `design/` reference
+- Private sign-in: username + password per account (`LOGIN_USERS`, scrypt
+  hashes, never plain passwords), tied to the two emails in `ALLOWED_EMAILS`
+- Trading: Dashboard, Breakouts, Pullbacks, Sectors, Watchlist, Alert rules,
+  fed by your TradingView webhook alerts and live/last prices
+- Money: Net Worth, Mutual Funds, NPS, Zerodha, India and US market
+  business (India ₹ and US $ are never added together)
+- Personal Space: Home, Journal, Travel and trip planner, Habits, Books
+  library, Dream board, Financial plan, Year in review
+- Vault: family documents, accounts and contacts (identifiers encrypted)
+- Settings: rename pages, theme, quotes, alert health, data downloads
+- Privacy button (eye icon or Shift+H) hides every amount, keeps %
+- Installable on your phone as an app (PWA)
 
-Every default I picked instead of stopping to ask - and every place a
-real account (Supabase, Zerodha) is still needed before something becomes
-fully real instead of mock data - is written down in `DECISIONS.md`.
+Every choice made along the way is written down in `DECISIONS.md`.
+
+## Security (Dec 2026 pass)
+
+- Every page and API checks the signed session cookie; sessions end after
+  30 days on the server too, not just in the browser.
+- Sign-in locks for 15 minutes after 5 wrong tries from one place
+  (15 for one username).
+- Security headers on every page (CSP, no framing, HSTS, no-sniff, noindex).
+- API writes from other websites are refused; only TradingView's webhook
+  is allowed in from outside, and it needs `WEBHOOK_SECRET`.
+- Database: row-level security is on for every table; the app talks to it
+  only from the server.
+- Emergency "sign everyone out": change `MOCK_AUTH_SECRET` in Vercel and
+  redeploy.
 
 ## Running it right now, with no setup
 
-The app works today with **no Supabase project and no real Google
-sign-in** — it falls back to a local file for storage and a "pick your
-account" button instead of "Continue with Google" (see `DECISIONS.md`).
+The app works with **no Supabase project** — it falls back to a local file
+for storage (see `DECISIONS.md`).
 This is fine for trying it out, but on a Vercel deployment without
 Supabase that local file isn't reliable storage (more on this under
 "Setting up Supabase" below) - it's there so you can look around and try
@@ -49,11 +48,13 @@ npm install
 cp .env.example .env.local
 ```
 
-Open `.env.local` and set just these two lines (anything else can stay
-blank for now):
+Open `.env.local` and set just these lines (anything else can stay
+blank for now). The `LOGIN_USERS` hash comes from `hashPassword()` in
+`lib/auth/password.ts`:
 
 ```
 ALLOWED_EMAILS=you@gmail.com,yourwife@gmail.com
+LOGIN_USERS=your.username:scrypt:<salt>:<hash>
 WEBHOOK_SECRET=pick-any-long-random-text
 MOCK_AUTH_SECRET=pick-any-other-long-random-text
 ```
@@ -64,8 +65,8 @@ Then:
 npm run dev
 ```
 
-Open <http://localhost:3000> — you'll land on the login page and can pick
-one of your two emails to "sign in." Try it from your phone's browser on
+Open <http://localhost:3000> — you'll land on the login page; sign in with
+your username and password. Try it from your phone's browser on
 the same Wi-Fi too (BRIEF.md asked for mobile-friendly).
 
 ### Try the webhook with sample data
@@ -97,7 +98,7 @@ npm test
 120+ tests cover the Weinstein stage/RS math, the Quality Score, the
 webhook (secret check, a repeated alert updating in place rather than
 duplicating, rate-limiting only wrong-secret requests, partial sector
-snapshots), and the Journal/Performance trade math (win rate, expectancy,
+snapshots), and the trade math (win rate, expectancy,
 profit factor, max drawdown).
 
 ### TradingView alert message format
@@ -183,9 +184,10 @@ nothing requires all of them at once.
 
 | Variable | What it's for | How to get it |
 |---|---|---|
-| `ALLOWED_EMAILS` | The only two Google accounts allowed in | Just type them, comma-separated |
+| `ALLOWED_EMAILS` | The only two accounts allowed in (first one is the owner) | Just type them, comma-separated |
+| `LOGIN_USERS` | Usernames + scrypt password hashes, same order as `ALLOWED_EMAILS` | `username:scrypt:<salt>:<hash>,...` from `hashPassword()` in `lib/auth/password.ts` |
 | `WEBHOOK_SECRET` | TradingView proves it's really your alert | Make up any long random string yourself (don't reuse the old Google-Sheet one) |
-| `MOCK_AUTH_SECRET` | Phase 1 only — signs the temporary login cookie | Make up any long random string |
+| `MOCK_AUTH_SECRET` | Signs the login cookie; changing it signs everyone out | Make up any long random string |
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` | Your database | See "Setting up Supabase" below |
 | `KITE_API_KEY`, `KITE_API_SECRET` | Zerodha India market data (never places orders) | See "Setting up Zerodha Kite Connect" below |
 | `TOKEN_ENC_KEY` | Encrypts your Kite login token at rest | Make up any 32+ character random string |
@@ -210,17 +212,6 @@ nothing requires all of them at once.
    reliably on a Vercel deployment - without Supabase, the local-file
    store lives in `/tmp` on Vercel, which is wiped on every cold start
    and isn't shared between concurrent requests (see `DECISIONS.md`).
-
-### Setting up Google OAuth (for real sign-in, after Supabase exists)
-
-1. In your Supabase project, go to **Authentication → Providers → Google**
-   and turn it on.
-2. In the [Google Cloud Console](https://console.cloud.google.com/), create
-   an OAuth client (Web application). Add your site's URL (the Vercel link)
-   and Supabase's callback URL (shown on that same Supabase page) as
-   authorized redirect URIs.
-3. Paste the Google **Client ID** and **Client Secret** into that same
-   Supabase provider screen.
 
 ### Setting up Zerodha Kite Connect (India live data)
 
@@ -272,7 +263,7 @@ project:
    make your wife sign in with a Vercel account just to reach the login
    page, which has nothing to do with this app's own two-email sign-in.
 5. Deploy. Use the resulting `https://....vercel.app` URL as your site's
-   final URL for the Google OAuth and Kite redirect settings above, and as
+   final URL for the Kite redirect setting above, and as
    the webhook URL in your TradingView alerts
    (`https://<your-site>/api/webhooks/tradingview`).
 
@@ -289,8 +280,9 @@ project:
 ## Project layout
 
 ```
-app/              Next.js pages (Dashboard, Breakouts, Pullbacks, Sectors,
-                   Journal, Weekly Review, Performance, Settings) and API routes
+app/(app)/         Signed-in pages (Dashboard, Breakouts, Pullbacks, Sectors,
+                   Watchlist, money pages, Personal Space, Vault, Settings)
+app/api/           API routes (all check the session; webhooks check the secret)
 app/api/export/    CSV/.xlsx download endpoints (Settings -> Data downloads)
 components/        React components, one subfolder per page
 lib/               Business logic: Weinstein calculations, Quality Score,

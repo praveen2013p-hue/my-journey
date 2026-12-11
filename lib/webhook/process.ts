@@ -88,9 +88,11 @@ export async function processWebhookQuickPath(
   const { secret: _secret, ...bodyWithoutSecret } = parsed;
 
   if (!secretOk) {
-    const limited = tooLargeOrRateLimited(rawBody, clientKey);
-    await insertAlertRaw(bodyWithoutSecret, false, limited ? "rate_limited" : "invalid_secret");
-    if (limited) return { status: 429, body: { error: "rate_limited" } };
+    // A rate-limited caller gets nothing stored at all (security pass,
+    // Dec 2026): logging every throttled request would let a scanner fill
+    // alerts_raw with junk.
+    if (tooLargeOrRateLimited(rawBody, clientKey)) return { status: 429, body: { error: "rate_limited" } };
+    await insertAlertRaw(bodyWithoutSecret, false, "invalid_secret");
     return { status: 401, body: { error: "unauthorized" } };
   }
 

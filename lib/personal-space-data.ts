@@ -10,7 +10,7 @@ import { listLifeEntries } from "./db/life-entries";
 import { listAllPersonalNotes } from "./db/personal-notes";
 import { isWordNote } from "./inspiration/daily";
 import type { BookRow, HabitRow, LifeEntryCategory, LifeEntryRow, PersonalNoteRow } from "./db/schema-types";
-import { computeHabitStats, periodKeyFor, type HabitStats } from "./habit-stats";
+import { computeHabitStats, type HabitStats } from "./habit-stats";
 import { listNetWorthEntities } from "./net-worth-data";
 import { computeNetWorthView } from "./net-worth-stats";
 import { listStrategyTags } from "./db/strategy-tags";
@@ -109,5 +109,3 @@ export async function getPersonalSpacePageData(userId: string): Promise<Personal
     currentNetWorth,
   };
 }
-
-export { periodKeyFor };

@@ -26,7 +26,7 @@ const uid = () =>
     ? crypto.randomUUID()
     : String(Math.random()).slice(2);
 
-export function rupees(n: number): string {
+function rupees(n: number): string {
   return `₹${Math.round(n).toLocaleString("en-IN")}`;
 }
 
@@ -420,7 +420,7 @@ const BUDGET_LABEL: Record<ItemKind | "stay", string> = {
   other: "🧾 Other",
 };
 
-export function BudgetSummary({
+function BudgetSummary({
   plan,
   start,
   sticky = false,

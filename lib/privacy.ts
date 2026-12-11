@@ -14,8 +14,8 @@
  */
 
 export const PRIVACY_COOKIE = "mj_privacy";
-export const PRIVACY_EVENT = "mj-privacy-change";
-export const MASK = "••••";
+const PRIVACY_EVENT = "mj-privacy-change";
+const MASK = "••••";
 
 /**
  * A currency symbol followed by a number, with an optional sign before it and

@@ -97,7 +97,7 @@ export interface MutualFundView {
  * not a one-time plan solved for a target age - this is how the rate is
  * commonly understood and applied in practice.
  */
-export const SWP_ANNUAL_RATE_PCT = 4;
+const SWP_ANNUAL_RATE_PCT = 4;
 
 export function periodChange(current: number, previous: number): PeriodChange {
   return {

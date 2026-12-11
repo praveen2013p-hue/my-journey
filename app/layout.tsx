@@ -25,6 +25,9 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: "#16171a",
+  // Lets the phone layout reach under the notch / home bar; the top bar,
+  // drawer and dock pad themselves with env(safe-area-inset-*).
+  viewportFit: "cover",
 };
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {

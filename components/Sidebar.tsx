@@ -1,9 +1,10 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMarketRegimes } from "@/lib/use-regime";
 import type { NavLayout } from "@/lib/db/schema-types";
+import { MobileDock } from "./mobile/MobileDock";
 import { PrivacyToggle } from "./PrivacyToggle";
 import { CommandPalette } from "./search/CommandPalette";
 import { NavLayoutEditor } from "./sidebar/NavLayoutEditor";
@@ -12,7 +13,6 @@ import {
   ChevronLeftIcon,
   ChevronRightIcon,
   DashboardIcon,
-  MenuIcon,
   SettingsIcon,
   ThemeIcon,
 } from "./icons";
@@ -80,6 +80,54 @@ export function Sidebar({ siteName, email, navLayout }: SidebarProps) {
 
   const onNavigate = () => setMobileOpen(false);
 
+  // Phone drawer: Escape closes it, the page behind can't scroll, and it
+  // can be swiped away to the left like a native app drawer.
+  const drawerRef = useRef<HTMLElement>(null);
+  const swipe = useRef<{ x: number; y: number; dx: number } | null>(null);
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const { overflow } = document.body.style;
+    document.body.style.overflow = "hidden";
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setMobileOpen(false);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = overflow;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [mobileOpen]);
+
+  function onDrawerTouchStart(e: React.TouchEvent) {
+    swipe.current = { x: e.touches[0].clientX, y: e.touches[0].clientY, dx: 0 };
+  }
+  function onDrawerTouchMove(e: React.TouchEvent) {
+    const s = swipe.current;
+    const el = drawerRef.current;
+    if (!s || !el) return;
+    const dx = e.touches[0].clientX - s.x;
+    if (s.dx === 0 && Math.abs(e.touches[0].clientY - s.y) > Math.abs(dx)) {
+      swipe.current = null; // a scroll, not a swipe
+      return;
+    }
+    s.dx = Math.min(0, dx);
+    // The open animation's fill would otherwise override the inline transform.
+    el.style.animation = "none";
+    el.style.transition = "none";
+    el.style.transform = `translateX(${s.dx}px)`;
+  }
+  function onDrawerTouchEnd() {
+    const s = swipe.current;
+    const el = drawerRef.current;
+    swipe.current = null;
+    if (!el) return;
+    el.style.transition = "transform 0.25s var(--mj-ease-out)";
+    if (s && s.dx < -70) {
+      el.style.transform = "translateX(-100%)";
+      window.setTimeout(() => setMobileOpen(false), 200);
+    } else {
+      el.style.transform = "";
+    }
+  }
+
   const nav = (
     <>
       <div className={`flex items-center gap-2.5 px-1 ${collapsed ? "flex-col" : "justify-between"}`}>
@@ -104,7 +152,7 @@ export function Sidebar({ siteName, email, navLayout }: SidebarProps) {
         </button>
       </div>
 
-      <CommandPalette collapsed={collapsed} />
+      <CommandPalette collapsed={collapsed} global={!mobileOpen} />
 
       <div
         className={`mj-regime-card flex flex-col gap-1.5 rounded-xl border p-2.5 text-xs text-muted ${collapsed ? "items-center px-1" : ""}`}
@@ -173,23 +221,16 @@ export function Sidebar({ siteName, email, navLayout }: SidebarProps) {
 
   return (
     <>
-      {/* Mobile top bar */}
+      {/* Mobile top bar - stays pinned, frosted glass over the page */}
       <div
-        className="flex items-center justify-between border-b border-border bg-sidebar px-4 py-3 md:hidden"
+        className="mj-topbar sticky top-0 z-30 flex items-center justify-between border-b border-border px-4 py-3 md:hidden"
         style={{ viewTransitionName: "mj-topbar" }}
       >
         <span className="font-serif text-xl font-semibold text-gold">{siteName}</span>
-        <span className="ml-auto mr-1">
+        {/* The menu button lives in the bottom dock now (MobileDock). */}
+        <span className="ml-auto">
           <PrivacyToggle />
         </span>
-        <button
-          type="button"
-          onClick={() => setMobileOpen(true)}
-          aria-label="Open menu"
-          className="rounded-md p-2 text-muted hover:bg-panel-alt"
-        >
-          <MenuIcon />
-        </button>
       </div>
 
       {mobileOpen && (
@@ -200,11 +241,20 @@ export function Sidebar({ siteName, email, navLayout }: SidebarProps) {
             className="mj-backdrop absolute inset-0 bg-black/50"
             onClick={() => setMobileOpen(false)}
           />
-          <aside className="mj-drawer mj-sidebar relative z-50 flex h-full w-[272px] flex-col gap-5 overflow-y-auto overscroll-contain bg-sidebar p-4">
+          <aside
+            ref={drawerRef}
+            onTouchStart={onDrawerTouchStart}
+            onTouchMove={onDrawerTouchMove}
+            onTouchEnd={onDrawerTouchEnd}
+            onTouchCancel={onDrawerTouchEnd}
+            className="mj-drawer mj-sidebar relative z-50 flex h-full w-[min(84vw,300px)] flex-col gap-5 overflow-y-auto overscroll-contain bg-sidebar p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-[calc(1rem+env(safe-area-inset-top))]"
+          >
             {nav}
           </aside>
         </div>
       )}
+
+      <MobileDock pathname={pathname} menuOpen={mobileOpen} onOpenMenu={() => setMobileOpen(true)} />
 
       <aside
         style={{ viewTransitionName: "mj-sidebar" }}

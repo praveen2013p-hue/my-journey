@@ -7,7 +7,7 @@
 
 import type { Stage } from "./weinstein";
 
-export const QUALITY_WEIGHTS = {
+const QUALITY_WEIGHTS = {
   grade: { A: 30, B: 20, C: 10 } as const,
   volume: { max: 15, cap: 3 },
   rs: { max: 15, cap: 20 },

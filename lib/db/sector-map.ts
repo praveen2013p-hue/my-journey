@@ -71,7 +71,7 @@ export async function listSectorMap(market: Market): Promise<SectorMapRow[]> {
   return rows;
 }
 
-export function invalidateSectorMapCache(): void {
+function invalidateSectorMapCache(): void {
   cache.clear();
 }
 

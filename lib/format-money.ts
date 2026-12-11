@@ -7,7 +7,7 @@
 
 import type { Market } from "./db/schema-types";
 
-export function currencySymbol(market: Market): string {
+function currencySymbol(market: Market): string {
   return market === "IN" ? "₹" : "$";
 }
 

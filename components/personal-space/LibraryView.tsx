@@ -151,7 +151,7 @@ function ClothCover({ book, compact }: { book: BookRow; compact?: boolean }) {
 }
 
 /** The real cover when the book has one, else a generated cloth cover. */
-export function BookCover({
+function BookCover({
   book,
   className = "",
   compact = false,

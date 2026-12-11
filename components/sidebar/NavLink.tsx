@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useLabels } from "@/components/LabelsProvider";
+import { LinkPending } from "@/components/mobile/LinkPending";
 import { labelFor } from "@/lib/custom-labels";
 
 /** One plain nav row - shared by every standalone item and every item inside a section, so the active-highlight/prefetch/collapsed logic lives in exactly one place. */
@@ -45,6 +46,7 @@ export function NavLink({
           className="absolute left-0.5 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-full bg-gold"
         />
       )}
+      <LinkPending />
       <span className="mj-nav-icon grid h-8 w-8 shrink-0 place-items-center rounded-lg">
         <Icon width={17} height={17} />
       </span>

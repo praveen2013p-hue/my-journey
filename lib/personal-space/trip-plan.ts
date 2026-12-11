@@ -5,7 +5,7 @@
  * trip's free-form notes. Pure functions only.
  */
 
-export const PLAN_MARKER = "---trip-plan---";
+const PLAN_MARKER = "---trip-plan---";
 
 export type ItemKind = "transport" | "activity" | "food" | "other";
 export type TransportMode = "flight" | "train" | "bus" | "car" | "cab" | "ferry" | "bike" | "metro" | "walk";
