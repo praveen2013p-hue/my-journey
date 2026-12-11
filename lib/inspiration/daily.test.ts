@@ -9,6 +9,7 @@ import {
   practiceStreak,
   quoteIndexFor,
   sentenceUsesWord,
+  welcomeOpenState,
   wordNoteRef,
   wordsForDate,
 } from "./daily";
@@ -94,5 +95,20 @@ describe("sentences", () => {
     expect(practiceStreak(["2026-12-08", "2026-12-07"], "2026-12-09")).toBe(2);
     expect(practiceStreak(["2026-12-06"], "2026-12-09")).toBe(0);
     expect(dayNumber("1970-01-02")).toBe(1);
+  });
+});
+
+describe("welcomeOpenState", () => {
+  it("is null when there are no quotes", () => {
+    expect(welcomeOpenState(0, Date.UTC(2026, 11, 11, 3, 0))).toBeNull();
+  });
+
+  it("picks a quote in range and greets by the IST hour", () => {
+    // 03:00 UTC = 08:30 IST, a Friday.
+    const s = welcomeOpenState(5, Date.UTC(2026, 11, 11, 3, 0), 0.999999);
+    expect(s?.index).toBe(4);
+    expect(s?.greeting).toBe("Good morning");
+    expect(s?.dateLabel).toContain("Friday");
+    expect(welcomeOpenState(5, Date.UTC(2026, 11, 11, 3, 0), 0)?.index).toBe(0);
   });
 });

@@ -3,23 +3,28 @@ import { WelcomeQuote } from "@/components/inspiration/WelcomeQuote";
 import { LabelsProvider } from "@/components/LabelsProvider";
 import { Sidebar } from "@/components/Sidebar";
 import { SyncThemeFromSettings } from "@/components/SyncThemeFromSettings";
+import { cookies } from "next/headers";
 import { verifySession } from "@/lib/auth/dal";
 import { greetingNameForEmail } from "@/lib/auth/login-credentials";
 import { listActiveQuotes } from "@/lib/db/quotes";
-import { istClockNow, wordsForDate } from "@/lib/inspiration/daily";
+import { istClockNow, WELCOME_COOKIE, welcomeOpenStateNow, wordsForDate } from "@/lib/inspiration/daily";
 import { QUOTE_SEED } from "@/lib/quotes-seed";
 import { getAppSettings, getUserSettings, resolveNavLayout } from "@/lib/db/settings";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const session = await verifySession();
-  const [appSettings, userSettings, quoteRows] = await Promise.all([
+  const [appSettings, userSettings, quoteRows, cookieStore] = await Promise.all([
     getAppSettings(),
     getUserSettings(session.userId),
     listActiveQuotes().catch(() => []),
+    cookies(),
   ]);
   // Same quote list as the login page and Settings -> Quotes; the built-in
   // starter set only if that list is empty.
   const quotes = (quoteRows.length > 0 ? quoteRows : QUOTE_SEED).map((q) => ({ text: q.text, author: q.author }));
+  // Decided here, not after hydration, so the popup is in the first HTML and
+  // the sidebar never shows before it (see WELCOME_COOKIE).
+  const welcome = cookieStore.get(WELCOME_COOKIE)?.value === "1" ? welcomeOpenStateNow(quotes.length) : null;
   const todaysWords = wordsForDate(istClockNow().dateKey).map((w) => w.word);
 
   const navLayout = resolveNavLayout(userSettings);
@@ -28,7 +33,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     <LabelsProvider labels={navLayout.labels ?? {}}>
       <div className="flex min-h-screen w-full flex-col md:flex-row">
         <SyncThemeFromSettings theme={userSettings.theme} />
-        <WelcomeQuote quotes={quotes} name={greetingNameForEmail(session.email)} todaysWords={todaysWords} />
+        <WelcomeQuote initial={welcome} quotes={quotes} name={greetingNameForEmail(session.email)} todaysWords={todaysWords} />
         <Sidebar siteName={appSettings.site_name} email={session.email} navLayout={navLayout} />
         <div className="mj-app-content flex min-w-0 flex-1 flex-col gap-5 overflow-x-clip overflow-y-clip p-4 md:p-7">{children}</div>
       </div>
