@@ -2,11 +2,10 @@
 
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
-export type MfTabId = "overview" | "funds" | "withdrawal" | "planner";
+export type MfTabId = "overview" | "withdrawal" | "planner";
 
 const TABS: Array<{ id: MfTabId; label: string; emoji: string }> = [
   { id: "overview", label: "Overview", emoji: "⛄" },
-  { id: "funds", label: "Invested funds", emoji: "🧺" },
   { id: "withdrawal", label: "Withdrawal", emoji: "💧" },
   { id: "planner", label: "Planner", emoji: "🧭" },
 ];
@@ -21,7 +20,7 @@ export function goToMfTab(id: MfTabId) {
 }
 
 /**
- * Mutual Funds as four tabs, the same pattern as NPS (nps.css classes):
+ * Mutual Funds as three tabs, the same pattern as NPS (nps.css classes):
  * the open tab lives in the URL hash, so a refresh or switching family
  * profile keeps it; only the open panel is rendered.
  */

@@ -3512,3 +3512,11 @@ Direct ask: make Mutual Funds like the NPS redesign: an Overview, an "invested f
 - **Tax** (verified Dec 2026, unchanged by Budget 2026; Income-tax Act 2025 renumbers only): equity STCG 20% (<=12 m), LTCG 12.5% above ₹1.25 L a year; international/gold/35-65% hybrids 12.5% after 24 m, slab before; debt bought after Mar 2023 at slab. 4% cess; surcharge and 87A left out and labelled.
 - **Planner**: SIP (default real latest SIP) with yearly raise, then an inflation-rising SWP; scenarios (-3/+3 points), required SIP if the money runs out, SIP-raise comparison, play button that walks a cursor through the years with the money tank filling and draining. Assumptions in localStorage `mj.mf.plan.<profileId>`.
 - Motion is CSS only, all behind `prefers-reduced-motion: no-preference`; the Play button hides under reduced motion. Cartoons carry no amounts, so privacy mode needs nothing new.
+
+## 2026-12-11 - Mutual Funds simplified
+
+Praveen: "remove the invested fund section. also the withdrawal section looks very complicated ... make it simple which is generally used in todays indian market".
+
+- **Invested funds tab removed** (UI, API routes, NAV lookup, holdings code). The `mutual_fund_holdings` table (migration 0036) stays in the live database, empty and unused, and stays in the backup list; dropping it is a database change and needs his yes.
+- **Withdrawal tab is now the standard Indian SWP calculator** (the Groww / ET Money / AMC-site shape): total investment (defaults to today's value), withdrawal per month (defaults to 4% a year), expected return p.a., time period; answers total investment, total withdrawal, final value, plus a chart and a year-by-year table. Fixed monthly amount, no inflation step-up, no tax engine, no Monte Carlo; a one-line tax note stays. Quick picks for 4% / 6% / 8% a year.
+- Tax-lot (FIFO) and holdings maths removed from `lib/mf-swp.ts`; the Planner (step-up SIP, inflation-rising SWP, odds, scenarios) is unchanged.

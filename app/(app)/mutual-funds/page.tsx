@@ -2,7 +2,6 @@ import "@/components/nps/nps.css";
 import "@/components/mutual-funds/mf.css";
 import { AddEntryModal } from "@/components/mutual-funds/AddEntryModal";
 import { ExportCsvButton } from "@/components/mutual-funds/ExportCsvButton";
-import { HoldingsPanel } from "@/components/mutual-funds/HoldingsPanel";
 import { ImportCsvModal } from "@/components/mutual-funds/ImportCsvModal";
 import { MfOverview } from "@/components/mutual-funds/MfOverview";
 import { MfPlanner } from "@/components/mutual-funds/MfPlanner";
@@ -15,7 +14,6 @@ import { WealthGrowthChartLazy } from "@/components/mutual-funds/WealthGrowthCha
 import { YearGroupsView } from "@/components/mutual-funds/YearGroupsView";
 import { PageHeader } from "@/components/PageHeader";
 import { loadForSession } from "@/lib/auth/dal";
-import { listMutualFundHoldings } from "@/lib/db/mutual-fund-holdings";
 import { createMutualFundProfile, getMutualFundProfileById, listMutualFundProfiles } from "@/lib/db/mutual-fund-profiles";
 import { listMutualFundEntries } from "@/lib/db/mutual-funds";
 import { buildMutualFundView, computeBenchmarkSeries } from "@/lib/mutual-fund-stats";
@@ -32,7 +30,7 @@ export default async function MutualFundsPage({
 }) {
   const { profile: profileIdParam } = await searchParams;
 
-  const [, { activeProfile, entries, allProfiles, holdings }] = await loadForSession(async (me) => {
+  const [, { activeProfile, entries, allProfiles }] = await loadForSession(async (me) => {
     // No ?profile= yet (first visit, or a bookmark from before profiles
     // existed) - fall back to the user's "Self" profile, creating it if
     // this is their very first time here at all.
@@ -43,8 +41,8 @@ export default async function MutualFundsPage({
     // Same as ensureSelfProfile(), reusing the list just read.
     const active = profile ?? profiles[0] ?? (await createMutualFundProfile(me.userId, "Self"));
     if (!profiles.some((p) => p.id === active.id)) profiles.push(active);
-    const [list, funds] = await Promise.all([listMutualFundEntries(me.userId, active.id), listMutualFundHoldings(me.userId, active.id)]);
-    return { activeProfile: active, entries: list, allProfiles: profiles, holdings: funds };
+    const list = await listMutualFundEntries(me.userId, active.id);
+    return { activeProfile: active, entries: list, allProfiles: profiles };
   });
   const { dashboard, byYear, rows } = buildMutualFundView(entries);
 
@@ -71,7 +69,7 @@ export default async function MutualFundsPage({
           <div>
             <h2 className="font-serif text-2xl font-semibold">Start the snowball</h2>
             <p className="mt-2 text-sm text-muted">
-              No entries yet for {activeProfile.name}. Add a month with what you put in and the portfolio value. The snowball grows as the money does; your funds, the SWP calculator and the planner light up from there.
+              No entries yet for {activeProfile.name}. Add a month with what you put in and the portfolio value. The snowball grows as the money does; the SWP calculator and the planner light up from there.
             </p>
             <div className="mt-4">
               <AddEntryModal profileId={activeProfile.id} />
@@ -97,7 +95,6 @@ export default async function MutualFundsPage({
     totalInvested: dashboard.totalInvested ?? 0,
     gainAbs: dashboard.gainAbs ?? 0,
     gainPct: dashboard.gainPct,
-    records: entries.map((e) => ({ month: e.month, amount_added: e.amount_added, withdrawal: e.withdrawal, current_value: e.current_value })),
   };
 
   // `computeBenchmarkSeries` re-sorts by month ascending, same as `rows`, so the two line up by index.
@@ -113,7 +110,7 @@ export default async function MutualFundsPage({
     <>
       {header}
       <ProfileTabs profiles={allProfiles} activeProfileId={activeProfile.id} />
-      <MfPlanProvider base={base} holdings={holdings}>
+      <MfPlanProvider base={base}>
         <MfTabs
           panels={{
             overview: (
@@ -152,7 +149,6 @@ export default async function MutualFundsPage({
                 </p>
               </>
             ),
-            funds: <HoldingsPanel />,
             withdrawal: <SwpPanel />,
             planner: <MfPlanner />,
           }}

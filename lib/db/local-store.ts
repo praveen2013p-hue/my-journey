@@ -33,7 +33,6 @@ import type {
   HolidayRow,
   LifeEntryRow,
   MutualFundEntryRow,
-  MutualFundHoldingRow,
   MutualFundProfileRow,
   NpsEntryRow,
   PersonalNoteRow,
@@ -84,7 +83,6 @@ export interface DevStoreShape {
   trades: TradeRow[];
   mutual_fund_profiles: MutualFundProfileRow[];
   mutual_fund_entries: MutualFundEntryRow[];
-  mutual_fund_holdings: MutualFundHoldingRow[];
   nps_entries: NpsEntryRow[];
   us_trading_capital_entries: UsTradingCapitalEntryRow[];
   cash_flows: CashFlowRow[];
@@ -140,7 +138,6 @@ function emptyStore(): DevStoreShape {
     trades: [],
     mutual_fund_profiles: [],
     mutual_fund_entries: [],
-    mutual_fund_holdings: [],
     nps_entries: [],
     us_trading_capital_entries: [],
     cash_flows: [],

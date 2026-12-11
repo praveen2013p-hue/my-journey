@@ -1,24 +1,24 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import type { MutualFundHoldingRow } from "@/lib/db/schema-types";
-import { summariseHoldings, type HoldingsSummary } from "@/lib/mf-holdings";
-import { ALL_EQUITY, mixVolatility, unitize, type MonthlyRecord, type TaxMix, type Unitized } from "@/lib/mf-swp";
 
 /**
  * Withdrawal and Planner assumptions (DECISIONS.md, "Mutual Funds
  * redesign"): what-if inputs, so they live in this browser's localStorage
  * per family profile, never in the database. null = "use the suggestion"
- * (your XIRR, your latest SIP, the mix of your funds).
+ * (your XIRR, your latest SIP).
  */
 export interface MfPlan {
   returnPct: number | null;
   swpReturnPct: number;
   inflationPct: number;
   horizonYears: number;
-  slabPct: number;
+  /** Withdrawal calculator: starting amount; null = today's value. */
+  swpCorpus: number | null;
+  /** Withdrawal calculator: years. */
+  swpYears: number;
   volPct: number | null;
-  /** Withdrawal tab "try an amount", per month; null = the for-ever amount. */
+  /** Withdrawal calculator: SWP per month; null = 4% of the value a year. */
   swpMonthly: number | null;
   /** Planner: SIP per month from now; null = latest SIP. */
   sipMonthly: number | null;
@@ -33,7 +33,8 @@ export const DEFAULT_MF_PLAN: MfPlan = {
   swpReturnPct: 9,
   inflationPct: 6,
   horizonYears: 30,
-  slabPct: 30,
+  swpCorpus: null,
+  swpYears: 20,
   volPct: null,
   swpMonthly: null,
   sipMonthly: null,
@@ -54,23 +55,19 @@ export interface MfBase {
   totalInvested: number;
   gainAbs: number;
   gainPct: number | null;
-  records: MonthlyRecord[];
 }
 
 interface Derived {
   plan: MfPlan;
   setPlan: (patch: Partial<MfPlan>) => void;
   base: MfBase;
-  holdings: MutualFundHoldingRow[];
-  summary: HoldingsSummary;
-  unitized: Unitized;
-  /** Fund mix used for tax and volatility: from your funds, else all equity. */
-  mix: TaxMix;
-  mixFromFunds: boolean;
   /** Growth-phase return: your choice, else your XIRR kept between 8% and 13%. */
   returnPct: number;
   volPct: number;
 }
+
+/** Typical yearly swing of an equity mutual fund portfolio, used for the Planner's odds. */
+const EQUITY_VOL_PCT = 16;
 
 const Ctx = createContext<Derived | null>(null);
 
@@ -78,7 +75,7 @@ export function suggestedReturn(xirrPct: number | null): number {
   return Math.round(Math.min(13, Math.max(8, xirrPct ?? 11)) * 2) / 2;
 }
 
-export function MfPlanProvider({ base, holdings, children }: { base: MfBase; holdings: MutualFundHoldingRow[]; children: ReactNode }) {
+export function MfPlanProvider({ base, children }: { base: MfBase; children: ReactNode }) {
   const key = `mj.mf.plan.${base.profileId}`;
   const [plan, setPlanState] = useState<MfPlan>(DEFAULT_MF_PLAN);
 
@@ -107,24 +104,16 @@ export function MfPlanProvider({ base, holdings, children }: { base: MfBase; hol
     [key],
   );
 
-  const unitized = useMemo(() => unitize(base.records), [base.records]);
-  const summary = useMemo(() => summariseHoldings(holdings), [holdings]);
-
-  const value = useMemo<Derived>(() => {
-    const mix = summary.hasMix ? summary.mix : ALL_EQUITY;
-    return {
+  const value = useMemo<Derived>(
+    () => ({
       plan,
       setPlan,
       base,
-      holdings,
-      summary,
-      unitized,
-      mix,
-      mixFromFunds: summary.hasMix,
       returnPct: plan.returnPct ?? suggestedReturn(base.xirrPct),
-      volPct: plan.volPct ?? mixVolatility(mix),
-    };
-  }, [plan, setPlan, base, holdings, summary, unitized]);
+      volPct: plan.volPct ?? EQUITY_VOL_PCT,
+    }),
+    [plan, setPlan, base],
+  );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

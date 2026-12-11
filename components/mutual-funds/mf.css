@@ -22,15 +22,6 @@
 .mf-bar { height: 8px; border-radius: 999px; background: var(--color-panel-alt); overflow: hidden; }
 .mf-bar > span { display: block; height: 100%; border-radius: 999px; transform-origin: 0 50%; }
 
-.mf-tier { position: relative; overflow: hidden; }
-.mf-tier::before {
-  content: "";
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: 4px;
-  background: var(--mf-tier, var(--color-gold));
-}
-
 @media (prefers-reduced-motion: no-preference) {
   .mf-roll { animation: mf-spin 6s linear infinite; transform-origin: center; }
   .mf-roll-x { animation: mf-roll-x 6s ease-in-out infinite; }
@@ -44,8 +35,6 @@
   .mf-bar > span { animation: mf-bar-in 1s var(--mj-ease-out, ease-out) both; }
   .mf-pulse { animation: mf-pulse 2.4s ease-in-out infinite; transform-origin: center; }
   .mf-sparkle { animation: nps-twinkle 2.2s ease-in-out infinite; transform-origin: center; }
-  .mf-donut-seg { animation: mf-donut 1.2s var(--mj-ease-out, ease-out) both; }
-  .mf-card-in { animation: nps-panel-in 0.5s var(--mj-ease-out, ease-out) both; }
 }
 
 @keyframes mf-spin { to { transform: rotate(360deg); } }
@@ -76,7 +65,6 @@
   0%, 100% { transform: scale(1); opacity: 0.9; }
   50% { transform: scale(1.08); opacity: 1; }
 }
-@keyframes mf-donut { from { stroke-dasharray: 0 999; } }
 
 .mf-reveal { transform-box: view-box; transform-origin: 0 0; }
 @media (prefers-reduced-motion: no-preference) {
