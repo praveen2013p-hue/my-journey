@@ -1,6 +1,7 @@
 import "@/components/inspiration/inspiration.css";
 import { WelcomeQuote } from "@/components/inspiration/WelcomeQuote";
 import { LabelsProvider } from "@/components/LabelsProvider";
+import { PullToRefresh } from "@/components/mobile/PullToRefresh";
 import { Sidebar } from "@/components/Sidebar";
 import { SyncThemeFromSettings } from "@/components/SyncThemeFromSettings";
 import { cookies } from "next/headers";
@@ -35,7 +36,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <SyncThemeFromSettings theme={userSettings.theme} />
         <WelcomeQuote initial={welcome} quotes={quotes} name={greetingNameForEmail(session.email)} todaysWords={todaysWords} />
         <Sidebar siteName={appSettings.site_name} email={session.email} navLayout={navLayout} />
-        <div className="mj-app-content flex min-w-0 flex-1 flex-col gap-5 overflow-x-clip overflow-y-clip p-4 md:p-7">{children}</div>
+        <PullToRefresh />
+        {/* Bottom padding on phones keeps the last card clear of the dock. */}
+        <div className="mj-app-content flex min-w-0 flex-1 flex-col gap-5 overflow-x-clip overflow-y-clip p-4 pb-[calc(6rem+env(safe-area-inset-bottom))] md:p-7">{children}</div>
       </div>
     </LabelsProvider>
   );

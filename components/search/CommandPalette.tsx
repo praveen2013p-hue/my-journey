@@ -2,6 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { OPEN_SEARCH_EVENT } from "../mobile/MobileDock";
 import { SearchIcon } from "@/components/icons";
 import type { SearchResult, SearchResultType } from "@/lib/search-data";
 
@@ -21,7 +23,12 @@ function groupResults(results: SearchResult[]): Array<{ type: SearchResultType; 
   );
 }
 
-export function CommandPalette({ collapsed }: { collapsed: boolean }) {
+/**
+ * `global`: this copy answers Cmd+K and the phone dock's search button.
+ * The sidebar renders the palette twice (desktop rail + phone drawer), so
+ * only one copy may listen, or both would open at once.
+ */
+export function CommandPalette({ collapsed, global = true }: { collapsed: boolean; global?: boolean }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -41,16 +48,21 @@ export function CommandPalette({ collapsed }: { collapsed: boolean }) {
   // standard "command palette" convention (Linear, Notion, VS Code, ...).
   useEffect(() => {
     function handleKeyDown(e: KeyboardEvent) {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+      if (global && (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         setOpen((prev) => !prev);
       } else if (e.key === "Escape") {
         setOpen(false);
       }
     }
+    const openFromDock = () => setOpen(true);
     window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, []);
+    if (global) window.addEventListener(OPEN_SEARCH_EVENT, openFromDock);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener(OPEN_SEARCH_EVENT, openFromDock);
+    };
+  }, [global]);
 
   useEffect(() => {
     if (open) {
@@ -127,9 +139,11 @@ export function CommandPalette({ collapsed }: { collapsed: boolean }) {
         )}
       </button>
 
-      {open && (
+      {/* Portalled to <body>: the palette must show even when opened from a
+          copy whose sidebar is hidden (phone) or mid-animation (drawer). */}
+      {open && createPortal(
         <div
-          className="fixed inset-0 z-50 flex items-start justify-center bg-black/60 p-4 pt-[12vh]"
+          className="mj-backdrop fixed inset-0 z-[60] flex items-start justify-center bg-black/60 p-4 pt-[12vh] backdrop-blur-sm"
           role="dialog"
           aria-modal="true"
           aria-label="Search"
@@ -149,7 +163,7 @@ export function CommandPalette({ collapsed }: { collapsed: boolean }) {
                 onKeyDown={handleInputKeyDown}
                 placeholder="Search trades, books, travel, dreams…"
                 aria-label="Search everything"
-                className="min-h-[28px] flex-1 bg-transparent text-sm text-text placeholder:text-muted focus:outline-none"
+                className="mj-palette-input min-h-[28px] flex-1 bg-transparent text-base text-text placeholder:text-muted focus:outline-none md:text-sm"
               />
               {trimmedQuery.length >= 2 && loading && <span className="text-xs text-muted">Searching…</span>}
             </div>
@@ -187,7 +201,8 @@ export function CommandPalette({ collapsed }: { collapsed: boolean }) {
               )}
             </div>
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </>
   );
