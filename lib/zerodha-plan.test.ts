@@ -83,7 +83,7 @@ describe("parseZerodhaInput", () => {
 });
 
 describe("zerodhaNetWorth", () => {
-  it("counts the start-of-year balance, never future years", async () => {
+  it("counts the start-of-year balance, never future earnings", async () => {
     const { zerodhaNetWorth } = await import("./zerodha-plan");
     const nw = zerodhaNetWorth(
       [
@@ -95,13 +95,22 @@ describe("zerodhaNetWorth", () => {
     // 2025 opens at 1,00,000; 2026 opens at 1,10,000 (10,000 kept, 10,000 taken out in 2025).
     expect(nw.rows.map((r) => r.entry)).toEqual([
       { month: "2025-01-01", amount_added: 100000, withdrawal: 0, current_value: 100000 },
-      { month: "2026-01-01", amount_added: 0, withdrawal: 10000, current_value: 110000 },
+      // The 2028 amount (999) is already in Zerodha, so it counts now at face value.
+      { month: "2026-01-01", amount_added: 999, withdrawal: 10000, current_value: 110999 },
     ]);
-    expect(nw.dashboard).toMatchObject({ latestMonth: "2026-01-01", currentValue: 110000, totalInvested: 90000, gainAbs: 20000 });
+    expect(nw.dashboard).toMatchObject({ latestMonth: "2026-01-01", currentValue: 110999, totalInvested: 90999, gainAbs: 20000 });
   });
 
-  it("is empty when nothing has started yet", async () => {
+  it("counts an amount whose plan starts later at its original amount now", async () => {
     const { zerodhaNetWorth } = await import("./zerodha-plan");
-    expect(zerodhaNetWorth([{ ...base, start_year: 2030 }], 2026).dashboard.latestMonth).toBeNull();
+    const nw = zerodhaNetWorth([{ ...base, start_year: 2027 }], 2026);
+    expect(nw.dashboard).toMatchObject({ latestMonth: "2026-01-01", currentValue: 100000, totalInvested: 100000, gainAbs: 0 });
+    const mixed = zerodhaNetWorth([{ ...base, start_year: 2026 }, { ...base, start_year: 2028, amount: 5000 }], 2026);
+    expect(mixed.dashboard).toMatchObject({ currentValue: 105000, totalInvested: 105000 });
+  });
+
+  it("is empty with no amounts", async () => {
+    const { zerodhaNetWorth } = await import("./zerodha-plan");
+    expect(zerodhaNetWorth([], 2026).dashboard.latestMonth).toBeNull();
   });
 });
