@@ -59,6 +59,7 @@ import type {
   PfInterestRateRow,
   AuthMfaRow,
   AuthSessionRow,
+  AuthPasswordRow,
 } from "./schema-types";
 
 const STORE_PATH = path.join(os.tmpdir(), "my-journey-dev-store.json");
@@ -105,6 +106,7 @@ export interface DevStoreShape {
   pf_interest_rates: PfInterestRateRow[];
   auth_mfa: AuthMfaRow[];
   auth_sessions: AuthSessionRow[];
+  auth_passwords: AuthPasswordRow[];
   _seq: Record<string, number>;
 }
 
@@ -159,6 +161,7 @@ function emptyStore(): DevStoreShape {
     pf_interest_rates: [],
     auth_mfa: [],
     auth_sessions: [],
+    auth_passwords: [],
     _seq: {},
   };
 }

@@ -8,10 +8,11 @@ import { DataFreshnessStrip } from "@/components/DataFreshnessStrip";
 import { PageHeader } from "@/components/PageHeader";
 import { ActiveSessions } from "@/components/settings/ActiveSessions";
 import { TwoStepLogin } from "@/components/settings/TwoStepLogin";
+import { ChangePassword } from "@/components/settings/ChangePassword";
 import { RefreshIcon, SectorsIcon, SettingsIcon, TradingIcon, VaultIcon } from "@/components/icons";
 import { deviceLabel } from "@/lib/auth/device-label";
 import { getTwoStepStatus } from "@/lib/auth/two-step";
-import { isLoginSecurityAvailable, listAuthSessions } from "@/lib/db/auth-security";
+import { getPasswordChangedAt, isLoginSecurityAvailable, listAuthSessions } from "@/lib/db/auth-security";
 import { KEEP_DAYS as BACKUP_KEEP_DAYS, listBackupLog, listStoredBackups } from "@/lib/backup/run";
 import { isBackupStoreConfigured } from "@/lib/backup/store";
 import { getVaultEncryptionStatus } from "@/lib/vault/encrypt-existing";
@@ -176,6 +177,7 @@ export default async function SettingsPage({
     backupLog,
     storedBackups,
     vaultEnc,
+    passwordChangedAt,
   ] = await Promise.all([
       getFreshnessData(),
       getAppSettings(),
@@ -193,6 +195,7 @@ export default async function SettingsPage({
       listBackupLog(7).catch(() => []),
       isBackupStoreConfigured() ? listStoredBackups().catch(() => []) : Promise.resolve([]),
       getVaultEncryptionStatus().catch(() => null),
+      getPasswordChangedAt(session.email),
     ]);
   const vaultPlainCount = vaultEnc ? vaultEnc.plainItemFields + vaultEnc.plainContactFields + vaultEnc.plainDocuments : 0;
   const vaultEncResult = sp.vaultEnc?.startsWith("ok:") ? sp.vaultEnc.split(":").map(Number) : null;
@@ -338,9 +341,16 @@ export default async function SettingsPage({
       <CategorySection
         id="security"
         title="Security"
-        description="Two-step login, vault encryption, and the devices signed in to your account"
+        description="Password, two-step login, vault encryption, and the devices signed in to your account"
         icon={VaultIcon}
       >
+        <SettingRow title="Password">
+          <ChangePassword
+            twoStepOn={twoStep.enabled && !twoStep.emergencyOff}
+            changedAt={passwordChangedAt}
+            available={securityAvailable}
+          />
+        </SettingRow>
         <SettingRow title="Two-step login">
           {recoveryCodesLeftAfterLogin !== null && (
             <div className="mb-3 rounded-[10px] border border-warn-border bg-warn-wash px-4 py-2.5 text-sm font-medium text-warn">

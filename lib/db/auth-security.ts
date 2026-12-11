@@ -11,7 +11,7 @@
 
 import { getSupabaseServiceClient, isSupabaseConfigured } from "./config";
 import { mutateStore, readStore } from "./local-store";
-import type { AuthMfaRow, AuthSessionRow } from "./schema-types";
+import type { AuthMfaRow, AuthPasswordRow, AuthSessionRow } from "./schema-types";
 
 /** PostgREST "table not in schema cache" / Postgres "undefined table". */
 function isMissingTable(error: { code?: string; message?: string } | null): boolean {
@@ -239,4 +239,51 @@ export async function revokeOtherAuthSessions(email: string, keepId: string | un
     }
     return n;
   });
+}
+
+// ---------------------------------------------------------------- passwords
+
+/** The hash of a password changed in Settings, or null (use LOGIN_USERS). Missing table = null. */
+export async function getPasswordOverride(email: string): Promise<string | null> {
+  if (isSupabaseConfigured()) {
+    const { data, error } = await getSupabaseServiceClient()
+      .from("auth_passwords")
+      .select("password_hash")
+      .eq("email", email)
+      .maybeSingle();
+    if (isMissingTable(error)) return null;
+    if (error) throw error;
+    return (data?.password_hash as string | undefined) ?? null;
+  }
+  const store = await readStore();
+  return store.auth_passwords.find((r) => r.email === email)?.password_hash ?? null;
+}
+
+export async function setPasswordOverride(email: string, passwordHash: string): Promise<void> {
+  const row: AuthPasswordRow = { email, password_hash: passwordHash, updated_at: new Date().toISOString() };
+  if (isSupabaseConfigured()) {
+    const { error } = await getSupabaseServiceClient().from("auth_passwords").upsert(row, { onConflict: "email" });
+    if (error) throw error;
+    return;
+  }
+  await mutateStore((store) => {
+    store.auth_passwords = store.auth_passwords.filter((r) => r.email !== email);
+    store.auth_passwords.push(row);
+  });
+}
+
+/** When the password was last changed in Settings (null = still the original). */
+export async function getPasswordChangedAt(email: string): Promise<string | null> {
+  if (isSupabaseConfigured()) {
+    const { data, error } = await getSupabaseServiceClient()
+      .from("auth_passwords")
+      .select("updated_at")
+      .eq("email", email)
+      .maybeSingle();
+    if (isMissingTable(error)) return null;
+    if (error) throw error;
+    return (data?.updated_at as string | undefined) ?? null;
+  }
+  const store = await readStore();
+  return store.auth_passwords.find((r) => r.email === email)?.updated_at ?? null;
 }

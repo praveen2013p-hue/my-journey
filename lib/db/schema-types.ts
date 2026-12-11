@@ -750,3 +750,10 @@ export interface AuthSessionRow {
   used_two_step: boolean;
   revoked_at: string | null;
 }
+
+/** Password changed in Settings (migration 0034). Overrides the LOGIN_USERS password for this email. */
+export interface AuthPasswordRow {
+  email: string;
+  password_hash: string;
+  updated_at: string;
+}

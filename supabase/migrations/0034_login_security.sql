@@ -12,6 +12,11 @@
 --   setting revoked_at (Settings > Signed-in devices, or Sign out) makes
 --   that cookie stop working immediately, even if someone copied it.
 --
+-- auth_passwords: a password changed in Settings > Security (scrypt hash
+--   only). When a row exists it replaces the LOGIN_USERS password for that
+--   email; delete the row and the original LOGIN_USERS password works again
+--   (the "forgot my new password" way back in).
+--
 -- Keyed by email, not auth.users id: login is this app's own
 -- username/password (LOGIN_USERS), not Supabase Auth (DECISIONS.md).
 -- Service-role only: RLS on with no policies, so the anon/authenticated
@@ -37,7 +42,14 @@ create table if not exists auth_sessions (
   used_two_step boolean not null default false,
   revoked_at timestamptz
 );
+create table if not exists auth_passwords (
+  email text primary key,
+  password_hash text not null,
+  updated_at timestamptz not null default now()
+);
+
 create index if not exists auth_sessions_email_active_idx on auth_sessions (email) where revoked_at is null;
 
 alter table auth_mfa enable row level security;
 alter table auth_sessions enable row level security;
+alter table auth_passwords enable row level security;
