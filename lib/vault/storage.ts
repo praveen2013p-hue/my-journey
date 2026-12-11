@@ -84,3 +84,14 @@ export async function deleteVaultDocument(storagePath: string): Promise<void> {
 
   await fs.rm(path.join(LOCAL_DIR, storagePath), { force: true });
 }
+
+/** The raw bytes of a stored document (backups, re-encryption) - never sent to a browser from here. */
+export async function downloadVaultDocumentBytes(storagePath: string): Promise<Buffer> {
+  if (isSupabaseConfigured()) {
+    const supabase = getSupabaseServiceClient();
+    const { data, error } = await supabase.storage.from(BUCKET).download(storagePath);
+    if (error) throw error;
+    return Buffer.from(await data.arrayBuffer());
+  }
+  return fs.readFile(path.join(LOCAL_DIR, storagePath));
+}

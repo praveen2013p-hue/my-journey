@@ -18,6 +18,8 @@ import { SESSION_COOKIE_NAME, verifySessionCookieValue } from "@/lib/auth/sessio
 const PUBLIC_PREFIXES = [
   "/login",
   "/api/webhooks",
+  // Vercel Cron - the route itself checks CRON_SECRET (app/api/cron/*).
+  "/api/cron",
   "/api/auth",
   "/manifest.webmanifest",
   "/icon",

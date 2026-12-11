@@ -12,6 +12,8 @@ import { RefreshIcon, SectorsIcon, SettingsIcon, TradingIcon, VaultIcon } from "
 import { deviceLabel } from "@/lib/auth/device-label";
 import { getTwoStepStatus } from "@/lib/auth/two-step";
 import { isLoginSecurityAvailable, listAuthSessions } from "@/lib/db/auth-security";
+import { KEEP_DAYS as BACKUP_KEEP_DAYS, listBackupLog, listStoredBackups } from "@/lib/backup/run";
+import { isBackupStoreConfigured } from "@/lib/backup/store";
 import { verifySession } from "@/lib/auth/dal";
 import { isOwnerEmail } from "@/lib/auth/allowed-emails";
 import { getAlertHealth } from "@/lib/alert-health";
@@ -149,6 +151,7 @@ export default async function SettingsPage({
     q?: string;
     stockImport?: string;
     recoveryCodesLeft?: string;
+    backup?: string;
   }>;
 }) {
   const session = await verifySession();
@@ -168,6 +171,8 @@ export default async function SettingsPage({
     securityAvailable,
     twoStep,
     authSessions,
+    backupLog,
+    storedBackups,
   ] = await Promise.all([
       getFreshnessData(),
       getAppSettings(),
@@ -182,7 +187,10 @@ export default async function SettingsPage({
       isLoginSecurityAvailable(),
       getTwoStepStatus(session.email),
       listAuthSessions(session.email),
+      listBackupLog(7).catch(() => []),
+      isBackupStoreConfigured() ? listStoredBackups().catch(() => []) : Promise.resolve([]),
     ]);
+  const backupStorageReady = isBackupStoreConfigured() && (process.env.NODE_ENV !== "production" || Boolean(process.env.CRON_SECRET));
   const sessionViews = authSessions.map((s) => ({
     id: s.id,
     device: deviceLabel(s.user_agent),
@@ -656,12 +664,102 @@ export default async function SettingsPage({
           </div>
         </SettingRow>
 
-        <SettingRow title="Backup status">
-          <p className="text-sm text-muted">
-            No nightly backup is running yet - that needs a Vercel Cron job, which isn&apos;t set up on this
-            deployment yet (BRIEF.md §11). Use the data downloads above any time in the meantime; they always reflect
-            everything currently stored.
+        <SettingRow
+          title="Backups"
+          badge={
+            backupLog[0]?.status === "success" ? (
+              <span className="rounded-full border border-pos-border bg-pos-wash px-2 py-0.5 text-[11px] font-semibold text-pos">
+                Last backup OK
+              </span>
+            ) : backupLog[0]?.status === "failure" ? (
+              <span className="rounded-full border border-neg-border bg-neg-wash px-2 py-0.5 text-[11px] font-semibold text-neg">
+                Last backup failed
+              </span>
+            ) : null
+          }
+        >
+          {sp.backup === "ok" && (
+            <div className="mb-3 rounded-[10px] border border-pos-border bg-pos-wash px-4 py-2.5 text-sm font-medium text-pos">
+              Backup saved.
+            </div>
+          )}
+          {sp.backup === "error" && (
+            <div className="mb-3 rounded-[10px] border border-neg-border bg-neg-wash px-4 py-2.5 text-sm font-medium text-neg">
+              Backup failed - see the log below.
+            </div>
+          )}
+          <p className="mb-3 text-sm text-muted">
+            Every night at about 2 AM IST, every table is saved as one encrypted file in a private Vercel Blob store
+            (separate from the database), kept for {BACKUP_KEEP_DAYS} days. Vault document files are copied too. Files are
+            locked with your VAULT_ENC_KEY - keep a copy of that key in your password manager.
           </p>
+          {!backupStorageReady && (
+            <p className="mb-3 rounded-lg border border-warn-border bg-warn-wash px-3 py-2 text-sm text-warn">
+              Not running yet: the private Blob store and CRON_SECRET still need adding in Vercel.
+            </p>
+          )}
+          {backupLog.length > 0 && (
+            <ul className="mb-3 divide-y divide-border rounded-lg border border-border text-sm">
+              {backupLog.map((b) => (
+                <li key={b.id} className="flex flex-wrap items-center gap-x-3 gap-y-0.5 px-3.5 py-2">
+                  <span className={b.status === "success" ? "text-pos" : b.status === "failure" ? "text-neg" : "text-muted"}>
+                    {b.status === "success" ? "✓" : b.status === "failure" ? "✗" : "…"}
+                  </span>
+                  <span className="font-medium">{formatIst(b.started_at)}</span>
+                  <span className="min-w-0 flex-1 truncate text-xs text-muted" title={b.detail ?? undefined}>
+                    {b.detail ?? "running"}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+          {isOwner && (
+            <div className="flex flex-col gap-3">
+              <div className="flex flex-wrap gap-2.5">
+                <form action="/api/admin/backup/run" method="POST">
+                  <button
+                    type="submit"
+                    disabled={!backupStorageReady}
+                    className="min-h-[40px] rounded-lg border border-gold bg-gold px-3.5 text-sm font-semibold text-bg hover:bg-gold-hover disabled:opacity-60"
+                  >
+                    Back up now
+                  </button>
+                </form>
+                <a
+                  href="/api/admin/backup/export"
+                  className="flex min-h-[40px] items-center rounded-lg border border-border-strong bg-panel-alt px-3.5 text-sm font-medium hover:bg-panel"
+                >
+                  Download everything (.json)
+                </a>
+              </div>
+              {storedBackups.length > 0 && (
+                <details className="text-sm">
+                  <summary className="cursor-pointer text-muted">
+                    Saved backup files ({storedBackups.length})
+                  </summary>
+                  <ul className="mt-2 flex flex-wrap gap-2">
+                    {storedBackups.map((f) => {
+                      const date = f.pathname.replace(/^.*\//, "").replace(/\.mjb$/, "");
+                      return (
+                        <li key={f.pathname}>
+                          <a
+                            href={`/api/admin/backup/file?date=${date}`}
+                            className="inline-block rounded-md border border-border-strong bg-panel-alt px-2.5 py-1 font-mono text-xs hover:bg-panel"
+                          >
+                            {date} · {Math.max(1, Math.round(f.size / 1024))} KB
+                          </a>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                  <p className="mt-2 text-xs text-muted">
+                    Encrypted. Open one with <code>scripts/decrypt-backup.mjs</code>; put rows back with{" "}
+                    <code>scripts/restore-backup.mjs</code> (dry run unless you add --yes, never deletes).
+                  </p>
+                </details>
+              )}
+            </div>
+          )}
         </SettingRow>
       </CategorySection>
     </>
