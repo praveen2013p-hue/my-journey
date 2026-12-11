@@ -92,6 +92,12 @@ export async function verifySessionCookieValue(
     if (typeof payload?.email !== "string" || typeof payload?.issuedAt !== "number") {
       return null;
     }
+    // The browser drops the cookie after SESSION_COOKIE_MAX_AGE, but a
+    // copied cookie value would otherwise stay valid forever - enforce the
+    // same lifetime on the server (security pass, Dec 2026). Rotating
+    // MOCK_AUTH_SECRET signs everyone out at once.
+    const ageMs = Date.now() - payload.issuedAt;
+    if (ageMs > SESSION_COOKIE_MAX_AGE * 1000 || ageMs < -5 * 60_000) return null;
     return payload as MockSessionPayload;
   } catch {
     return null;

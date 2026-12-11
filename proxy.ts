@@ -8,6 +8,7 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { isEmailAllowed } from "@/lib/auth/allowed-emails";
+import { isCrossSiteWrite } from "@/lib/auth/cross-site";
 import { SESSION_COOKIE_NAME, verifySessionCookieValue } from "@/lib/auth/session";
 
 // PWA metadata (manifest, icons, service worker, offline fallback) has to be
@@ -33,6 +34,10 @@ function isPublicPath(pathname: string): boolean {
 
 export async function proxy(request: NextRequest): Promise<NextResponse> {
   const { pathname } = request.nextUrl;
+
+  if (isCrossSiteWrite(request)) {
+    return NextResponse.json({ error: "forbidden_origin" }, { status: 403 });
+  }
 
   const cookieValue = request.cookies.get(SESSION_COOKIE_NAME)?.value;
   const payload = await verifySessionCookieValue(cookieValue);

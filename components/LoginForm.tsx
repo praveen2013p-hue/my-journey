@@ -5,6 +5,7 @@ import { useState } from "react";
 
 const ERROR_TEXT: Record<string, string> = {
   invalid_credentials: "Wrong username or password.",
+  too_many_attempts: "Too many wrong tries. Please wait a few minutes and try again.",
 };
 
 export function LoginForm() {
