@@ -118,6 +118,8 @@ export function InvestmentCard({ investment, projection, thisYear }: { investmen
   const last = projection.rows.at(-1);
   const logged = projection.rows.filter((r) => r.actualEarning !== null);
   const onTrack = logged.filter((r) => r.status === "ahead").length;
+  const targetVaries = projection.rows.some((r) => r.targetPct !== projection.rows[0].targetPct);
+  const retainVaries = projection.rows.some((r) => r.retainPct !== projection.rows[0].retainPct);
   return (
     <section className="rounded-xl border border-border bg-panel shadow-md" aria-label={investment.name}>
       <div className="flex flex-wrap items-start justify-between gap-3 px-5 pt-4">
@@ -125,8 +127,16 @@ export function InvestmentCard({ investment, projection, thisYear }: { investmen
           <h3 className="truncate font-serif text-xl font-semibold">{investment.name}</h3>
           <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted">
             <span className="tabular-nums">{money(investment.amount)} from {investment.start_year}</span>
-            <Chip variant="gold">{pct(investment.target_pct)} target a year</Chip>
-            <Chip variant="green">Keep {pct(investment.retain_pct)} of original = {money((investment.amount * investment.retain_pct) / 100)} a year</Chip>
+            {targetVaries ? (
+              <Chip variant="gold">Target varies by year ({pct(Math.min(...projection.rows.map((r) => r.targetPct)))}–{pct(Math.max(...projection.rows.map((r) => r.targetPct)))})</Chip>
+            ) : (
+              <Chip variant="gold">{pct(investment.target_pct)} target a year</Chip>
+            )}
+            {retainVaries ? (
+              <Chip variant="green">Retain varies by year ({pct(Math.min(...projection.rows.map((r) => r.retainPct)))}–{pct(Math.max(...projection.rows.map((r) => r.retainPct)))} of original)</Chip>
+            ) : (
+              <Chip variant="green">Keep {pct(investment.retain_pct)} of original = {money((investment.amount * investment.retain_pct) / 100)} a year</Chip>
+            )}
             {logged.length > 0 && (
               <Chip variant={onTrack === logged.length ? "green" : onTrack >= logged.length / 2 ? "amber" : "red"}>
                 {onTrack}/{logged.length} years on target

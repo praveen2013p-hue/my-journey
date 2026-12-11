@@ -7,12 +7,13 @@ import type { ZerodhaInvestmentRow, ZerodhaYearPlan } from "@/lib/db/schema-type
 import { formatMoney } from "@/lib/format-money";
 import { projectInvestment } from "@/lib/zerodha-plan";
 
-type YearText = { target_pct: string; retain_pct: string; actual_earning: string };
+/** undefined = never touched, so the cell shows the default %. */
+type YearText = { target_pct?: string; retain_pct?: string; actual_earning?: string };
 
 const field = "min-h-[40px] w-full rounded-lg border border-border-strong bg-field px-2.5 py-1.5 text-sm text-text";
 const cell = "h-9 w-full min-w-[72px] rounded-md border border-border-strong bg-field px-2 text-right text-sm tabular-nums text-text";
 
-const toNum = (t: string) => (t.trim() === "" ? null : Number(t));
+const toNum = (t: string | undefined) => (t === undefined || t.trim() === "" ? null : Number(t));
 
 /** Adds a new Zerodha amount, or edits / deletes one, with an optional year-by-year plan. */
 export function InvestmentModal({ investment, trigger }: { investment?: ZerodhaInvestmentRow; trigger: "add" | "edit" }) {
@@ -30,14 +31,13 @@ export function InvestmentModal({ investment, trigger }: { investment?: ZerodhaI
   const [targetPct, setTargetPct] = useState(String(investment?.target_pct ?? 15));
   const [retainPct, setRetainPct] = useState(String(investment?.retain_pct ?? 10));
   const [notes, setNotes] = useState(investment?.notes ?? "");
-  const [showYears, setShowYears] = useState(Boolean(investment?.year_plan.length));
   const [plan, setPlan] = useState<Record<number, YearText>>(() => {
     const out: Record<number, YearText> = {};
     for (const p of investment?.year_plan ?? []) {
       out[p.year] = {
-        target_pct: p.target_pct == null ? "" : String(p.target_pct),
-        retain_pct: p.retain_pct == null ? "" : String(p.retain_pct),
-        actual_earning: p.actual_earning == null ? "" : String(p.actual_earning),
+        target_pct: p.target_pct == null ? undefined : String(p.target_pct),
+        retain_pct: p.retain_pct == null ? undefined : String(p.retain_pct),
+        actual_earning: p.actual_earning == null ? undefined : String(p.actual_earning),
       };
     }
     return out;
@@ -50,7 +50,16 @@ export function InvestmentModal({ investment, trigger }: { investment?: ZerodhaI
   const yearPlan: ZerodhaYearPlan[] = yearList
     .map((year): ZerodhaYearPlan | null => {
       const t = plan[year];
-      return t ? { year, target_pct: toNum(t.target_pct), retain_pct: toNum(t.retain_pct), actual_earning: toNum(t.actual_earning) } : null;
+      if (!t) return null;
+      // Only keep a year's % when it differs from the default, so changing the default later still moves every other year.
+      const tp = toNum(t.target_pct);
+      const rp = toNum(t.retain_pct);
+      return {
+        year,
+        target_pct: tp !== null && tp !== Number(targetPct) ? tp : null,
+        retain_pct: rp !== null && rp !== Number(retainPct) ? rp : null,
+        actual_earning: toNum(t.actual_earning),
+      };
     })
     .filter((p): p is ZerodhaYearPlan => p !== null && (p.target_pct !== null || p.retain_pct !== null || p.actual_earning !== null));
 
@@ -61,7 +70,7 @@ export function InvestmentModal({ investment, trigger }: { investment?: ZerodhaI
   })();
 
   function setYear(year: number, key: keyof YearText, value: string) {
-    setPlan((p) => ({ ...p, [year]: { ...(p[year] ?? { target_pct: "", retain_pct: "", actual_earning: "" }), [key]: value } }));
+    setPlan((p) => ({ ...p, [year]: { ...p[year], [key]: value } }));
   }
 
   async function save(e: React.FormEvent) {
@@ -89,7 +98,7 @@ export function InvestmentModal({ investment, trigger }: { investment?: ZerodhaI
       }
       setOpen(false);
       if (!investment) {
-        setName(""); setAmount(""); setNotes(""); setPlan({}); setShowYears(false);
+        setName(""); setAmount(""); setNotes(""); setPlan({});
       }
       router.refresh();
     } catch (err) {
@@ -131,13 +140,13 @@ export function InvestmentModal({ investment, trigger }: { investment?: ZerodhaI
           onClick={() => setOpen(true)}
           className="min-h-[36px] rounded-lg border border-border-strong px-3 text-sm text-muted hover:border-gold-border hover:text-gold-light"
         >
-          Edit
+          Edit / plan years
         </button>
       )}
 
       {open && createPortal(
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" role="dialog" aria-modal="true" aria-label={investment ? "Edit Zerodha amount" : "Add Zerodha amount"}>
-          <div className="flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-xl border border-border bg-panel">
+          <div className="flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-xl border border-border bg-panel">
             <div className="flex items-center justify-between border-b border-border px-6 py-4">
               <h2 className="font-serif text-xl font-semibold">{investment ? "Edit amount" : "Add new amount"}</h2>
               <button type="button" onClick={() => setOpen(false)} aria-label="Close" className="rounded-md p-1 text-muted hover:bg-panel-alt hover:text-text">
@@ -187,52 +196,63 @@ export function InvestmentModal({ investment, trigger }: { investment?: ZerodhaI
                   )}
                 </p>
 
-                <div className="mt-4 rounded-lg border border-border">
-                  <button
-                    type="button"
-                    onClick={() => setShowYears((v) => !v)}
-                    className="flex w-full items-center justify-between px-3 py-2.5 text-left text-sm font-semibold"
-                    aria-expanded={showYears}
-                  >
-                    <span>Year by year plan <span className="font-normal text-muted">(change % for any year, or log what it really earned)</span></span>
-                    <span className="text-muted">{showYears ? "−" : "+"}</span>
-                  </button>
-                  {showYears && (
-                    <div className="overflow-x-auto border-t border-border">
-                      <table className="w-full text-sm">
-                        <thead>
-                          <tr className="text-xs text-muted">
-                            <th className="px-3 py-2 text-left font-medium">Year</th>
-                            <th className="px-2 py-2 text-right font-medium">Target %</th>
-                            <th className="px-2 py-2 text-right font-medium">Retain % of original</th>
-                            <th className="px-2 py-2 text-right font-medium">Actual earning ₹</th>
-                            <th className="px-3 py-2 text-right font-medium">Closing</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {yearList.map((year, i) => {
-                            const t = plan[year];
-                            const row = preview?.rows[i];
-                            return (
-                              <tr key={year} className="border-t border-border/60">
-                                <td className="px-3 py-1.5 font-medium">{year}</td>
-                                <td className="px-2 py-1.5">
-                                  <input aria-label={`${year} target %`} type="number" step="any" value={t?.target_pct ?? ""} placeholder={targetPct} onChange={(e) => setYear(year, "target_pct", e.target.value)} className={cell} />
-                                </td>
-                                <td className="px-2 py-1.5">
-                                  <input aria-label={`${year} retain %`} type="number" step="any" min="0" max="100" value={t?.retain_pct ?? ""} placeholder={retainPct} onChange={(e) => setYear(year, "retain_pct", e.target.value)} className={cell} />
-                                </td>
-                                <td className="px-2 py-1.5">
-                                  <input aria-label={`${year} actual earning`} type="number" step="any" value={t?.actual_earning ?? ""} placeholder="—" onChange={(e) => setYear(year, "actual_earning", e.target.value)} className={cell} />
-                                </td>
-                                <td className="whitespace-nowrap px-3 py-1.5 text-right tabular-nums text-muted">{row ? formatMoney("IN", row.closing) : "—"}</td>
-                              </tr>
-                            );
-                          })}
-                        </tbody>
-                      </table>
+                <div className="mt-4 rounded-lg border border-gold-border/60">
+                  <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5">
+                    <div>
+                      <div className="text-sm font-semibold">Plan for each year</div>
+                      <div className="text-xs text-muted">Type a different target % or retain % for any year. Gold = different from the default above.</div>
                     </div>
-                  )}
+                    {Object.keys(plan).length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setPlan((p) => Object.fromEntries(Object.entries(p).map(([y, v]) => [y, { ...v, target_pct: undefined, retain_pct: undefined }])))}
+                        className="rounded-md border border-border-strong px-2.5 py-1 text-xs text-muted hover:text-text"
+                      >
+                        Same % every year
+                      </button>
+                    )}
+                  </div>
+                  <div className="overflow-x-auto border-t border-border">
+                    <table className="w-full text-sm">
+                      <thead>
+                        <tr className="text-xs text-muted">
+                          <th className="px-3 py-2 text-left font-medium">Year</th>
+                          <th className="px-2 py-2 text-right font-medium">Target %</th>
+                          <th className="px-2 py-2 text-right font-medium">Retain % of original</th>
+                          <th className="px-2 py-2 text-right font-medium">Actual earning ₹</th>
+                          <th className="px-2 py-2 text-right font-medium">Target earning</th>
+                          <th className="px-2 py-2 text-right font-medium">Kept</th>
+                          <th className="px-3 py-2 text-right font-medium">Closing</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {yearList.map((year, i) => {
+                          const t = plan[year];
+                          const row = preview?.rows[i];
+                          const differs = (v: string | undefined, d: string) => v !== undefined && v.trim() !== "" && Number(v) !== Number(d);
+                          const tOver = differs(t?.target_pct, targetPct);
+                          const rOver = differs(t?.retain_pct, retainPct);
+                          return (
+                            <tr key={year} className="border-t border-border/60">
+                              <td className="px-3 py-1.5 font-medium">{year}</td>
+                              <td className="px-2 py-1.5">
+                                <input aria-label={`${year} target %`} type="number" step="any" value={t?.target_pct ?? targetPct} onChange={(e) => setYear(year, "target_pct", e.target.value)} className={`${cell} ${tOver ? "border-gold text-gold-light" : ""}`} />
+                              </td>
+                              <td className="px-2 py-1.5">
+                                <input aria-label={`${year} retain %`} type="number" step="any" min="0" max="100" value={t?.retain_pct ?? retainPct} onChange={(e) => setYear(year, "retain_pct", e.target.value)} className={`${cell} ${rOver ? "border-gold text-gold-light" : ""}`} />
+                              </td>
+                              <td className="px-2 py-1.5">
+                                <input aria-label={`${year} actual earning`} type="number" step="any" value={t?.actual_earning ?? ""} placeholder="—" onChange={(e) => setYear(year, "actual_earning", e.target.value)} className={cell} />
+                              </td>
+                              <td className="whitespace-nowrap px-2 py-1.5 text-right tabular-nums text-muted">{row ? formatMoney("IN", row.targetEarning) : "—"}</td>
+                              <td className="whitespace-nowrap px-2 py-1.5 text-right tabular-nums text-pos">{row ? formatMoney("IN", row.retained) : "—"}</td>
+                              <td className="whitespace-nowrap px-3 py-1.5 text-right tabular-nums">{row ? formatMoney("IN", row.closing) : "—"}</td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
                 </div>
 
                 {preview && (
