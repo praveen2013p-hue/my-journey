@@ -3,7 +3,7 @@ import { EmptyState } from "@/components/EmptyState";
 import { PageHeader } from "@/components/PageHeader";
 import { InvestmentModal } from "@/components/zerodha/InvestmentModal";
 import { CombinedTable, InvestmentCard, ZerodhaSummary } from "@/components/zerodha/ZerodhaViews";
-import { verifySession } from "@/lib/auth/dal";
+import { loadForSession } from "@/lib/auth/dal";
 import type { Market } from "@/lib/db/schema-types";
 import { listZerodhaInvestments } from "@/lib/db/zerodha";
 import { getUsdInrRate } from "@/lib/usd-inr";
@@ -15,10 +15,11 @@ const pill = (on: boolean) =>
   }`;
 
 export default async function ZerodhaPage({ searchParams }: { searchParams: Promise<{ market?: string; show?: string }> }) {
-  const session = await verifySession();
   const params = await searchParams;
   const market: Market = params.market === "US" ? "US" : "IN";
-  const [all, rate] = await Promise.all([listZerodhaInvestments(session.userId), market === "US" ? getUsdInrRate() : Promise.resolve(null)]);
+  const [, [all, rate]] = await loadForSession((me) =>
+    Promise.all([listZerodhaInvestments(me.userId), market === "US" ? getUsdInrRate() : Promise.resolve(null)]),
+  );
   const investments = all.filter((inv) => inv.market === market);
   // US amounts can be shown in rupees at the live rate; everything scales exactly (see convertInvestment).
   const inInr = market === "US" && params.show === "INR" && rate !== null;

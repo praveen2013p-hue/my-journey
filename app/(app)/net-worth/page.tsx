@@ -2,7 +2,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { AllocationDonut } from "@/components/net-worth/AllocationDonut";
 import { NetWorthDashboard } from "@/components/net-worth/NetWorthDashboard";
 import { GoalTracker } from "@/components/wealth/GoalTracker";
-import { verifySession } from "@/lib/auth/dal";
+import { loadForSession } from "@/lib/auth/dal";
 import { getNetWorthView } from "@/lib/net-worth-data";
 
 /**
@@ -11,8 +11,7 @@ import { getNetWorthView } from "@/lib/net-worth-data";
  * trackers already have, no new entry forms, no new tables.
  */
 export default async function NetWorthPage() {
-  const session = await verifySession();
-  const view = await getNetWorthView(session.userId);
+  const [, view] = await loadForSession((me) => getNetWorthView(me.userId));
   const d = view.dashboard;
   const monthly = view.monthlySip;
 

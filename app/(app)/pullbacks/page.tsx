@@ -3,7 +3,7 @@ import { SignalSpotlight } from "@/components/breakouts/SignalSpotlight";
 import { FilterBar } from "@/components/breakouts/FilterBar";
 import { BreakoutsTabs } from "@/components/breakouts/Tabs";
 import { PageHeader } from "@/components/PageHeader";
-import { verifySession } from "@/lib/auth/dal";
+import { loadForSession } from "@/lib/auth/dal";
 import { getBreakoutsPageData, type BreakoutsFilters } from "@/lib/breakouts-data";
 
 export default async function PullbacksPage({
@@ -11,9 +11,8 @@ export default async function PullbacksPage({
 }: {
   searchParams: Promise<BreakoutsFilters>;
 }) {
-  const session = await verifySession();
   const sp = await searchParams;
-  const data = await getBreakoutsPageData(session.userId, "pullback", sp);
+  const [, data] = await loadForSession((me) => getBreakoutsPageData(me.userId, "pullback", sp));
 
   const queryString = new URLSearchParams(
     Object.entries(sp).filter(([, v]) => v !== undefined) as [string, string][],

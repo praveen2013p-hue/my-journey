@@ -1,11 +1,10 @@
 import "@/components/personal-space/personal-space.css";
 import { PersonalSpaceTabs } from "@/components/personal-space/PersonalSpaceTabs";
-import { verifySession } from "@/lib/auth/dal";
+import { loadForSession } from "@/lib/auth/dal";
 import { getPersonalSpacePageData } from "@/lib/personal-space-data";
 
 export default async function PersonalSpacePage() {
-  const session = await verifySession();
-  const data = await getPersonalSpacePageData(session.userId);
+  const [, data] = await loadForSession((me) => getPersonalSpacePageData(me.userId));
 
   return (
     <>

@@ -13,16 +13,27 @@ self.addEventListener("install", (event) => {
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(
-    caches
-      .keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))))
-      .then(() => self.clients.claim()),
+    Promise.all([
+      // Navigation preload (speed, Dec 2026): the browser starts fetching
+      // the page while this worker is still waking up, instead of after.
+      // Matters most when the installed app is opened cold.
+      self.registration.navigationPreload ? self.registration.navigationPreload.enable() : null,
+      caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))),
+    ]).then(() => self.clients.claim()),
   );
 });
 
 self.addEventListener("fetch", (event) => {
   if (event.request.mode !== "navigate") return;
   event.respondWith(
-    fetch(event.request).catch(() => caches.match(OFFLINE_URL)),
+    (async () => {
+      try {
+        const preloaded = await event.preloadResponse;
+        if (preloaded) return preloaded;
+        return await fetch(event.request);
+      } catch {
+        return caches.match(OFFLINE_URL);
+      }
+    })(),
   );
 });

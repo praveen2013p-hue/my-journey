@@ -6,8 +6,8 @@ import { ProfileTabs } from "@/components/mutual-funds/ProfileTabs";
 import { YearGroupsView } from "@/components/mutual-funds/YearGroupsView";
 import { EmptyState } from "@/components/EmptyState";
 import { PageHeader } from "@/components/PageHeader";
-import { verifySession } from "@/lib/auth/dal";
-import { ensureSelfProfile, getMutualFundProfileById, listMutualFundProfiles } from "@/lib/db/mutual-fund-profiles";
+import { loadForSession } from "@/lib/auth/dal";
+import { createMutualFundProfile, getMutualFundProfileById, listMutualFundProfiles } from "@/lib/db/mutual-fund-profiles";
 import { listMutualFundEntries } from "@/lib/db/mutual-funds";
 import { buildMutualFundView } from "@/lib/mutual-fund-stats";
 import { contributionMix, currentMonthlySip, monthlyReturns, returnsByYear } from "@/lib/wealth-insights";
@@ -20,21 +20,22 @@ export default async function MutualFundsPage({
 }: {
   searchParams: Promise<{ profile?: string }>;
 }) {
-  const session = await verifySession();
   const { profile: profileIdParam } = await searchParams;
 
-  // No ?profile= yet (first visit, or a bookmark from before profiles
-  // existed) - fall back to the user's "Self" profile, creating it if
-  // this is their very first time here at all.
-  const profile = profileIdParam
-    ? await getMutualFundProfileById(session.userId, profileIdParam)
-    : null;
-  const activeProfile = profile ?? (await ensureSelfProfile(session.userId));
-
-  const [entries, allProfiles] = await Promise.all([
-    listMutualFundEntries(session.userId, activeProfile.id),
-    listMutualFundProfiles(session.userId),
-  ]);
+  const [, { activeProfile, entries, allProfiles }] = await loadForSession(async (me) => {
+    // No ?profile= yet (first visit, or a bookmark from before profiles
+    // existed) - fall back to the user's "Self" profile, creating it if
+    // this is their very first time here at all.
+    const [profile, profiles] = await Promise.all([
+      profileIdParam ? getMutualFundProfileById(me.userId, profileIdParam) : Promise.resolve(null),
+      listMutualFundProfiles(me.userId),
+    ]);
+    // Same as ensureSelfProfile(), reusing the list just read.
+    const active = profile ?? profiles[0] ?? (await createMutualFundProfile(me.userId, "Self"));
+    if (!profiles.some((p) => p.id === active.id)) profiles.push(active);
+    const list = await listMutualFundEntries(me.userId, active.id);
+    return { activeProfile: active, entries: list, allProfiles: profiles };
+  });
   const { dashboard, byYear, rows } = buildMutualFundView(entries);
 
   return (
