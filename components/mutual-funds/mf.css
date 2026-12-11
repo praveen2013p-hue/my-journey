@@ -1,0 +1,96 @@
+/* Mutual Funds page (DECISIONS.md, "Mutual Funds redesign"). Builds on
+   nps.css (tabs, sliders, shared keyframes). Every animation is opt-in
+   behind prefers-reduced-motion: no-preference. */
+
+.mf-scene { display: block; width: 100%; height: auto; overflow: visible; }
+.mf-scene g { transform-box: fill-box; }
+.mf-scene g.mf-level { transform-box: view-box; }
+
+.mf-chip-btn {
+  border: 1px solid var(--color-border-strong);
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 12px;
+  color: var(--color-muted);
+}
+.mf-chip-btn[aria-pressed="true"] {
+  border-color: var(--color-gold-border);
+  background: var(--color-gold-wash);
+  color: var(--color-gold-light);
+}
+
+.mf-bar { height: 8px; border-radius: 999px; background: var(--color-panel-alt); overflow: hidden; }
+.mf-bar > span { display: block; height: 100%; border-radius: 999px; transform-origin: 0 50%; }
+
+.mf-tier { position: relative; overflow: hidden; }
+.mf-tier::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 4px;
+  background: var(--mf-tier, var(--color-gold));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .mf-roll { animation: mf-spin 6s linear infinite; transform-origin: center; }
+  .mf-roll-x { animation: mf-roll-x 6s ease-in-out infinite; }
+  .mf-snow { animation: mf-snow 7s linear infinite; }
+  .mf-drip { animation: mf-drip 1.4s cubic-bezier(0.55, 0, 1, 0.45) infinite; }
+  .mf-stream { animation: mf-stream 0.7s linear infinite; }
+  .mf-level { transition: transform 1s cubic-bezier(0.2, 0.7, 0.2, 1); }
+  .mf-fill { transition: fill 0.6s ease; }
+  .mf-draw { animation: mf-draw 1.6s var(--mj-ease-out, ease-out) both; }
+  .mf-fade-in { animation: nps-panel-in 0.8s var(--mj-ease-out, ease-out) 0.6s both; }
+  .mf-bar > span { animation: mf-bar-in 1s var(--mj-ease-out, ease-out) both; }
+  .mf-pulse { animation: mf-pulse 2.4s ease-in-out infinite; transform-origin: center; }
+  .mf-sparkle { animation: nps-twinkle 2.2s ease-in-out infinite; transform-origin: center; }
+  .mf-donut-seg { animation: mf-donut 1.2s var(--mj-ease-out, ease-out) both; }
+  .mf-card-in { animation: nps-panel-in 0.5s var(--mj-ease-out, ease-out) both; }
+}
+
+@keyframes mf-spin { to { transform: rotate(360deg); } }
+@keyframes mf-roll-x {
+  0%, 100% { transform: translateX(-6px); }
+  50% { transform: translateX(6px); }
+}
+@keyframes mf-snow {
+  from { transform: translate(0, -20px); opacity: 0; }
+  10% { opacity: 0.9; }
+  to { transform: translate(-30px, 200px); opacity: 0; }
+}
+@keyframes mf-drip {
+  0% { transform: translateY(0) scale(0.6); opacity: 0; }
+  15% { opacity: 1; transform: translateY(2px) scale(1); }
+  100% { transform: translateY(46px) scale(1); opacity: 0; }
+}
+@keyframes mf-stream {
+  from { stroke-dashoffset: 0; }
+  to { stroke-dashoffset: -16; }
+}
+@keyframes mf-draw {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+@keyframes mf-bar-in { from { transform: scaleX(0); } }
+@keyframes mf-pulse {
+  0%, 100% { transform: scale(1); opacity: 0.9; }
+  50% { transform: scale(1.08); opacity: 1; }
+}
+@keyframes mf-donut { from { stroke-dasharray: 0 999; } }
+
+.mf-reveal { transform-box: view-box; transform-origin: 0 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .mf-reveal { animation: mf-reveal 1.6s cubic-bezier(0.3, 0.7, 0.2, 1) both; }
+}
+@keyframes mf-reveal { from { transform: scaleX(0); } }
+
+.mf-cursor-dot {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  margin: -6px 0 0 -6px;
+  border-radius: 999px;
+  background: var(--color-gold);
+  box-shadow: 0 0 0 4px rgb(201 162 74 / 0.25);
+  pointer-events: none;
+}
