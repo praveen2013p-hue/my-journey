@@ -22,75 +22,158 @@ function Coin({ x, y, r = 9, className }: { x: number; y: number; r?: number; cl
   );
 }
 
-/** Overview hero: a piggy bank with a sapling growing out of its coin slot, coins dropping in. */
-export function PiggyScene({ className = "" }: { className?: string }) {
+/** Small deterministic "random" so the plant looks the same on every render. */
+function rnd(i: number): number {
+  const x = Math.sin(i * 12.9898 + 4.1414) * 43758.5453;
+  return x - Math.floor(x);
+}
+
+function Leaf({ x, y, angle, size, glow, delay }: { x: number; y: number; angle: number; size: number; glow?: boolean; delay: number }) {
   return (
-    <svg viewBox="0 0 260 200" className={`nps-scene ${className}`} aria-hidden="true">
+    <g transform={`translate(${x} ${y}) rotate(${angle})`}>
+      <g className={`nps-leaf-pop ${glow ? "nps-leaf-new" : ""}`} style={{ animationDelay: `${delay}ms` }}>
+        <path
+          d={`M0 0 C ${size * 0.35} ${-size * 0.45} ${size * 0.85} ${-size * 0.4} ${size} 0 C ${size * 0.85} ${size * 0.4} ${size * 0.35} ${size * 0.45} 0 0Z`}
+          fill={glow ? "#9be3a5" : "#5fae69"}
+          stroke="#2f6a3a"
+          strokeWidth="1.4"
+        />
+        <path d={`M0 0 L ${size * 0.85} 0`} stroke="#2f6a3a" strokeWidth="0.9" opacity="0.6" />
+      </g>
+    </g>
+  );
+}
+
+/**
+ * Overview hero: a potted sapling that grows with what you put in
+ * (`plantGrowth`): one leaf for each month, a taller stem, branches and a
+ * crown as the years add up, and fruit for every 5% the market has added.
+ */
+export function GrowingPlant({
+  size,
+  steps,
+  fruits,
+  grewThisMonth,
+  className = "",
+}: {
+  size: number;
+  steps: number;
+  fruits: number;
+  grewThisMonth: boolean;
+  className?: string;
+}) {
+  const s = Math.pow(Math.max(0, Math.min(1, size)), 0.7);
+  const baseX = 130;
+  const baseY = 172;
+  const height = steps === 0 ? 0 : 26 + 118 * s;
+  const topY = baseY - height;
+  const sway = 6 + 10 * s;
+  const stem = `M${baseX} ${baseY} C ${baseX - sway} ${baseY - height * 0.35}, ${baseX + sway} ${baseY - height * 0.7}, ${baseX} ${topY}`;
+  const trunkW = 3 + 9 * s;
+  // Point on the stem's curve at t (0 bottom - 1 top).
+  const at = (t: number) => {
+    const u = 1 - t;
+    const p0 = [baseX, baseY], p1 = [baseX - sway, baseY - height * 0.35], p2 = [baseX + sway, baseY - height * 0.7], p3 = [baseX, topY];
+    const c = (i: number) => u * u * u * p0[i] + 3 * u * u * t * p1[i] + 3 * u * t * t * p2[i] + t * t * t * p3[i];
+    return [c(0), c(1)] as const;
+  };
+  const crown = s > 0.3 ? 16 + 58 * ((s - 0.3) / 0.7) : 0;
+  const leafSize = 10 + 8 * s;
+  // One leaf per growth step, drawn up to 40; the crown stands in for the rest.
+  const leafCount = Math.min(steps, 40);
+  const leaves = Array.from({ length: leafCount }, (_, i) => {
+    const r = rnd(i + 1);
+    const side = i % 2 === 0 ? 1 : -1;
+    if (crown > 0 && i >= 6) {
+      // Leaves spread around the crown.
+      const a = rnd(i + 7) * Math.PI * 2;
+      const d = crown * (0.35 + 0.6 * rnd(i + 3));
+      return { x: baseX + Math.cos(a) * d, y: topY + 6 + Math.sin(a) * d * 0.75, angle: (a * 180) / Math.PI + (r - 0.5) * 40 };
+    }
+    const t = 0.25 + 0.7 * ((i + 1) / Math.max(2, Math.min(leafCount, 6) + 1));
+    const [x, y] = at(Math.min(0.98, t));
+    return { x, y, angle: side > 0 ? -25 - r * 30 : 205 + r * 30 };
+  });
+  const fruitSpots = Array.from({ length: fruits }, (_, i) => {
+    if (crown > 0) {
+      const a = rnd(i + 31) * Math.PI * 2;
+      const d = crown * (0.25 + 0.6 * rnd(i + 41));
+      return { x: baseX + Math.cos(a) * d, y: topY + 14 + Math.abs(Math.sin(a)) * d * 0.6 };
+    }
+    const [x, y] = at(0.35 + 0.6 * ((i + 1) / (fruits + 1)));
+    return { x: x + (i % 2 === 0 ? 9 : -9), y: y + 6 };
+  });
+  const branches =
+    s > 0.25
+      ? [0.55, 0.7, 0.82].map((t, i) => {
+          const [x, y] = at(t);
+          const dir = i % 2 === 0 ? 1 : -1;
+          const len = crown * 0.8 + 8;
+          return `M${x} ${y} q ${dir * len * 0.4} ${-len * 0.2} ${dir * len} ${-len * 0.55}`;
+        })
+      : [];
+
+  return (
+    <svg viewBox="0 0 260 220" className={`nps-scene ${className}`} aria-hidden="true">
       <defs>
-        <radialGradient id="nps-glow" cx="50%" cy="45%" r="55%">
-          <stop offset="0%" stopColor={GOLD} stopOpacity="0.35" />
-          <stop offset="100%" stopColor={GOLD} stopOpacity="0" />
+        <radialGradient id="nps-plant-glow" cx="50%" cy="45%" r="55%">
+          <stop offset="0%" stopColor="#5fae69" stopOpacity="0.22" />
+          <stop offset="100%" stopColor="#5fae69" stopOpacity="0" />
         </radialGradient>
-        <linearGradient id="nps-pig" x1="0" x2="0" y1="0" y2="1">
-          <stop offset="0%" stopColor="#f6c2b4" />
-          <stop offset="100%" stopColor="#e79a8b" />
+        <linearGradient id="nps-pot" x1="0" x2="0" y1="0" y2="1">
+          <stop offset="0%" stopColor="#d9895f" />
+          <stop offset="100%" stopColor="#a85a3a" />
         </linearGradient>
       </defs>
-      <circle cx="130" cy="100" r="96" fill="url(#nps-glow)" />
-      {/* sparkles */}
-      <g className="nps-twinkle" fill={GOLD}>
-        <path d="M40 50 l3 8 8 3 -8 3 -3 8 -3 -8 -8 -3 8 -3z" />
+      <circle cx="130" cy="110" r="105" fill="url(#nps-plant-glow)" />
+      <g className="nps-twinkle" fill="#e3c173">
+        <path d="M44 60 l3 8 8 3 -8 3 -3 8 -3 -8 -8 -3 8 -3z" />
       </g>
-      <g className="nps-twinkle nps-delay-2" fill={GOLD}>
-        <path d="M218 70 l2 6 6 2 -6 2 -2 6 -2 -6 -6 -2 6 -2z" />
-      </g>
-      <g className="nps-twinkle nps-delay-1" fill="#f1d898">
-        <path d="M200 26 l2 5 5 2 -5 2 -2 5 -2 -5 -5 -2 5 -2z" />
+      <g className="nps-twinkle nps-delay-2" fill="#e3c173">
+        <path d="M214 84 l2 6 6 2 -6 2 -2 6 -2 -6 -6 -2 6 -2z" />
       </g>
 
-      {/* falling coins */}
-      <Coin x={118} y={-12} className="nps-coin-drop" />
-      <Coin x={118} y={-12} className="nps-coin-drop nps-delay-2" />
+      <ellipse cx="130" cy="212" rx="58" ry="6" fill="#000" opacity="0.25" />
 
-      {/* shadow */}
-      <ellipse cx="130" cy="184" rx="70" ry="8" fill="#000" opacity="0.25" className="nps-shadow" />
-
-      <g className="nps-bob">
-        {/* sapling */}
-        <g className="nps-sway">
-          <path d="M140 74 C140 60 141 50 144 40" stroke="#4f9a5a" strokeWidth="4" fill="none" strokeLinecap="round" />
-          <path d="M144 46 C156 36 170 38 174 44 C164 52 152 52 144 46Z" fill="#6cc27a" stroke="#3f7f4a" strokeWidth="2" />
-          <path d="M142 56 C130 46 118 48 114 54 C124 62 136 62 142 56Z" fill="#83d48f" stroke="#3f7f4a" strokeWidth="2" />
-        </g>
-        {/* legs */}
-        <rect x="78" y="150" width="18" height="26" rx="7" fill="#e08b7c" stroke={INK} strokeWidth="2.5" />
-        <rect x="160" y="150" width="18" height="26" rx="7" fill="#e08b7c" stroke={INK} strokeWidth="2.5" />
-        {/* tail */}
-        <path d="M206 112 c14 -6 14 10 4 8 c-8 -2 0 -14 10 -10" stroke={INK} strokeWidth="2.5" fill="none" strokeLinecap="round" className="nps-wiggle" />
-        {/* body */}
-        <ellipse cx="135" cy="120" rx="76" ry="52" fill="url(#nps-pig)" stroke={INK} strokeWidth="3" />
-        <rect x="96" y="150" width="18" height="26" rx="7" fill="#f0a596" stroke={INK} strokeWidth="2.5" />
-        <rect x="176" y="148" width="18" height="26" rx="7" fill="#f0a596" stroke={INK} strokeWidth="2.5" />
-        {/* coin slot */}
-        <rect x="118" y="72" width="34" height="7" rx="3.5" fill={INK} />
-        {/* ear */}
-        <path d="M84 82 L92 56 L108 78 Z" fill="#f0a596" stroke={INK} strokeWidth="2.5" strokeLinejoin="round" />
-        {/* snout */}
-        <ellipse cx="62" cy="124" rx="16" ry="20" fill="#f3b0a2" stroke={INK} strokeWidth="2.5" />
-        <ellipse cx="57" cy="118" rx="3" ry="4.5" fill={INK} />
-        <ellipse cx="66" cy="128" rx="3" ry="4.5" fill={INK} />
-        {/* eye (blinks) */}
-        <g className="nps-blink">
-          <ellipse cx="92" cy="104" rx="5" ry="7" fill={INK} />
-          <circle cx="94" cy="101" r="1.8" fill="#fff" />
-        </g>
-        {/* cheek */}
-        <ellipse cx="96" cy="126" rx="9" ry="5" fill="#ff8f86" opacity="0.6" />
-        {/* smile */}
-        <path d="M80 140 q8 8 18 2" stroke={INK} strokeWidth="2.5" fill="none" strokeLinecap="round" />
-        {/* belly band */}
-        <path d="M150 90 q22 30 0 62" stroke="#fff" strokeOpacity="0.35" strokeWidth="6" fill="none" strokeLinecap="round" />
+      <g className="nps-plant-sway">
+        {crown > 0 && (
+          <g className="nps-crown-in">
+            <circle cx={baseX - crown * 0.45} cy={topY + crown * 0.25} r={crown * 0.62} fill="#3f8a4c" />
+            <circle cx={baseX + crown * 0.45} cy={topY + crown * 0.2} r={crown * 0.6} fill="#3f8a4c" />
+            <circle cx={baseX} cy={topY - crown * 0.1} r={crown * 0.72} fill="#4f9a5a" />
+          </g>
+        )}
+        {height > 0 && (
+          <>
+            <path d={stem} stroke="#7a5230" strokeWidth={trunkW} fill="none" strokeLinecap="round" className="nps-stem-grow" />
+            {branches.map((d) => (
+              <path key={d} d={d} stroke="#7a5230" strokeWidth={Math.max(2, trunkW * 0.45)} fill="none" strokeLinecap="round" />
+            ))}
+          </>
+        )}
+        {leaves.map((l, i) => (
+          <Leaf key={i} x={l.x} y={l.y} angle={l.angle} size={leafSize} delay={i * 35} glow={grewThisMonth && i === leafCount - 1} />
+        ))}
+        {fruitSpots.map((f, i) => (
+          <g key={`f${i}`} transform={`translate(${f.x} ${f.y})`}>
+            <g className="nps-fruit" style={{ animationDelay: `${600 + i * 90}ms` }}>
+              <path d="M0 -7 q2 -4 5 -5" stroke="#2f6a3a" strokeWidth="1.5" fill="none" />
+              <circle r="6.5" fill="#f08a4b" stroke="#a8502a" strokeWidth="1.4" />
+              <circle cx="-2" cy="-2.2" r="1.8" fill="#fff" opacity="0.55" />
+            </g>
+          </g>
+        ))}
+        {steps === 0 && (
+          <g className="nps-bob">
+            <ellipse cx={baseX} cy={baseY - 4} rx="7" ry="5" fill="#b07a45" stroke="#6b4422" strokeWidth="1.5" />
+          </g>
+        )}
       </g>
+
+      {/* pot */}
+      <path d="M92 172 h76 l-8 40 h-60z" fill="url(#nps-pot)" stroke="#6b3520" strokeWidth="2.5" strokeLinejoin="round" />
+      <rect x="86" y="164" width="88" height="12" rx="4" fill="#c97a52" stroke="#6b3520" strokeWidth="2.5" />
+      <ellipse cx="130" cy="168" rx="38" ry="3" fill="#4a2f1c" opacity="0.7" />
     </svg>
   );
 }

@@ -8,6 +8,7 @@ import {
   isNormalExit,
   partialLimitsByMonth,
   partialWithdrawalStatus,
+  plantGrowth,
   projectNps,
   splitAtExit,
 } from "./nps-withdrawal";
@@ -126,5 +127,32 @@ describe("partial withdrawals", () => {
     expect(ageInMonth("1990-06-01", "2026-05-01")).toBe(35);
     expect(ageInMonth("1990-06-01", "2026-06-01")).toBe(36);
     expect(ageInMonth(null, "2026-06-01")).toBeNull();
+  });
+});
+
+describe("plantGrowth (Overview sapling)", () => {
+  const months = (n: number, amt = 5000) => Array.from({ length: n }, (_, i) => entry(`${2020 + Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, "0")}-01`, amt));
+  it("seed with nothing", () => {
+    const p = plantGrowth([], null);
+    expect(p.steps).toBe(0);
+    expect(p.stage).toBe("seed");
+    expect(p.fruits).toBe(0);
+  });
+  it("one leaf per regular month, fruit per 5% gain", () => {
+    const p = plantGrowth(months(24), 48.7);
+    expect(p.steps).toBe(24);
+    expect(p.stage).toBe("sapling");
+    expect(p.fruits).toBe(9);
+    expect(p.grewThisMonth).toBe(true);
+  });
+  it("a big month grows at most 2 leaves, a withdrawal drops one", () => {
+    const e = months(12);
+    e[5] = { ...e[5], amount_added: 50000 };
+    e[8] = { ...e[8], withdrawal: 1000 };
+    expect(plantGrowth(e, 0).steps).toBe(12);
+  });
+  it("no fruit on a loss, capped at 16", () => {
+    expect(plantGrowth(months(3), -4).fruits).toBe(0);
+    expect(plantGrowth(months(3), 400).fruits).toBe(16);
   });
 });

@@ -311,3 +311,45 @@ export function partialLimitsByMonth(entries: NpsEntryRow[], ownSharePct: number
   }
   return out;
 }
+
+export interface PlantGrowth {
+  /** Growth steps: +1 for a normal month put in, up to +2 for a bigger month, -1 for a withdrawal month. */
+  steps: number;
+  /** 0-1 size of the plant (120 steps = fully grown, 10 years of SIPs). */
+  size: number;
+  stage: "seed" | "sprout" | "sapling" | "young tree" | "tree" | "big tree";
+  /** One fruit per 5% gain on net invested, at most 16; none on a loss. */
+  fruits: number;
+  /** The latest month added money (its new leaf glows). */
+  grewThisMonth: boolean;
+}
+
+export const STEPS_FULL_GROWN = 120;
+export const GAIN_PCT_PER_FRUIT = 5;
+const MAX_FRUITS = 16;
+
+/**
+ * The Overview sapling (DECISIONS.md, "NPS sapling"). Growth follows what
+ * you put in, fruit follows what the market added:
+ * - each month with money in = 1 step; a bigger month (e.g. a lump sum)
+ *   counts as its size against your usual monthly amount, at most 2 steps;
+ * - a month with a withdrawal loses 1 step;
+ * - fruits = gain % on net invested / 5, capped at 16.
+ */
+export function plantGrowth(entries: NpsEntryRow[], gainPct: number | null): PlantGrowth {
+  const sorted = [...entries].sort((a, b) => (a.month < b.month ? -1 : 1));
+  const adds = sorted.map((e) => e.amount_added).filter((a) => a > 0).sort((a, b) => a - b);
+  const usual = adds.length ? adds[Math.floor(adds.length / 2)] : 0;
+  let steps = 0;
+  for (const e of sorted) {
+    if (e.amount_added > 0 && usual > 0) steps += Math.min(2, Math.max(0.5, e.amount_added / usual));
+    if (e.withdrawal > 0) steps -= 1;
+  }
+  steps = Math.max(0, Math.round(steps));
+  const size = Math.min(1, steps / STEPS_FULL_GROWN);
+  const stage: PlantGrowth["stage"] =
+    steps === 0 ? "seed" : steps < 12 ? "sprout" : steps < 36 ? "sapling" : steps < 72 ? "young tree" : steps < STEPS_FULL_GROWN ? "tree" : "big tree";
+  const fruits = gainPct !== null && gainPct > 0 ? Math.min(MAX_FRUITS, Math.floor(gainPct / GAIN_PCT_PER_FRUIT)) : 0;
+  const last = sorted[sorted.length - 1];
+  return { steps, size, stage, fruits, grewThisMonth: !!last && last.amount_added > 0 };
+}

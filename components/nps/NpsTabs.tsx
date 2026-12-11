@@ -6,7 +6,7 @@ import { NpsPlanProvider } from "./plan-settings";
 export type NpsTabId = "overview" | "growth" | "withdrawals" | "planner";
 
 const TABS: Array<{ id: NpsTabId; label: string; emoji: string }> = [
-  { id: "overview", label: "Overview", emoji: "🐷" },
+  { id: "overview", label: "Overview", emoji: "🌱" },
   { id: "growth", label: "Growth", emoji: "🌳" },
   { id: "withdrawals", label: "Withdrawals", emoji: "💸" },
   { id: "planner", label: "Planner", emoji: "🧭" },

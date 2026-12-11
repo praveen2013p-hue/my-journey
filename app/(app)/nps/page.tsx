@@ -1,6 +1,6 @@
 import "@/components/nps/nps.css";
 import { AddEntryModal } from "@/components/nps/AddEntryModal";
-import { PiggyScene } from "@/components/nps/Cartoons";
+import { GrowingPlant } from "@/components/nps/Cartoons";
 import { GrowthProjection } from "@/components/nps/GrowthProjection";
 import { NpsOverview } from "@/components/nps/NpsOverview";
 import { NpsTabs } from "@/components/nps/NpsTabs";
@@ -30,15 +30,15 @@ export default async function NpsPage() {
         {header}
         <section className="mj-wealth-card grid grid-cols-1 items-center gap-6 rounded-2xl border p-6 sm:grid-cols-[1fr_240px] sm:p-8" aria-label="Start tracking your NPS">
           <div>
-            <h2 className="font-serif text-2xl font-semibold">Feed your piggy its first coin</h2>
+            <h2 className="font-serif text-2xl font-semibold">Plant your first seed</h2>
             <p className="mt-2 text-sm text-muted">
-              Add a month with what you put in and the value from your NPS statement. Growth, withdrawals and the pension planner light up from there.
+              Add a month with what you put in and the value from your NPS statement. Each month you add grows a new leaf; gains turn into fruit. Growth, withdrawals and the pension planner light up from there.
             </p>
             <div className="mt-4">
               <AddEntryModal />
             </div>
           </div>
-          <PiggyScene />
+          <GrowingPlant size={0} steps={0} fruits={0} grewThisMonth={false} />
         </section>
       </>
     );
