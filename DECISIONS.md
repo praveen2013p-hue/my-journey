@@ -3491,3 +3491,11 @@ Direct ask: "deep dive NPS and make an accurate withdrawal section inside. Redes
 - **Recording a withdrawal** (Withdrawals tab): if the month exists only its withdrawal, type and value change (the SIP stays); otherwise a month with nothing put in is added. Net invested, gain, XIRR, monthly returns, Net Worth and projections all recompute from the rows, unchanged maths (`buildNpsView` already netted withdrawals and treats them as XIRR inflows).
 - **Planner inputs** (birth month, account type, exit age, return, monthly amount, yearly raise, annuity rate, slab, inflation, own share %) are what-if assumptions kept in localStorage `mj.nps.plan`, not in the database. Without a birth month the page assumes age 35 and says so. Pension = annuity x rate / 12 (plain life annuity); every figure is labelled an estimate.
 - Removed the old "If you retired today" box and the separate overview card (replaced by the Overview hero and the Planner). `computeRetirementPensionEstimate` stays in `lib/nps-stats.ts` (tested, unused by the page).
+
+## 2026-12-11 - NPS sapling replaces the piggy bank
+
+- Praveen asked to swap the pig for a small sapling that grows each month he adds money and shows fruit.
+- Growth rule (`plantGrowth` in lib/nps-withdrawal.ts): each month with money added grows by its size vs his usual (median) contribution, clamped 0.5 to 2 leaves; a withdrawal month drops 1 leaf. Fully grown at 120 leaves (10 years of SIPs).
+- Stages: seed, sprout (<12), sapling (<36), young tree (<72), tree (<120), big tree.
+- Fruit: 1 per 5% gain on net invested, max 16, none when at a loss.
+- The newest leaf glows when this month has money added. Inline SVG + CSS only; animations off under reduced motion.

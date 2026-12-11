@@ -3,7 +3,8 @@ import { Chip } from "@/components/Chip";
 import { CountUp } from "@/components/CountUp";
 import { formatMoney, formatPct } from "@/lib/format-money";
 import { monthLabel, type NpsDashboard } from "@/lib/nps-stats";
-import { PiggyScene } from "./Cartoons";
+import { plantGrowth, GAIN_PCT_PER_FRUIT } from "@/lib/nps-withdrawal";
+import { GrowingPlant } from "./Cartoons";
 import { OverviewTeasers } from "./OverviewTeasers";
 
 const money = (n: number) => formatMoney("IN", n);
@@ -20,7 +21,7 @@ function Stat({ label, value, tone, hint }: { label: string; value: string; tone
   );
 }
 
-/** Overview tab: the piggy-bank hero, the core numbers, and a peek into the other three tabs. */
+/** Overview tab: the growing sapling hero, the core numbers, and a peek into the other three tabs. */
 export function NpsOverview({
   dashboard,
   totalAdded,
@@ -37,6 +38,7 @@ export function NpsOverview({
   const d = dashboard;
   if (d.latestMonth === null) return null;
   const gainUp = (d.gainAbs ?? 0) >= 0;
+  const plant = plantGrowth(props.entries, d.gainPct);
   return (
     <>
       <section className="mj-wealth-card relative overflow-hidden rounded-2xl border p-5 sm:p-6" aria-label="NPS overview">
@@ -75,8 +77,19 @@ export function NpsOverview({
           </div>
 
           <div className="mx-auto w-full max-w-[230px] sm:max-w-[300px] lg:max-w-none">
-            <PiggyScene />
-            <p className="mt-1 text-center text-xs text-muted">Every month you feed it, the sapling grows a little.</p>
+            <GrowingPlant size={plant.size} steps={plant.steps} fruits={plant.fruits} grewThisMonth={plant.grewThisMonth} />
+            <div className="mt-1 text-center">
+              <div className="font-serif text-base font-semibold capitalize text-gold-light">Your {plant.stage}</div>
+              <div className="mt-1 flex flex-wrap justify-center gap-1.5 text-[11px]">
+                <span className="rounded-full border border-pos-border bg-pos-wash px-2 py-0.5 text-pos">🍃 {plant.steps} leaves · one per month you add</span>
+                <span className="rounded-full border border-warn-border bg-warn-wash px-2 py-0.5 text-warn">
+                  🍊 {plant.fruits} fruit{plant.fruits === 1 ? "" : "s"} · one per {GAIN_PCT_PER_FRUIT}% gain
+                </span>
+              </div>
+              <p className="mt-1.5 text-[11px] text-muted">
+                {plant.grewThisMonth ? "New leaf this month (the glowing one). " : "No money added in the latest month, so no new leaf. "}A bigger month grows up to 2 leaves; a withdrawal drops one. Fully grown at 120.
+              </p>
+            </div>
           </div>
         </div>
       </section>

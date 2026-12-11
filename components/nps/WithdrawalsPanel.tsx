@@ -145,7 +145,7 @@ export function WithdrawalsPanel({ base, entries }: { base: PlanBase; entries: N
         </div>
         {withdrawals.length === 0 ? (
           <p className="rounded-xl border border-dashed border-border-strong p-4 text-sm text-muted">
-            🐷 Your piggy is untouched. When you take money out, record it here (or in a month&apos;s Edit) and net invested, gain, XIRR, Net Worth and projections all recalculate.
+            🌱 Nothing taken out, your sapling keeps every leaf. When you take money out, record it here (or in a month&apos;s Edit) and net invested, gain, XIRR, Net Worth and projections all recalculate.
           </p>
         ) : (
           <div className="-mx-1 overflow-x-auto">

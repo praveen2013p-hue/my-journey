@@ -12,6 +12,12 @@
 .nps-rule-icon g {
   transform-box: fill-box;
 }
+/* Leaves and fruit grow from their own stalk (0 0 of their group) */
+.nps-scene g.nps-leaf-pop,
+.nps-scene g.nps-fruit {
+  transform-box: view-box;
+  transform-origin: 0 0;
+}
 
 /* Tabs: equal-width segments with one gold pill that slides */
 .nps-tabs {
@@ -113,6 +119,13 @@
   .nps-rule-card:hover .nps-rule-icon { animation: nps-hop 0.6s ease-out; }
   .nps-grow-in { animation: nps-grow-in 0.9s var(--mj-ease-out, ease-out) both; transform-origin: 0 100%; }
 
+  .nps-leaf-pop { animation: nps-pop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+  .nps-leaf-new { animation: nps-pop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both, nps-leaf-glow 1.8s ease-in-out 0.6s 2; }
+  .nps-fruit { animation: nps-pop 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) both, nps-fruit-swing 3.4s ease-in-out 1.2s infinite; }
+  .nps-plant-sway { animation: nps-sway-tree 6s ease-in-out infinite; transform-origin: 50% 100%; }
+  .nps-crown-in { animation: nps-pop 0.8s var(--mj-ease-out, ease-out) both; transform-origin: 50% 100%; }
+  .nps-stem-grow { stroke-dasharray: 400; animation: nps-draw 1.1s var(--mj-ease-out, ease-out) both; }
+
   .nps-delay-1 { animation-delay: 0.8s; }
   .nps-delay-2 { animation-delay: 1.6s; }
 }
@@ -206,4 +219,21 @@
     min-height: 56px;
     font-size: 11.5px;
   }
+}
+
+@keyframes nps-pop {
+  from { transform: scale(0); }
+  to { transform: scale(1); }
+}
+@keyframes nps-leaf-glow {
+  0%, 100% { filter: drop-shadow(0 0 0 rgb(155 227 165 / 0)); }
+  50% { filter: drop-shadow(0 0 5px rgb(155 227 165 / 0.9)); }
+}
+@keyframes nps-fruit-swing {
+  0%, 100% { transform: rotate(-6deg); }
+  50% { transform: rotate(6deg); }
+}
+@keyframes nps-draw {
+  from { stroke-dashoffset: 400; }
+  to { stroke-dashoffset: 0; }
 }
