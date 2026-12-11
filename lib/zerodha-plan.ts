@@ -3,6 +3,10 @@
  * target % a year, and each year a chosen share of that year's earning is
  * kept invested while the rest is taken out. Any year can override the
  * target %, the retain %, or record what it really earned.
+ *
+ * Retain % is a share of the ORIGINAL amount, not of the earning or the
+ * balance (Praveen, 2026-12-11): ₹10L with retain 10% keeps ₹1L each year
+ * (never more than that year earned), and the rest of the earning is taken out.
  */
 
 import type { ZerodhaInvestmentRow, ZerodhaYearPlan } from "./db/schema-types";
@@ -14,6 +18,7 @@ export interface ZerodhaYearRow {
   year: number;
   opening: number;
   targetPct: number;
+  /** % of the original amount kept invested this year. */
   retainPct: number;
   /** Opening × target % - what the year should earn. */
   targetEarning: number;
@@ -59,8 +64,10 @@ export function projectInvestment(inv: Pick<ZerodhaInvestmentRow, "amount" | "st
     const targetEarning = round2((opening * targetPct) / 100);
     const actualEarning = plan?.actual_earning ?? null;
     const earning = actualEarning ?? targetEarning;
+    // Keep retain % of the original amount, capped at what the year earned.
     // A loss can't be "taken out" - it all comes off the capital.
-    const retained = earning > 0 ? round2((earning * retainPct) / 100) : earning;
+    const keepTarget = round2((inv.amount * retainPct) / 100);
+    const retained = earning > 0 ? Math.min(earning, keepTarget) : earning;
     const withdrawn = earning > 0 ? round2(earning - retained) : 0;
     const closing = round2(opening + retained);
     rows.push({
@@ -201,29 +208,33 @@ export interface ZerodhaNetWorthEntityData {
  * each year - the combined opening of every amount already begun - counted
  * as one snapshot dated 1 January. Amounts starting in a year count as put
  * in that January; earnings taken out during a year count as withdrawn the
- * next January. Future years are never counted.
+ * next January. Future years are never counted; an amount whose plan starts later counts at its original amount.
  */
 export function zerodhaNetWorth(
   investments: Pick<ZerodhaInvestmentRow, "amount" | "start_year" | "years" | "target_pct" | "retain_pct" | "year_plan">[],
   thisYear: number,
 ): ZerodhaNetWorthEntityData {
-  const started = investments.filter((i) => i.start_year <= thisYear);
   const empty = { latestMonth: null, totalInvested: null, currentValue: null, gainAbs: null, gainPct: null, xirrPct: null };
-  if (started.length === 0) return { dashboard: empty, rows: [] };
+  if (investments.length === 0) return { dashboard: empty, rows: [] };
+  const started = investments.filter((i) => i.start_year <= thisYear);
+  // An amount whose plan starts in a later year is already sitting in
+  // Zerodha (Praveen, 2026-12-11), so it counts now at its original amount,
+  // with no earning until its plan starts.
+  const upcoming = investments.filter((i) => i.start_year > thisYear).reduce((s, i) => s + i.amount, 0);
 
   const items = started.map((i) => ({ start_year: i.start_year, amount: i.amount, projection: projectInvestment(i) }));
   const combined = combineProjections(items);
   const byYear = new Map(combined.map((r) => [r.year, r]));
   const lastClosing = combined.at(-1)?.closing ?? 0;
-  const first = Math.min(...started.map((i) => i.start_year));
+  const first = started.length ? Math.min(...started.map((i) => i.start_year)) : thisYear;
 
   const rows: ZerodhaNetWorthRow[] = [];
   let running = 0;
   for (let year = first; year <= thisYear; year++) {
-    const added = started.filter((i) => i.start_year === year).reduce((s, i) => s + i.amount, 0);
+    const added = started.filter((i) => i.start_year === year).reduce((s, i) => s + i.amount, 0) + (year === thisYear ? upcoming : 0);
     const withdrawal = byYear.get(year - 1)?.withdrawn ?? 0;
     running += added - withdrawal;
-    const value = byYear.get(year)?.opening ?? lastClosing;
+    const value = (started.length ? (byYear.get(year)?.opening ?? lastClosing) : 0) + (year === thisYear ? upcoming : 0);
     rows.push({
       entry: { month: `${year}-01-01`, amount_added: added, withdrawal, current_value: round2(value) },
       cumulativeInvested: round2(running),
