@@ -1,7 +1,5 @@
 "use client";
 
-import type { TaxMix } from "@/lib/mf-swp";
-
 /** Small shared pieces for the Withdrawal and Planner tabs. */
 
 export type Tone = "green" | "amber" | "red";
@@ -116,16 +114,5 @@ export function Row({ label, value, hint, tone }: { label: string; value: string
       </div>
       <div className={`shrink-0 text-right font-semibold tabular-nums ${tone === "pos" ? "text-pos" : tone === "neg" ? "text-neg" : tone === "warn" ? "text-warn" : ""}`}>{value}</div>
     </div>
-  );
-}
-
-export function MixNote({ mix, fromFunds }: { mix: TaxMix; fromFunds: boolean }) {
-  const pct = (v: number) => `${Math.round(v * 100)}%`;
-  return (
-    <p className="mt-3 text-[11px] text-muted">
-      {fromFunds
-        ? `Fund mix from your Invested funds: ${pct(mix.equity)} equity-taxed, ${pct(mix.debt)} debt, ${pct(mix.other)} other.`
-        : "Treated as all equity funds. Add your funds in the Invested funds tab to use your real mix."}
-    </p>
   );
 }
