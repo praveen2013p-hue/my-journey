@@ -53,7 +53,7 @@ export function daysBetween(fromIso: string, toIso: string): number {
   return Math.round((b - a) / 86_400_000);
 }
 
-export function agendaGroup(days: number): AgendaGroup {
+function agendaGroup(days: number): AgendaGroup {
   if (days < 0) return "overdue";
   if (days === 0) return "today";
   if (days <= 7) return "week";

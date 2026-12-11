@@ -24,7 +24,7 @@ const FOLDER_ICONS: Record<string, string> = {
   unsorted: "🗂",
 };
 
-export function folderIcon(name: string): string {
+function folderIcon(name: string): string {
   return FOLDER_ICONS[name.toLowerCase()] ?? "📁";
 }
 

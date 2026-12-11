@@ -50,7 +50,7 @@ function Spans({ spans }: { spans: InlineSpan[] }) {
   );
 }
 
-export function Prose({ blocks }: { blocks: MarkdownBlock[] }) {
+function Prose({ blocks }: { blocks: MarkdownBlock[] }) {
   const firstPara = blocks.findIndex((b) => b.kind === "p");
   return (
     <div className="ps-prose">

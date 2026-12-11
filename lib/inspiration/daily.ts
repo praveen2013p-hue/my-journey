@@ -9,9 +9,9 @@ import { WORDS, type DailyWord } from "./word-list";
 
 const IST_OFFSET_MIN = 330;
 /** The live quote moves on every this-many hours through the day. */
-export const QUOTE_SLOT_HOURS = 1;
+const QUOTE_SLOT_HOURS = 1;
 /** page_ref prefix on personal_notes rows that hold a Word-of-the-day sentence. */
-export const WORD_NOTE_PREFIX = "word-of-day:";
+const WORD_NOTE_PREFIX = "word-of-day:";
 /**
  * Short-lived cookie the sign-in API sets next to the session cookie. The
  * (app) layout reads it on the server, so the welcome popup is in the very

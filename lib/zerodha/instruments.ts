@@ -168,8 +168,3 @@ export function sectorSearchKeyword(displayName: string): string {
     .replace(/\s+/g, " ")
     .trim();
 }
-
-/** Test-only. */
-export function __resetInstrumentsCacheForTests(): void {
-  cache = null;
-}

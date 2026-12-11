@@ -15,7 +15,7 @@ export const MAX_FAILURES = 5;
 /** Higher for a username than for an IP, so someone who guesses the
  * username can't easily keep the real owner locked out. */
 export const MAX_FAILURES_PER_USERNAME = 15;
-export const WINDOW_MS = 15 * 60_000;
+const WINDOW_MS = 15 * 60_000;
 export const LOCK_MS = 15 * 60_000;
 
 interface Entry {

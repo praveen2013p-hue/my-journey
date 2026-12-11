@@ -45,7 +45,7 @@ export interface RankedSectorMetrics {
   isFocus: boolean;
 }
 
-export const FOCUS_RULE_WEEKS = { shortTerm: 4, mediumTerm: 13 } as const;
+const FOCUS_RULE_WEEKS = { shortTerm: 4, mediumTerm: 13 } as const;
 
 /** Default focus rule, BRIEF.md §7.2 - kept as its own function so the money-flow refinement has a clean seam. */
 export function isFocusSector(params: {

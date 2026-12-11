@@ -25,7 +25,7 @@ import { computeRsRatingPercentiles } from "./rs-rating";
 import type { SnapshotLite } from "./sector-metrics";
 
 /** Oldest first: 30 days ago, 15 days ago, 5 days ago, today (0 days back). */
-export const RS_RANK_HISTORY_DAYS_BACK = [30, 15, 5, 0] as const;
+const RS_RANK_HISTORY_DAYS_BACK = [30, 15, 5, 0] as const;
 
 function subtractDays(dateStr: string, days: number): string {
   const [y, m, d] = dateStr.split("-").map(Number);

@@ -70,7 +70,3 @@ const cache = createTtlCache<Market, DistributionDayResult>(DISTRIBUTION_DAYS_CA
 export async function getDistributionDayCount(market: Market): Promise<DistributionDayResult> {
   return cache.getOrCompute(market, () => computeDistributionDayCount(market));
 }
-
-export function __clearDistributionDaysCacheForTests(): void {
-  cache.clear();
-}

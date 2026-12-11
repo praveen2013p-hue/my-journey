@@ -8,7 +8,7 @@ import type { LifeEntryRow } from "@/lib/db/schema-types";
  * the first place is moved into it.
  */
 
-export const FOLDER_STORAGE_KEY = "mj-bucket-folders";
+const FOLDER_STORAGE_KEY = "mj-bucket-folders";
 export const UNSORTED = "Unsorted";
 export const FOLDER_SUGGESTIONS = [
   "India",

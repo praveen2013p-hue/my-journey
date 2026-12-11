@@ -11,7 +11,7 @@ import { getSupabaseServiceClient, isSupabaseConfigured } from "./config";
 import { mutateStore, nextSeq, readStore } from "./local-store";
 import type { Market, SymbolMapRow } from "./schema-types";
 
-export async function getSymbolMapping(
+async function getSymbolMapping(
   market: Market,
   tvTicker: string,
 ): Promise<SymbolMapRow | null> {

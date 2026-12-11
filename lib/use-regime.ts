@@ -63,8 +63,3 @@ export function useMarketRegimes(): RegimePair {
 
   return regimes;
 }
-
-export function __resetRegimeClientCacheForTests(): void {
-  cached = null;
-  inFlight = null;
-}
