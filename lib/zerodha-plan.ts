@@ -3,6 +3,10 @@
  * target % a year, and each year a chosen share of that year's earning is
  * kept invested while the rest is taken out. Any year can override the
  * target %, the retain %, or record what it really earned.
+ *
+ * Retain % is a share of the ORIGINAL amount, not of the earning or the
+ * balance (Praveen, 2026-12-11): ₹10L with retain 10% keeps ₹1L each year
+ * (never more than that year earned), and the rest of the earning is taken out.
  */
 
 import type { ZerodhaInvestmentRow, ZerodhaYearPlan } from "./db/schema-types";
@@ -14,6 +18,7 @@ export interface ZerodhaYearRow {
   year: number;
   opening: number;
   targetPct: number;
+  /** % of the original amount kept invested this year. */
   retainPct: number;
   /** Opening × target % - what the year should earn. */
   targetEarning: number;
@@ -59,8 +64,10 @@ export function projectInvestment(inv: Pick<ZerodhaInvestmentRow, "amount" | "st
     const targetEarning = round2((opening * targetPct) / 100);
     const actualEarning = plan?.actual_earning ?? null;
     const earning = actualEarning ?? targetEarning;
+    // Keep retain % of the original amount, capped at what the year earned.
     // A loss can't be "taken out" - it all comes off the capital.
-    const retained = earning > 0 ? round2((earning * retainPct) / 100) : earning;
+    const keepTarget = round2((inv.amount * retainPct) / 100);
+    const retained = earning > 0 ? Math.min(earning, keepTarget) : earning;
     const withdrawn = earning > 0 ? round2(earning - retained) : 0;
     const closing = round2(opening + retained);
     rows.push({

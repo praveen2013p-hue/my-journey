@@ -28,7 +28,7 @@ export function InvestmentModal({ investment, trigger }: { investment?: ZerodhaI
   const [startYear, setStartYear] = useState(String(investment?.start_year ?? thisYear));
   const [years, setYears] = useState(String(investment?.years ?? 10));
   const [targetPct, setTargetPct] = useState(String(investment?.target_pct ?? 15));
-  const [retainPct, setRetainPct] = useState(String(investment?.retain_pct ?? 100));
+  const [retainPct, setRetainPct] = useState(String(investment?.retain_pct ?? 10));
   const [notes, setNotes] = useState(investment?.notes ?? "");
   const [showYears, setShowYears] = useState(Boolean(investment?.year_plan.length));
   const [plan, setPlan] = useState<Record<number, YearText>>(() => {
@@ -169,7 +169,7 @@ export function InvestmentModal({ investment, trigger }: { investment?: ZerodhaI
                     <input value={targetPct} onChange={(e) => setTargetPct(e.target.value)} required type="number" step="any" className={`mt-0.5 ${field}`} />
                   </label>
                   <label className="text-xs text-muted">
-                    Retain % of earning
+                    Retain % of original amount
                     <input value={retainPct} onChange={(e) => setRetainPct(e.target.value)} required type="number" step="any" min="0" max="100" className={`mt-0.5 ${field}`} />
                   </label>
                   <label className="col-span-2 text-xs text-muted">
@@ -178,7 +178,13 @@ export function InvestmentModal({ investment, trigger }: { investment?: ZerodhaI
                   </label>
                 </div>
                 <p className="mt-2 text-xs text-muted">
-                  Retain % is the share of each year&apos;s earning that stays in Zerodha. The rest is counted as taken out.
+                  Retain % is worked out on the amount you put in, not on the earning or the growing balance.
+                  {Number(amount) > 0 && Number.isFinite(Number(retainPct)) && (
+                    <>
+                      {" "}Here that keeps <b className="text-text">{formatMoney("IN", (Number(amount) * Number(retainPct)) / 100)}</b> a year in Zerodha
+                      (never more than the year earned). The rest of each year&apos;s earning is counted as taken out.
+                    </>
+                  )}
                 </p>
 
                 <div className="mt-4 rounded-lg border border-border">
@@ -198,7 +204,7 @@ export function InvestmentModal({ investment, trigger }: { investment?: ZerodhaI
                           <tr className="text-xs text-muted">
                             <th className="px-3 py-2 text-left font-medium">Year</th>
                             <th className="px-2 py-2 text-right font-medium">Target %</th>
-                            <th className="px-2 py-2 text-right font-medium">Retain %</th>
+                            <th className="px-2 py-2 text-right font-medium">Retain % of original</th>
                             <th className="px-2 py-2 text-right font-medium">Actual earning ₹</th>
                             <th className="px-3 py-2 text-right font-medium">Closing</th>
                           </tr>

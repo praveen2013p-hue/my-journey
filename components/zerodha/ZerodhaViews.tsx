@@ -57,7 +57,7 @@ export function ZerodhaSummary({
       </div>
       <Tile label="Total put in" value={invested} hint={`${count} amount${count === 1 ? "" : "s"}`} />
       <Tile label={`Target earning ${thisYear}`} value={thisYearEarning} tone={thisYearEarning >= 0 ? "pos" : "neg"} hint="All amounts, this year" />
-      <Tile label="Kept invested" value={retained} tone="pos" hint="Earnings left in Zerodha" />
+      <Tile label="Kept invested" value={retained} tone="pos" hint="Retain % of original, each year" />
       <Tile label="Taken out" value={withdrawn} tone="gold" hint="Earnings you withdraw" />
     </section>
   );
@@ -126,7 +126,7 @@ export function InvestmentCard({ investment, projection, thisYear }: { investmen
           <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted">
             <span className="tabular-nums">{money(investment.amount)} from {investment.start_year}</span>
             <Chip variant="gold">{pct(investment.target_pct)} target a year</Chip>
-            <Chip variant="green">Keep {pct(investment.retain_pct)} of earning</Chip>
+            <Chip variant="green">Keep {pct(investment.retain_pct)} of original = {money((investment.amount * investment.retain_pct) / 100)} a year</Chip>
             {logged.length > 0 && (
               <Chip variant={onTrack === logged.length ? "green" : onTrack >= logged.length / 2 ? "amber" : "red"}>
                 {onTrack}/{logged.length} years on target
@@ -154,7 +154,7 @@ export function InvestmentCard({ investment, projection, thisYear }: { investmen
               <th className={`${th} text-right`}>Target</th>
               <th className={`${th} text-right`}>Target earning</th>
               <th className={`${th} text-right`}>Actual</th>
-              <th className={`${th} text-right`}>Retain</th>
+              <th className={`${th} text-right`} title="Retain % of the original amount">Retain % of original</th>
               <th className={`${th} text-right`}>Kept invested</th>
               <th className={`${th} text-right`}>Taken out</th>
               <th className={`${th} text-right`}>Closing</th>
@@ -196,7 +196,7 @@ export function InvestmentCard({ investment, projection, thisYear }: { investmen
         </table>
       </div>
       <p className="px-5 py-3 text-[11px] text-muted">
-        Gold % = changed for that year. Status: 🟢 actual at or above target · 🟡 within 80% · 🔴 below 80% · grey = not logged yet.
+        Retain % is of the original amount, capped at what the year earned; the rest is taken out. Gold % = changed for that year. Status: 🟢 actual at or above target · 🟡 within 80% · 🔴 below 80% · grey = not logged yet.
       </p>
     </section>
   );

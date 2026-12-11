@@ -1,16 +1,23 @@
 import { describe, expect, it } from "vitest";
 import { combineProjections, parseZerodhaInput, projectInvestment, yearStatus } from "./zerodha-plan";
 
-const base = { amount: 100000, start_year: 2027, years: 3, target_pct: 20, retain_pct: 50, year_plan: [] };
+const base = { amount: 100000, start_year: 2027, years: 3, target_pct: 20, retain_pct: 10, year_plan: [] };
 
 describe("projectInvestment", () => {
-  it("keeps the retain % and takes out the rest each year", () => {
-    const p = projectInvestment(base);
+  it("keeps retain % of the ORIGINAL amount each year and takes out the rest", () => {
+    const p = projectInvestment({ ...base, retain_pct: 10 });
+    // Keep 10% of 1,00,000 = 10,000 every year, whatever the balance or earning.
     expect(p.rows[0]).toMatchObject({ year: 2027, opening: 100000, targetEarning: 20000, retained: 10000, withdrawn: 10000, closing: 110000 });
-    expect(p.rows[1]).toMatchObject({ opening: 110000, targetEarning: 22000, retained: 11000, closing: 121000 });
-    expect(p.finalValue).toBe(133100);
-    expect(p.totalWithdrawn).toBe(33100);
-    expect(p.totalRetained).toBe(33100);
+    expect(p.rows[1]).toMatchObject({ opening: 110000, targetEarning: 22000, retained: 10000, withdrawn: 12000, closing: 120000 });
+    expect(p.rows[2]).toMatchObject({ opening: 120000, targetEarning: 24000, retained: 10000, withdrawn: 14000, closing: 130000 });
+    expect(p.finalValue).toBe(130000);
+    expect(p.totalRetained).toBe(30000);
+    expect(p.totalWithdrawn).toBe(36000);
+  });
+
+  it("never keeps more than the year earned", () => {
+    const p = projectInvestment({ ...base, years: 1, retain_pct: 50 });
+    expect(p.rows[0]).toMatchObject({ targetEarning: 20000, retained: 20000, withdrawn: 0, closing: 120000 });
   });
 
   it("uses year overrides and the actual earning when logged", () => {
@@ -18,11 +25,12 @@ describe("projectInvestment", () => {
       ...base,
       year_plan: [
         { year: 2027, actual_earning: 30000 },
-        { year: 2028, target_pct: 10, retain_pct: 100 },
+        { year: 2028, target_pct: 10, retain_pct: 5 },
       ],
+      retain_pct: 10,
     });
-    expect(p.rows[0]).toMatchObject({ earning: 30000, retained: 15000, closing: 115000, status: "ahead" });
-    expect(p.rows[1]).toMatchObject({ targetPct: 10, retainPct: 100, targetEarning: 11500, withdrawn: 0, closing: 126500, status: "planned" });
+    expect(p.rows[0]).toMatchObject({ earning: 30000, retained: 10000, withdrawn: 20000, closing: 110000, status: "ahead" });
+    expect(p.rows[1]).toMatchObject({ targetPct: 10, retainPct: 5, targetEarning: 11000, retained: 5000, withdrawn: 6000, closing: 115000, status: "planned" });
   });
 
   it("takes a loss fully off the capital, nothing withdrawn", () => {
