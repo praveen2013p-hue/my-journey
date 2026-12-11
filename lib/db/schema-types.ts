@@ -244,6 +244,47 @@ export interface MutualFundProfileRow {
   created_at: string;
 }
 
+/** Fund category (migration 0036): also decides how a withdrawal is taxed (lib/mf-holdings.ts). */
+export type MutualFundCategory =
+  | "equity"
+  | "elss"
+  | "index"
+  | "hybrid_equity"
+  | "hybrid_debt"
+  | "debt"
+  | "liquid"
+  | "international"
+  | "gold"
+  | "other";
+
+/** One scheme a profile holds (migration 0036, "Invested funds" tab). Never feeds the month-by-month totals. */
+export interface MutualFundHoldingRow {
+  id: string;
+  user_id: string;
+  profile_id: string;
+  scheme_name: string;
+  /** AMFI scheme code for the latest NAV; null when typed by hand. */
+  scheme_code: string | null;
+  amc: string | null;
+  category: MutualFundCategory;
+  plan: "direct" | "regular" | null;
+  sip_amount: number;
+  sip_day: number | null;
+  invested_amount: number;
+  units: number | null;
+  /** Value typed by hand, used when there are no units or NAV. */
+  current_value: number | null;
+  nav: number | null;
+  /** yyyy-mm-dd of `nav`. */
+  nav_date: string | null;
+  /** yyyy-mm-dd */
+  started_on: string | null;
+  status: "active" | "paused" | "redeemed";
+  notes: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface MutualFundEntryRow {
   id: string;
   user_id: string;

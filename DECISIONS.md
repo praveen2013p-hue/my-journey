@@ -3499,3 +3499,16 @@ Direct ask: "deep dive NPS and make an accurate withdrawal section inside. Redes
 - Stages: seed, sprout (<12), sapling (<36), young tree (<72), tree (<120), big tree.
 - Fruit: 1 per 5% gain on net invested, max 16, none when at a loss.
 - The newest leaf glows when this month has money added. Inline SVG + CSS only; animations off under reduced motion.
+
+## 2026-12-11 - Mutual Funds redesign: funds, SWP, planner
+
+Direct ask: make Mutual Funds like the NPS redesign: an Overview, an "invested funds" section that tracks each fund, a Withdrawal section with how much SWP the current portfolio can pay, and an animated Planner showing growth and an SWP that doesn't deplete the money, with advanced maths.
+
+- **Tabs** Overview / Invested funds / Withdrawal / Planner (`components/mutual-funds/MfTabs.tsx`), same pattern and `nps-*` classes as NPS, hash URL (`/mutual-funds?profile=..#planner`). Family profile tabs stay above.
+- **Overview** keeps everything that was there (wealth chart with Nifty benchmark, goal tracker on the real latest SIP, returns heatmap, contribution mix, monthly records) under a new hero with a rolling snowball cartoon (bigger on a log scale towards ₹50 Cr, 1 coin per year invested, 1 sparkle per 10% gain) and three teaser cards. Old `MutualFundDashboard.tsx` removed.
+- **New table `mutual_fund_holdings`** (migration 0036, additive, per profile; Praveen approved on a decision card): scheme name, AMFI code, fund house, category, direct/regular, SIP + day, total put in, units, typed value, last NAV + date, start, status, notes. It never feeds the monthly totals, Net Worth or XIRR; it only drives the Invested funds tab and the fund mix used for tax. Listing tolerates the table not existing yet. Added to the backup list.
+- **Live NAV**: server-side from api.mfapi.in (free AMFI data) via `/api/mutual-fund-nav` (search + latest) and `/api/mutual-fund-holdings/refresh-nav`; auto-refresh once a session when a NAV is older than ~1.5 days. Failures just keep the last NAV. No new CSP host (browser never calls it).
+- **SWP maths** (`lib/mf-swp.ts`, tested): the monthly record is turned into a synthetic NAV + FIFO lots (`unitize`), so a withdrawal splits into own money / short / long-term gains like the tax rules. Tiers: "for ever" (keeps buying power after inflation), "lasts exactly N years" (inflation-rising, binary search), classic 4%. Odds from 400 seeded Monte Carlo paths (log-normal yearly returns, volatility from the fund mix: equity 16, other 12, debt 4), plus a bad-start test (-20%, -10%).
+- **Tax** (verified Dec 2026, unchanged by Budget 2026; Income-tax Act 2025 renumbers only): equity STCG 20% (<=12 m), LTCG 12.5% above ₹1.25 L a year; international/gold/35-65% hybrids 12.5% after 24 m, slab before; debt bought after Mar 2023 at slab. 4% cess; surcharge and 87A left out and labelled.
+- **Planner**: SIP (default real latest SIP) with yearly raise, then an inflation-rising SWP; scenarios (-3/+3 points), required SIP if the money runs out, SIP-raise comparison, play button that walks a cursor through the years with the money tank filling and draining. Assumptions in localStorage `mj.mf.plan.<profileId>`.
+- Motion is CSS only, all behind `prefers-reduced-motion: no-preference`; the Play button hides under reduced motion. Cartoons carry no amounts, so privacy mode needs nothing new.
