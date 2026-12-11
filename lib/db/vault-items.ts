@@ -13,7 +13,20 @@
 import { getSupabaseServiceClient, isSupabaseConfigured } from "./config";
 import { mutateStore, readStore } from "./local-store";
 import type { VaultItemCategory, VaultItemRow } from "./schema-types";
-import { decryptVaultField, encryptVaultField } from "../vault/encryption";
+import { decryptVaultField, encryptVaultField, openText, sealText } from "../vault/encryption";
+
+/** nominee + notes are stored encrypted ("enc:v1:..."); callers always see plain text. */
+async function openRow(row: VaultItemRow): Promise<VaultItemRow> {
+  const [nominee, notes] = await Promise.all([openText(row.nominee), openText(row.notes)]);
+  return { ...row, nominee, notes };
+}
+
+async function sealFields<T extends { nominee?: string | null; notes?: string | null }>(input: T): Promise<T> {
+  const out = { ...input };
+  if (input.nominee !== undefined) out.nominee = await sealText(input.nominee);
+  if (input.notes !== undefined) out.notes = await sealText(input.notes);
+  return out;
+}
 import { deleteVaultDocument } from "../vault/storage";
 import { deleteVaultDocumentRow, listVaultDocuments } from "./vault-documents";
 
@@ -41,10 +54,10 @@ export async function listVaultItems(): Promise<VaultItemRow[]> {
     const supabase = getSupabaseServiceClient();
     const { data, error } = await supabase.from("vault_items").select("*").order("created_at", { ascending: false });
     if (error) throw error;
-    return data as VaultItemRow[];
+    return Promise.all((data as VaultItemRow[]).map(openRow));
   }
   const store = await readStore();
-  return [...store.vault_items].sort((a, b) => (a.created_at < b.created_at ? 1 : -1));
+  return Promise.all([...store.vault_items].sort((a, b) => (a.created_at < b.created_at ? 1 : -1)).map(openRow));
 }
 
 export async function getVaultItem(id: string): Promise<VaultItemRow | null> {
@@ -52,14 +65,16 @@ export async function getVaultItem(id: string): Promise<VaultItemRow | null> {
     const supabase = getSupabaseServiceClient();
     const { data, error } = await supabase.from("vault_items").select("*").eq("id", id).maybeSingle();
     if (error) throw error;
-    return (data as VaultItemRow) ?? null;
+    return data ? openRow(data as VaultItemRow) : null;
   }
   const store = await readStore();
-  return store.vault_items.find((i) => i.id === id) ?? null;
+  const row = store.vault_items.find((i) => i.id === id);
+  return row ? openRow(row) : null;
 }
 
 export async function createVaultItem(createdByUserId: string, input: VaultItemInput): Promise<VaultItemRow> {
-  const { identifier, ...rest } = input;
+  const { identifier, ...plainRest } = input;
+  const rest = await sealFields(plainRest);
   const identifier_enc = identifier ? await encryptVaultField(identifier) : null;
   const now = new Date().toISOString();
   const row = { ...rest, identifier_enc, created_by_user_id: createdByUserId };
@@ -68,17 +83,19 @@ export async function createVaultItem(createdByUserId: string, input: VaultItemI
     const supabase = getSupabaseServiceClient();
     const { data, error } = await supabase.from("vault_items").insert(row).select().single();
     if (error) throw error;
-    return data as VaultItemRow;
+    return openRow(data as VaultItemRow);
   }
-  return mutateStore((store) => {
+  const created = await mutateStore((store) => {
     const full: VaultItemRow = { id: crypto.randomUUID(), created_at: now, updated_at: now, ...row };
     store.vault_items.push(full);
-    return full;
+    return { ...full };
   });
+  return openRow(created);
 }
 
 export async function updateVaultItem(id: string, input: VaultItemUpdateInput): Promise<VaultItemRow | null> {
-  const { identifier, ...rest } = input;
+  const { identifier, ...plainRest } = input;
+  const rest = await sealFields(plainRest);
   const patch: Record<string, unknown> = { ...rest, updated_at: new Date().toISOString() };
   if (identifier !== undefined) {
     patch.identifier_enc = identifier ? await encryptVaultField(identifier) : null;
@@ -88,14 +105,15 @@ export async function updateVaultItem(id: string, input: VaultItemUpdateInput): 
     const supabase = getSupabaseServiceClient();
     const { data, error } = await supabase.from("vault_items").update(patch).eq("id", id).select().maybeSingle();
     if (error) throw error;
-    return (data as VaultItemRow) ?? null;
+    return data ? openRow(data as VaultItemRow) : null;
   }
-  return mutateStore((store) => {
+  const updated = await mutateStore((store) => {
     const row = store.vault_items.find((i) => i.id === id);
     if (!row) return null;
     Object.assign(row, patch);
-    return row;
+    return { ...row };
   });
+  return updated ? openRow(updated) : null;
 }
 
 /**

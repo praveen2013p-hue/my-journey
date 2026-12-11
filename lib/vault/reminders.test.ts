@@ -6,6 +6,8 @@ import { getUpcomingVaultReminders } from "./reminders";
 const NOW = new Date("2026-06-15T10:00:00Z");
 
 beforeEach(async () => {
+  // nominee/notes are encrypted on save, so a key must exist (it always does in production).
+  process.env.VAULT_ENC_KEY ??= "test-vault-encryption-key-at-least-32-chars";
   await __resetStoreForTests();
 });
 

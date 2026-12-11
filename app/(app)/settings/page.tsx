@@ -14,6 +14,7 @@ import { getTwoStepStatus } from "@/lib/auth/two-step";
 import { isLoginSecurityAvailable, listAuthSessions } from "@/lib/db/auth-security";
 import { KEEP_DAYS as BACKUP_KEEP_DAYS, listBackupLog, listStoredBackups } from "@/lib/backup/run";
 import { isBackupStoreConfigured } from "@/lib/backup/store";
+import { getVaultEncryptionStatus } from "@/lib/vault/encrypt-existing";
 import { verifySession } from "@/lib/auth/dal";
 import { isOwnerEmail } from "@/lib/auth/allowed-emails";
 import { getAlertHealth } from "@/lib/alert-health";
@@ -152,6 +153,7 @@ export default async function SettingsPage({
     stockImport?: string;
     recoveryCodesLeft?: string;
     backup?: string;
+    vaultEnc?: string;
   }>;
 }) {
   const session = await verifySession();
@@ -173,6 +175,7 @@ export default async function SettingsPage({
     authSessions,
     backupLog,
     storedBackups,
+    vaultEnc,
   ] = await Promise.all([
       getFreshnessData(),
       getAppSettings(),
@@ -189,7 +192,10 @@ export default async function SettingsPage({
       listAuthSessions(session.email),
       listBackupLog(7).catch(() => []),
       isBackupStoreConfigured() ? listStoredBackups().catch(() => []) : Promise.resolve([]),
+      getVaultEncryptionStatus().catch(() => null),
     ]);
+  const vaultPlainCount = vaultEnc ? vaultEnc.plainItemFields + vaultEnc.plainContactFields + vaultEnc.plainDocuments : 0;
+  const vaultEncResult = sp.vaultEnc?.startsWith("ok:") ? sp.vaultEnc.split(":").map(Number) : null;
   const backupStorageReady = isBackupStoreConfigured() && (process.env.NODE_ENV !== "production" || Boolean(process.env.CRON_SECRET));
   const sessionViews = authSessions.map((s) => ({
     id: s.id,
@@ -332,7 +338,7 @@ export default async function SettingsPage({
       <CategorySection
         id="security"
         title="Security"
-        description="Two-step login and the devices signed in to your account"
+        description="Two-step login, vault encryption, and the devices signed in to your account"
         icon={VaultIcon}
       >
         <SettingRow title="Two-step login">
@@ -348,6 +354,46 @@ export default async function SettingsPage({
             emergencyOff={twoStep.emergencyOff}
             available={securityAvailable}
           />
+        </SettingRow>
+        <SettingRow title="Family Vault encryption">
+          {vaultEncResult && (
+            <div className="mb-3 rounded-[10px] border border-pos-border bg-pos-wash px-4 py-2.5 text-sm font-medium text-pos">
+              Done: {vaultEncResult[1]} field(s) and {vaultEncResult[2]} document(s) encrypted. A backup was saved first.
+            </div>
+          )}
+          {sp.vaultEnc === "error" && (
+            <div className="mb-3 rounded-[10px] border border-neg-border bg-neg-wash px-4 py-2.5 text-sm font-medium text-neg">
+              Stopped safely - nothing after the problem was changed. Check the server log; it&apos;s safe to try again.
+            </div>
+          )}
+          <p className="mb-3 text-sm text-muted">
+            Policy/account numbers, nominees, notes, contact phone numbers and emails, and uploaded documents are stored
+            encrypted, so even someone reading the database directly sees only scrambled text.
+          </p>
+          {vaultEnc === null ? null : vaultPlainCount === 0 ? (
+            <p className="text-sm">
+              <span className="font-semibold text-pos">All encrypted.</span>
+            </p>
+          ) : (
+            <div className="flex flex-col gap-2.5">
+              <p className="text-sm text-warn">
+                Older data still in plain text: {vaultEnc.plainItemFields + vaultEnc.plainContactFields} field(s),{" "}
+                {vaultEnc.plainDocuments} document(s).
+              </p>
+              {isOwner && (
+                <form action="/api/admin/vault-encryption" method="POST">
+                  <button
+                    type="submit"
+                    disabled={!backupStorageReady}
+                    className="min-h-[40px] rounded-lg border border-gold bg-gold px-3.5 text-sm font-semibold text-bg hover:bg-gold-hover disabled:opacity-60"
+                    title={backupStorageReady ? undefined : "Needs backups set up first"}
+                  >
+                    Back up, then encrypt older vault data
+                  </button>
+                </form>
+              )}
+            </div>
+          )}
         </SettingRow>
         <SettingRow title="Signed-in devices">
           <ActiveSessions sessions={sessionViews} available={securityAvailable} />
