@@ -36,13 +36,18 @@ export interface FieldCipher {
  * can set it per-case, and `whatFor` only shapes the error message when
  * it's missing.
  */
-export function createFieldCipher(envVarName: string, whatFor: string): FieldCipher {
+export function createFieldCipher(envVarName: string, whatFor: string, context?: string): FieldCipher {
   async function getKey(): Promise<CryptoKey> {
     const secret = process.env[envVarName];
     if (!secret) {
       throw new Error(`${envVarName} must be set to store ${whatFor}.`);
     }
-    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(secret));
+    // `context` derives a separate key from the same env var (e.g. the
+    // two-step-login secret reuses VAULT_ENC_KEY without sharing the vault's
+    // actual AES key). No context = the original key, so existing data
+    // still decrypts.
+    const material = context ? `${context}:${secret}` : secret;
+    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(material));
     return crypto.subtle.importKey("raw", digest, { name: "AES-GCM" }, false, ["encrypt", "decrypt"]);
   }
 

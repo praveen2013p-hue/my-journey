@@ -6,7 +6,16 @@ import { SystemStatus } from "@/components/settings/SystemStatus";
 import { UnresolvedSectorSymbols } from "@/components/settings/UnresolvedSectorSymbols";
 import { DataFreshnessStrip } from "@/components/DataFreshnessStrip";
 import { PageHeader } from "@/components/PageHeader";
-import { RefreshIcon, SectorsIcon, SettingsIcon, TradingIcon } from "@/components/icons";
+import { ActiveSessions } from "@/components/settings/ActiveSessions";
+import { TwoStepLogin } from "@/components/settings/TwoStepLogin";
+import { ChangePassword } from "@/components/settings/ChangePassword";
+import { RefreshIcon, SectorsIcon, SettingsIcon, TradingIcon, VaultIcon } from "@/components/icons";
+import { deviceLabel } from "@/lib/auth/device-label";
+import { getTwoStepStatus } from "@/lib/auth/two-step";
+import { getPasswordChangedAt, isLoginSecurityAvailable, listAuthSessions } from "@/lib/db/auth-security";
+import { KEEP_DAYS as BACKUP_KEEP_DAYS, listBackupLog, listStoredBackups } from "@/lib/backup/run";
+import { isBackupStoreConfigured } from "@/lib/backup/store";
+import { getVaultEncryptionStatus } from "@/lib/vault/encrypt-existing";
 import { verifySession } from "@/lib/auth/dal";
 import { isOwnerEmail } from "@/lib/auth/allowed-emails";
 import { getAlertHealth } from "@/lib/alert-health";
@@ -70,6 +79,7 @@ function parseStockImportResult(raw: string | undefined): StockImportResult | nu
 
 const CATEGORIES = [
   { id: "general", label: "General", icon: SettingsIcon },
+  { id: "security", label: "Security", icon: VaultIcon },
   { id: "market-data", label: "Market Data", icon: SectorsIcon },
   { id: "trading", label: "Trading", icon: TradingIcon },
   { id: "maintenance", label: "Maintenance", icon: RefreshIcon },
@@ -136,13 +146,39 @@ function SettingRow({
 export default async function SettingsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ zerodha?: string; backfill?: string; resolve?: string; q?: string; stockImport?: string }>;
+  searchParams: Promise<{
+    zerodha?: string;
+    backfill?: string;
+    resolve?: string;
+    q?: string;
+    stockImport?: string;
+    recoveryCodesLeft?: string;
+    backup?: string;
+    vaultEnc?: string;
+  }>;
 }) {
   const session = await verifySession();
   const sp = await searchParams;
   await seedSectorMapIfEmpty(SECTOR_MAP_SEED);
-  const [freshness, appSettings, health, unmapped, indiaSectors, constituentCounts, quotes, strategyTags, zerodhaSession, userSettings] =
-    await Promise.all([
+  const [
+    freshness,
+    appSettings,
+    health,
+    unmapped,
+    indiaSectors,
+    constituentCounts,
+    quotes,
+    strategyTags,
+    zerodhaSession,
+    userSettings,
+    securityAvailable,
+    twoStep,
+    authSessions,
+    backupLog,
+    storedBackups,
+    vaultEnc,
+    passwordChangedAt,
+  ] = await Promise.all([
       getFreshnessData(),
       getAppSettings(),
       getAlertHealth(),
@@ -153,7 +189,27 @@ export default async function SettingsPage({
       listStrategyTags(session.userId),
       getZerodhaSession(),
       getUserSettings(session.userId),
+      isLoginSecurityAvailable(),
+      getTwoStepStatus(session.email),
+      listAuthSessions(session.email),
+      listBackupLog(7).catch(() => []),
+      isBackupStoreConfigured() ? listStoredBackups().catch(() => []) : Promise.resolve([]),
+      getVaultEncryptionStatus().catch(() => null),
+      getPasswordChangedAt(session.email),
     ]);
+  const vaultPlainCount = vaultEnc ? vaultEnc.plainItemFields + vaultEnc.plainContactFields + vaultEnc.plainDocuments : 0;
+  const vaultEncResult = sp.vaultEnc?.startsWith("ok:") ? sp.vaultEnc.split(":").map(Number) : null;
+  const backupStorageReady = isBackupStoreConfigured() && (process.env.NODE_ENV !== "production" || Boolean(process.env.CRON_SECRET));
+  const sessionViews = authSessions.map((s) => ({
+    id: s.id,
+    device: deviceLabel(s.user_agent),
+    ip: s.ip,
+    createdAt: s.created_at,
+    lastSeenAt: s.last_seen_at,
+    current: s.id === session.sessionId,
+    usedTwoStep: s.used_two_step,
+  }));
+  const recoveryCodesLeftAfterLogin = sp.recoveryCodesLeft !== undefined ? Number(sp.recoveryCodesLeft) : null;
 
   const kiteConfigured = Boolean(process.env.KITE_API_KEY && process.env.KITE_API_SECRET);
   const isOwner = isOwnerEmail(session.email);
@@ -279,6 +335,78 @@ export default async function SettingsPage({
             Mutual Funds&apos; &ldquo;Safe SWP&rdquo; column uses the classic 4% rule instead, which doesn&apos;t need
             this. Each person signed in sets their own.
           </p>
+        </SettingRow>
+      </CategorySection>
+
+      <CategorySection
+        id="security"
+        title="Security"
+        description="Password, two-step login, vault encryption, and the devices signed in to your account"
+        icon={VaultIcon}
+      >
+        <SettingRow title="Password">
+          <ChangePassword
+            twoStepOn={twoStep.enabled && !twoStep.emergencyOff}
+            changedAt={passwordChangedAt}
+            available={securityAvailable}
+          />
+        </SettingRow>
+        <SettingRow title="Two-step login">
+          {recoveryCodesLeftAfterLogin !== null && (
+            <div className="mb-3 rounded-[10px] border border-warn-border bg-warn-wash px-4 py-2.5 text-sm font-medium text-warn">
+              You signed in with a recovery code - {recoveryCodesLeftAfterLogin} left. If your phone is lost, turn
+              two-step off and set it up again on your new phone, or make new recovery codes.
+            </div>
+          )}
+          <TwoStepLogin
+            enabled={twoStep.enabled}
+            recoveryCodesLeft={twoStep.recoveryCodesLeft}
+            emergencyOff={twoStep.emergencyOff}
+            available={securityAvailable}
+          />
+        </SettingRow>
+        <SettingRow title="Family Vault encryption">
+          {vaultEncResult && (
+            <div className="mb-3 rounded-[10px] border border-pos-border bg-pos-wash px-4 py-2.5 text-sm font-medium text-pos">
+              Done: {vaultEncResult[1]} field(s) and {vaultEncResult[2]} document(s) encrypted. A backup was saved first.
+            </div>
+          )}
+          {sp.vaultEnc === "error" && (
+            <div className="mb-3 rounded-[10px] border border-neg-border bg-neg-wash px-4 py-2.5 text-sm font-medium text-neg">
+              Stopped safely - nothing after the problem was changed. Check the server log; it&apos;s safe to try again.
+            </div>
+          )}
+          <p className="mb-3 text-sm text-muted">
+            Policy/account numbers, nominees, notes, contact phone numbers and emails, and uploaded documents are stored
+            encrypted, so even someone reading the database directly sees only scrambled text.
+          </p>
+          {vaultEnc === null ? null : vaultPlainCount === 0 ? (
+            <p className="text-sm">
+              <span className="font-semibold text-pos">All encrypted.</span>
+            </p>
+          ) : (
+            <div className="flex flex-col gap-2.5">
+              <p className="text-sm text-warn">
+                Older data still in plain text: {vaultEnc.plainItemFields + vaultEnc.plainContactFields} field(s),{" "}
+                {vaultEnc.plainDocuments} document(s).
+              </p>
+              {isOwner && (
+                <form action="/api/admin/vault-encryption" method="POST">
+                  <button
+                    type="submit"
+                    disabled={!backupStorageReady}
+                    className="min-h-[40px] rounded-lg border border-gold bg-gold px-3.5 text-sm font-semibold text-bg hover:bg-gold-hover disabled:opacity-60"
+                    title={backupStorageReady ? undefined : "Needs backups set up first"}
+                  >
+                    Back up, then encrypt older vault data
+                  </button>
+                </form>
+              )}
+            </div>
+          )}
+        </SettingRow>
+        <SettingRow title="Signed-in devices">
+          <ActiveSessions sessions={sessionViews} available={securityAvailable} />
         </SettingRow>
       </CategorySection>
 
@@ -592,12 +720,102 @@ export default async function SettingsPage({
           </div>
         </SettingRow>
 
-        <SettingRow title="Backup status">
-          <p className="text-sm text-muted">
-            No nightly backup is running yet - that needs a Vercel Cron job, which isn&apos;t set up on this
-            deployment yet (BRIEF.md §11). Use the data downloads above any time in the meantime; they always reflect
-            everything currently stored.
+        <SettingRow
+          title="Backups"
+          badge={
+            backupLog[0]?.status === "success" ? (
+              <span className="rounded-full border border-pos-border bg-pos-wash px-2 py-0.5 text-[11px] font-semibold text-pos">
+                Last backup OK
+              </span>
+            ) : backupLog[0]?.status === "failure" ? (
+              <span className="rounded-full border border-neg-border bg-neg-wash px-2 py-0.5 text-[11px] font-semibold text-neg">
+                Last backup failed
+              </span>
+            ) : null
+          }
+        >
+          {sp.backup === "ok" && (
+            <div className="mb-3 rounded-[10px] border border-pos-border bg-pos-wash px-4 py-2.5 text-sm font-medium text-pos">
+              Backup saved.
+            </div>
+          )}
+          {sp.backup === "error" && (
+            <div className="mb-3 rounded-[10px] border border-neg-border bg-neg-wash px-4 py-2.5 text-sm font-medium text-neg">
+              Backup failed - see the log below.
+            </div>
+          )}
+          <p className="mb-3 text-sm text-muted">
+            Every night at about 2 AM IST, every table is saved as one encrypted file in a private Vercel Blob store
+            (separate from the database), kept for {BACKUP_KEEP_DAYS} days. Vault document files are copied too. Files are
+            locked with your VAULT_ENC_KEY - keep a copy of that key in your password manager.
           </p>
+          {!backupStorageReady && (
+            <p className="mb-3 rounded-lg border border-warn-border bg-warn-wash px-3 py-2 text-sm text-warn">
+              Not running yet: the private Blob store and CRON_SECRET still need adding in Vercel.
+            </p>
+          )}
+          {backupLog.length > 0 && (
+            <ul className="mb-3 divide-y divide-border rounded-lg border border-border text-sm">
+              {backupLog.map((b) => (
+                <li key={b.id} className="flex flex-wrap items-center gap-x-3 gap-y-0.5 px-3.5 py-2">
+                  <span className={b.status === "success" ? "text-pos" : b.status === "failure" ? "text-neg" : "text-muted"}>
+                    {b.status === "success" ? "✓" : b.status === "failure" ? "✗" : "…"}
+                  </span>
+                  <span className="font-medium">{formatIst(b.started_at)}</span>
+                  <span className="min-w-0 flex-1 truncate text-xs text-muted" title={b.detail ?? undefined}>
+                    {b.detail ?? "running"}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+          {isOwner && (
+            <div className="flex flex-col gap-3">
+              <div className="flex flex-wrap gap-2.5">
+                <form action="/api/admin/backup/run" method="POST">
+                  <button
+                    type="submit"
+                    disabled={!backupStorageReady}
+                    className="min-h-[40px] rounded-lg border border-gold bg-gold px-3.5 text-sm font-semibold text-bg hover:bg-gold-hover disabled:opacity-60"
+                  >
+                    Back up now
+                  </button>
+                </form>
+                <a
+                  href="/api/admin/backup/export"
+                  className="flex min-h-[40px] items-center rounded-lg border border-border-strong bg-panel-alt px-3.5 text-sm font-medium hover:bg-panel"
+                >
+                  Download everything (.json)
+                </a>
+              </div>
+              {storedBackups.length > 0 && (
+                <details className="text-sm">
+                  <summary className="cursor-pointer text-muted">
+                    Saved backup files ({storedBackups.length})
+                  </summary>
+                  <ul className="mt-2 flex flex-wrap gap-2">
+                    {storedBackups.map((f) => {
+                      const date = f.pathname.replace(/^.*\//, "").replace(/\.mjb$/, "");
+                      return (
+                        <li key={f.pathname}>
+                          <a
+                            href={`/api/admin/backup/file?date=${date}`}
+                            className="inline-block rounded-md border border-border-strong bg-panel-alt px-2.5 py-1 font-mono text-xs hover:bg-panel"
+                          >
+                            {date} · {Math.max(1, Math.round(f.size / 1024))} KB
+                          </a>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                  <p className="mt-2 text-xs text-muted">
+                    Encrypted. Open one with <code>scripts/decrypt-backup.mjs</code>; put rows back with{" "}
+                    <code>scripts/restore-backup.mjs</code> (dry run unless you add --yes, never deletes).
+                  </p>
+                </details>
+              )}
+            </div>
+          )}
         </SettingRow>
       </CategorySection>
     </>

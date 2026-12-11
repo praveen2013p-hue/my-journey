@@ -22,6 +22,7 @@
 
 import { getAllowedEmails } from "./allowed-emails";
 import { verifyPassword } from "./password";
+import { getPasswordOverride } from "../db/auth-security";
 
 interface LoginUser {
   username: string;
@@ -65,7 +66,10 @@ export async function verifyLoginCredentials(username: string, password: string)
     return null;
   }
 
-  const ok = await verifyPassword(password, user.passwordHash);
+  // A password changed in Settings (auth_passwords) replaces the LOGIN_USERS
+  // one; deleting that row brings the original back.
+  const override = await getPasswordOverride(user.email);
+  const ok = await verifyPassword(password, override ?? user.passwordHash);
   return ok ? user.email : null;
 }
 
@@ -79,4 +83,12 @@ export function greetingNameForEmail(email: string): string | null {
   const raw = (user?.username ?? email.split("@")[0] ?? "").split(/[._\-\s]/)[0].replace(/[^a-zA-Z]/g, "");
   if (raw.length < 2) return null;
   return raw[0].toUpperCase() + raw.slice(1).toLowerCase();
+}
+
+/** Checks a password for an already-known email (used by Change password). */
+export async function verifyPasswordForEmail(email: string, password: string): Promise<boolean> {
+  const user = parseLoginUsers().find((u) => u.email.toLowerCase() === email.toLowerCase());
+  if (!user) return false;
+  const override = await getPasswordOverride(user.email);
+  return verifyPassword(password, override ?? user.passwordHash);
 }

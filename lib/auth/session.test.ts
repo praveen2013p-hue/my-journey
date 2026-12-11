@@ -56,3 +56,16 @@ describe("mock session cookie", () => {
     expect(await verifySessionCookieValue("garbage.garbage")).toBeNull();
   });
 });
+
+describe("two-step half-way cookie", () => {
+  it("is never accepted as a session, and a session is never accepted as it", async () => {
+    const { createMfaPendingCookieValue, verifyMfaPendingCookieValue, createSessionCookieValue, verifySessionCookieValue } =
+      await import("./session");
+    const pending = await createMfaPendingCookieValue("a@example.com");
+    expect(await verifySessionCookieValue(pending)).toBeNull();
+    expect((await verifyMfaPendingCookieValue(pending))?.email).toBe("a@example.com");
+    const session = await createSessionCookieValue("a@example.com", undefined, "sid-1");
+    expect(await verifyMfaPendingCookieValue(session)).toBeNull();
+    expect((await verifySessionCookieValue(session))?.sid).toBe("sid-1");
+  });
+});

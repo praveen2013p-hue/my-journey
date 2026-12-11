@@ -95,3 +95,16 @@ export async function deleteVaultDocumentRow(id: string): Promise<void> {
     store.vault_documents = store.vault_documents.filter((d) => d.id !== id);
   });
 }
+
+/** Points a document row at a new stored file (used when an old plain file is replaced by its encrypted copy). */
+export async function setVaultDocumentStoragePath(id: string, storagePath: string): Promise<void> {
+  if (isSupabaseConfigured()) {
+    const { error } = await getSupabaseServiceClient().from("vault_documents").update({ storage_path: storagePath }).eq("id", id);
+    if (error) throw error;
+    return;
+  }
+  await mutateStore((store) => {
+    const row = store.vault_documents.find((d) => d.id === id);
+    if (row) row.storage_path = storagePath;
+  });
+}

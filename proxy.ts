@@ -18,6 +18,8 @@ import { SESSION_COOKIE_NAME, verifySessionCookieValue } from "@/lib/auth/sessio
 const PUBLIC_PREFIXES = [
   "/login",
   "/api/webhooks",
+  // Vercel Cron - the route itself checks CRON_SECRET (app/api/cron/*).
+  "/api/cron",
   "/api/auth",
   "/manifest.webmanifest",
   "/icon",
@@ -46,9 +48,10 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   if (!authenticated && !isPublicPath(pathname)) {
     return NextResponse.redirect(new URL("/login", request.url));
   }
-  if (authenticated && pathname === "/login") {
-    return NextResponse.redirect(new URL("/dashboard", request.url));
-  }
+  // No "signed in -> skip /login" redirect here: this check can't see a
+  // session that was signed out on the server (auth_sessions), and
+  // bouncing such a cookie between /login and /dashboard would loop.
+  // app/login/page.tsx does that redirect itself after the full check.
   return NextResponse.next();
 }
 

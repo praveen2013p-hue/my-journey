@@ -15,6 +15,17 @@ import { promises as fs } from "fs";
 import os from "os";
 import path from "path";
 import { getSupabaseServiceClient, isSupabaseConfigured } from "../db/config";
+import { decryptVaultFile, encryptVaultFile } from "./encryption";
+
+/**
+ * Files whose path ends with this are stored encrypted (lib/vault/encryption.ts);
+ * older files without it are plain and still work. Every new upload is encrypted.
+ */
+export const ENCRYPTED_FILE_SUFFIX = ".mjenc";
+
+export function isEncryptedStoragePath(storagePath: string): boolean {
+  return storagePath.endsWith(ENCRYPTED_FILE_SUFFIX);
+}
 
 const BUCKET = "vault-documents";
 const SIGNED_URL_TTL_SECONDS = 60;
@@ -33,7 +44,7 @@ async function ensureBucket(): Promise<void> {
 
 /** `storagePath` is namespaced by a fresh uuid so re-uploading the same filename never collides. */
 export function buildStoragePath(id: string, fileName: string): string {
-  return `${id}/${fileName}`;
+  return `${id}/${fileName}${ENCRYPTED_FILE_SUFFIX}`;
 }
 
 export async function uploadVaultDocument(
@@ -41,6 +52,10 @@ export async function uploadVaultDocument(
   bytes: Buffer,
   contentType: string,
 ): Promise<void> {
+  if (isEncryptedStoragePath(storagePath)) {
+    bytes = await encryptVaultFile(bytes);
+    contentType = "application/octet-stream";
+  }
   if (isSupabaseConfigured()) {
     await ensureBucket();
     const supabase = getSupabaseServiceClient();
@@ -61,6 +76,11 @@ export async function uploadVaultDocument(
 export type VaultDocumentSource = { kind: "redirect"; url: string } | { kind: "bytes"; data: Buffer };
 
 export async function readVaultDocument(storagePath: string): Promise<VaultDocumentSource> {
+  // Encrypted files can't be handed to the browser as a signed URL - the
+  // server decrypts them and streams the bytes itself.
+  if (isEncryptedStoragePath(storagePath)) {
+    return { kind: "bytes", data: await downloadVaultDocumentBytes(storagePath) };
+  }
   if (isSupabaseConfigured()) {
     const supabase = getSupabaseServiceClient();
     const { data, error } = await supabase.storage
@@ -83,4 +103,20 @@ export async function deleteVaultDocument(storagePath: string): Promise<void> {
   }
 
   await fs.rm(path.join(LOCAL_DIR, storagePath), { force: true });
+}
+
+/** A stored document's original (decrypted) bytes - for download, backups and re-encryption. */
+export async function downloadVaultDocumentBytes(storagePath: string): Promise<Buffer> {
+  const raw = await downloadRawBytes(storagePath);
+  return isEncryptedStoragePath(storagePath) ? decryptVaultFile(raw) : raw;
+}
+
+async function downloadRawBytes(storagePath: string): Promise<Buffer> {
+  if (isSupabaseConfigured()) {
+    const supabase = getSupabaseServiceClient();
+    const { data, error } = await supabase.storage.from(BUCKET).download(storagePath);
+    if (error) throw error;
+    return Buffer.from(await data.arrayBuffer());
+  }
+  return fs.readFile(path.join(LOCAL_DIR, storagePath));
 }
