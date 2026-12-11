@@ -21,6 +21,7 @@ export const NAV_ITEM_IDS = [
   "sectors",
   "us_market_business",
   "in_market_business",
+  "zerodha",
   "net_worth",
   "mutual_funds",
   "nps",
@@ -44,6 +45,7 @@ export const NAV_ITEM_REGISTRY: Record<NavItemId, NavItemMeta> = {
   sectors: { href: "/sectors", label: "Sectors" },
   us_market_business: { href: "/us-market-business", label: "US Market Business" },
   in_market_business: { href: "/in-market-business", label: "Indian Market Business" },
+  zerodha: { href: "/zerodha", label: "Zerodha" },
   net_worth: { href: "/net-worth", label: "Net Worth" },
   mutual_funds: { href: "/mutual-funds", label: "Mutual Funds" },
   nps: { href: "/nps", label: "NPS" },
@@ -65,7 +67,7 @@ export function defaultNavLayout(labels: LegacyNavLabels): NavLayout {
   return {
     sections: [
       { id: "scanner", label: labels.scanner, itemIds: ["breakouts", "pullbacks", "sectors"] },
-      { id: "trading", label: labels.trading, itemIds: ["us_market_business", "in_market_business"] },
+      { id: "trading", label: labels.trading, itemIds: ["us_market_business", "in_market_business", "zerodha"] },
       { id: "investment", label: labels.longTerm, itemIds: ["net_worth", "mutual_funds", "nps"] },
       { id: "journals", label: labels.journals, itemIds: ["personal_space"] },
       { id: "family", label: labels.vault, itemIds: ["vault"] },
@@ -104,4 +106,33 @@ export function isValidNavLayout(value: unknown): value is NavLayout {
   }
 
   return seenItemIds.size === NAV_ITEM_IDS.length;
+}
+
+/**
+ * A layout saved before a new page existed doesn't list it, which would
+ * hide the page and make the next sidebar save fail validation. Drop any
+ * id that no longer exists, then put each missing item right after the
+ * item it sits next to in the default layout (or in the last section).
+ */
+export function withAllNavItems(layout: NavLayout): NavLayout {
+  const sections = layout.sections.map((s) => ({ ...s, itemIds: s.itemIds.filter((id) => NAV_ITEM_ID_SET.has(id)) }));
+  const present = new Set(sections.flatMap((s) => s.itemIds));
+  const missing = NAV_ITEM_IDS.filter((id) => !present.has(id));
+  if (missing.length === 0 && sections.every((s, i) => s.itemIds.length === layout.sections[i].itemIds.length)) return layout;
+  for (const id of missing) {
+    const order = NAV_ITEM_IDS as readonly string[];
+    let placed = false;
+    for (let i = order.indexOf(id) - 1; i >= 0 && !placed; i--) {
+      const section = sections.find((s) => s.itemIds.includes(order[i]));
+      if (section) {
+        section.itemIds.splice(section.itemIds.indexOf(order[i]) + 1, 0, id);
+        placed = true;
+      }
+    }
+    if (!placed) {
+      if (sections.length === 0) sections.push({ id: "more", label: "More", itemIds: [] });
+      sections[sections.length - 1].itemIds.push(id);
+    }
+  }
+  return { ...layout, sections };
 }

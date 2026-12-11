@@ -70,3 +70,22 @@ describe("isValidNavLayout", () => {
     expect(isValidNavLayout(layout)).toBe(true);
   });
 });
+
+describe("withAllNavItems", () => {
+  it("adds a page missing from an older saved layout next to its default neighbour", async () => {
+    const { withAllNavItems } = await import("./nav-layout");
+    const layout = defaultNavLayout(LABELS);
+    const trading = layout.sections.find((s) => s.id === "trading")!;
+    trading.itemIds = trading.itemIds.filter((id) => id !== "zerodha");
+    expect(isValidNavLayout(layout)).toBe(false);
+    const fixed = withAllNavItems(layout);
+    expect(isValidNavLayout(fixed)).toBe(true);
+    expect(fixed.sections.find((s) => s.id === "trading")!.itemIds).toEqual(["us_market_business", "in_market_business", "zerodha"]);
+  });
+
+  it("leaves a complete layout untouched", async () => {
+    const { withAllNavItems } = await import("./nav-layout");
+    const layout = defaultNavLayout(LABELS);
+    expect(withAllNavItems(layout)).toBe(layout);
+  });
+});

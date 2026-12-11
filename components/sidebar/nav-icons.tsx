@@ -9,6 +9,7 @@ import {
   SectorsIcon,
   UsMarketBusinessIcon,
   VaultIcon,
+  ZerodhaIcon,
 } from "@/components/icons";
 import type { NavItemId } from "@/lib/nav-layout";
 
@@ -24,4 +25,5 @@ export const ICON_BY_ITEM_ID: Record<NavItemId, React.ComponentType<React.SVGPro
   nps: NpsIcon,
   personal_space: PersonalSpaceIcon,
   vault: VaultIcon,
+  zerodha: ZerodhaIcon,
 };

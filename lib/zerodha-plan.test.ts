@@ -1,0 +1,75 @@
+import { describe, expect, it } from "vitest";
+import { combineProjections, parseZerodhaInput, projectInvestment, yearStatus } from "./zerodha-plan";
+
+const base = { amount: 100000, start_year: 2027, years: 3, target_pct: 20, retain_pct: 50, year_plan: [] };
+
+describe("projectInvestment", () => {
+  it("keeps the retain % and takes out the rest each year", () => {
+    const p = projectInvestment(base);
+    expect(p.rows[0]).toMatchObject({ year: 2027, opening: 100000, targetEarning: 20000, retained: 10000, withdrawn: 10000, closing: 110000 });
+    expect(p.rows[1]).toMatchObject({ opening: 110000, targetEarning: 22000, retained: 11000, closing: 121000 });
+    expect(p.finalValue).toBe(133100);
+    expect(p.totalWithdrawn).toBe(33100);
+    expect(p.totalRetained).toBe(33100);
+  });
+
+  it("uses year overrides and the actual earning when logged", () => {
+    const p = projectInvestment({
+      ...base,
+      year_plan: [
+        { year: 2027, actual_earning: 30000 },
+        { year: 2028, target_pct: 10, retain_pct: 100 },
+      ],
+    });
+    expect(p.rows[0]).toMatchObject({ earning: 30000, retained: 15000, closing: 115000, status: "ahead" });
+    expect(p.rows[1]).toMatchObject({ targetPct: 10, retainPct: 100, targetEarning: 11500, withdrawn: 0, closing: 126500, status: "planned" });
+  });
+
+  it("takes a loss fully off the capital, nothing withdrawn", () => {
+    const p = projectInvestment({ ...base, years: 1, year_plan: [{ year: 2027, actual_earning: -5000 }] });
+    expect(p.rows[0]).toMatchObject({ retained: -5000, withdrawn: 0, closing: 95000, status: "behind" });
+  });
+});
+
+describe("yearStatus", () => {
+  it("grades actual against target", () => {
+    expect(yearStatus(null, 100)).toBe("planned");
+    expect(yearStatus(100, 100)).toBe("ahead");
+    expect(yearStatus(85, 100)).toBe("near");
+    expect(yearStatus(50, 100)).toBe("behind");
+  });
+});
+
+describe("combineProjections", () => {
+  it("adds amounts by calendar year and holds finished plans flat", () => {
+    const a = { ...base, years: 1 };
+    const b = { ...base, start_year: 2028, amount: 50000, years: 1 };
+    const rows = combineProjections([
+      { start_year: a.start_year, amount: a.amount, projection: projectInvestment(a) },
+      { start_year: b.start_year, amount: b.amount, projection: projectInvestment(b) },
+    ]);
+    expect(rows.map((r) => r.year)).toEqual([2027, 2028]);
+    expect(rows[1]).toMatchObject({ opening: 160000, earning: 10000, retained: 5000, closing: 165000, activeCount: 1 });
+  });
+});
+
+describe("parseZerodhaInput", () => {
+  it("accepts a valid body and drops empty or out-of-range years", () => {
+    const out = parseZerodhaInput({
+      name: " Swing ",
+      amount: "100000",
+      start_year: 2027,
+      years: 2,
+      target_pct: 18,
+      retain_pct: 60,
+      year_plan: [{ year: 2027, target_pct: "" }, { year: 2028, retain_pct: 80 }, { year: 2035, target_pct: 5 }],
+    });
+    expect(out).toMatchObject({ name: "Swing", amount: 100000, year_plan: [{ year: 2028, target_pct: null, retain_pct: 80, actual_earning: null }] });
+  });
+
+  it("rejects bad input with a message", () => {
+    expect(typeof parseZerodhaInput({ name: "", amount: 1, start_year: 2027, years: 1, target_pct: 1, retain_pct: 1 })).toBe("string");
+    expect(typeof parseZerodhaInput({ name: "x", amount: 1, start_year: 2027, years: 1, target_pct: 1, retain_pct: 120 })).toBe("string");
+    expect(typeof parseZerodhaInput({ name: "x", amount: -1, start_year: 2027, years: 1, target_pct: 1, retain_pct: 1 })).toBe("string");
+  });
+});

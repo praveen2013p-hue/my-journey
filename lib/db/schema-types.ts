@@ -671,3 +671,29 @@ export interface AlertReviewRow {
   alert_id: string;
   reviewed_at: string;
 }
+
+/** One calendar year's tweaks for a Zerodha amount - anything left out falls back to the amount's own defaults. */
+export interface ZerodhaYearPlan {
+  year: number;
+  target_pct?: number | null;
+  retain_pct?: number | null;
+  /** What the year really earned, once known - replaces the target earning in the projection. */
+  actual_earning?: number | null;
+}
+
+/** An amount kept in Zerodha with its yearly target return and how much of each year's earning stays invested (migration 0031). */
+export interface ZerodhaInvestmentRow {
+  id: string;
+  user_id: string;
+  name: string;
+  amount: number;
+  start_year: number;
+  years: number;
+  target_pct: number;
+  /** % of each year's earning kept invested; the rest is taken out. */
+  retain_pct: number;
+  year_plan: ZerodhaYearPlan[];
+  notes: string | null;
+  created_at: string;
+  updated_at: string;
+}
