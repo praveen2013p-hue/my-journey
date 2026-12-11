@@ -6,7 +6,8 @@ import { buildMutualFundView } from "./mutual-fund-stats";
 import { computeNetWorthView, type NetWorthEntity, type NetWorthView } from "./net-worth-stats";
 import { buildNpsView } from "./nps-stats";
 import { listZerodhaInvestments } from "./db/zerodha";
-import { zerodhaNetWorth } from "./zerodha-plan";
+import { convertInvestment, zerodhaNetWorth } from "./zerodha-plan";
+import { getUsdInrRate } from "./usd-inr";
 
 /** Every Mutual Fund profile + NPS + Zerodha (start-of-year balance) - shared by Net Worth, the Dashboard's wealth brief and Personal Space. */
 export async function listNetWorthEntities(userId: string): Promise<{ entities: NetWorthEntity[]; monthlySip: number }> {
@@ -24,8 +25,19 @@ export async function listNetWorthEntities(userId: string): Promise<{ entities: 
   const npsView = buildNpsView(npsEntries);
   entities.push({ name: "NPS", kind: "nps", dashboard: npsView.dashboard, rows: npsView.rows, href: "/nps" });
 
-  const z = zerodhaNetWorth(zerodha, new Date().getFullYear());
-  if (z.dashboard.latestMonth !== null) entities.push({ name: "Zerodha", kind: "zerodha", ...z, href: "/zerodha" });
+  const thisYear = new Date().getFullYear();
+  const zIn = zerodhaNetWorth(zerodha.filter((z) => z.market !== "US"), thisYear);
+  if (zIn.dashboard.latestMonth !== null) entities.push({ name: "Zerodha", kind: "zerodha", ...zIn, href: "/zerodha" });
+  // US amounts are in dollars: count them in rupees at the live USD/INR rate.
+  // Only asks for the rate when there is a US amount; left out if no rate is available.
+  const usAmounts = zerodha.filter((z) => z.market === "US");
+  if (usAmounts.length > 0) {
+    const rate = await getUsdInrRate();
+    if (rate !== null) {
+      const zUs = zerodhaNetWorth(usAmounts.map((z) => convertInvestment(z, rate)), thisYear);
+      if (zUs.dashboard.latestMonth !== null) entities.push({ name: "Zerodha US", kind: "zerodha", ...zUs, href: "/zerodha?market=US" });
+    }
+  }
 
   const monthlySip =
     mfEntriesByProfile.reduce((sum, entries) => sum + currentMonthlySip(entries), 0) + currentMonthlySip(npsEntries);

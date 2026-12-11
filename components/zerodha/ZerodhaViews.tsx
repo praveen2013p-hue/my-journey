@@ -12,18 +12,19 @@ const STATUS: Record<YearStatus, { label: string; variant: ChipVariant }> = {
   planned: { label: "Planned", variant: "neutral" },
 };
 
-const money = (n: number) => formatMoney("IN", n);
+type Cur = "IN" | "US";
 const pct = (n: number) => `${Number.isInteger(n) ? n : n.toFixed(1)}%`;
 const th = "whitespace-nowrap px-3 py-2.5 text-[11px] font-semibold uppercase tracking-wider text-muted";
 const td = "whitespace-nowrap px-3 py-2.5 text-right tabular-nums";
 
-function Tile({ label, value, tone, hint, hero }: { label: string; value: number; tone?: "pos" | "neg" | "gold"; hint?: string; hero?: boolean }) {
+function Tile({ label, value, tone, hint, hero, cur }: { label: string; value: number; tone?: "pos" | "neg" | "gold"; hint?: string; hero?: boolean; cur: Cur }) {
+  const money = (n: number) => formatMoney(cur, n);
   const color = tone === "pos" ? "text-pos" : tone === "neg" ? "text-neg" : tone === "gold" ? "text-gold-light" : "";
   return (
     <div className={`min-w-0 rounded-xl border border-border bg-panel p-4 shadow-md ${hero ? "mj-page-hero" : ""}`}>
       <div className="text-xs text-muted">{label}</div>
       <div className={`mt-1 truncate font-semibold tabular-nums ${hero ? "text-[28px] leading-tight" : "text-xl"} ${color}`} title={money(value)}>
-        <CountUp value={value} format="IN" />
+        <CountUp value={value} format={cur} />
       </div>
       {hint && <div className="mt-0.5 truncate text-xs text-muted">{hint}</div>}
     </div>
@@ -39,7 +40,9 @@ export function ZerodhaSummary({
   retained,
   withdrawn,
   count,
+  cur,
 }: {
+  cur: Cur;
   invested: number;
   finalValue: number;
   finalYear: number;
@@ -53,17 +56,18 @@ export function ZerodhaSummary({
   return (
     <section aria-label="Zerodha summary" className="grid grid-cols-2 gap-3 lg:grid-cols-5">
       <div className="col-span-2 lg:col-span-1">
-        <Tile label={`Value by ${finalYear}`} value={finalValue} hero hint={`${growth >= 0 ? "+" : ""}${growth.toFixed(0)}% on what you put in`} />
+        <Tile cur={cur} label={`Value by ${finalYear}`} value={finalValue} hero hint={`${growth >= 0 ? "+" : ""}${growth.toFixed(0)}% on what you put in`} />
       </div>
-      <Tile label="Total put in" value={invested} hint={`${count} amount${count === 1 ? "" : "s"}`} />
-      <Tile label={`Target earning ${thisYear}`} value={thisYearEarning} tone={thisYearEarning >= 0 ? "pos" : "neg"} hint="All amounts, this year" />
-      <Tile label="Kept invested" value={retained} tone="pos" hint="Retain % of original, each year" />
-      <Tile label="Taken out" value={withdrawn} tone="gold" hint="Earnings you withdraw" />
+      <Tile cur={cur} label="Total put in" value={invested} hint={`${count} amount${count === 1 ? "" : "s"}`} />
+      <Tile cur={cur} label={`Target earning ${thisYear}`} value={thisYearEarning} tone={thisYearEarning >= 0 ? "pos" : "neg"} hint="All amounts, this year" />
+      <Tile cur={cur} label="Kept invested" value={retained} tone="pos" hint="Retain % of original, each year" />
+      <Tile cur={cur} label="Taken out" value={withdrawn} tone="gold" hint="Earnings you withdraw" />
     </section>
   );
 }
 
-export function CombinedTable({ rows, thisYear }: { rows: CombinedYearRow[]; thisYear: number }) {
+export function CombinedTable({ rows, thisYear, cur }: { rows: CombinedYearRow[]; thisYear: number; cur: Cur }) {
+  const money = (n: number) => formatMoney(cur, n);
   const totals = rows.reduce((s, r) => ({ earning: s.earning + r.earning, retained: s.retained + r.retained, withdrawn: s.withdrawn + r.withdrawn }), { earning: 0, retained: 0, withdrawn: 0 });
   return (
     <section className="rounded-xl border border-border bg-panel shadow-md" aria-label="All amounts year by year">
@@ -114,7 +118,21 @@ export function CombinedTable({ rows, thisYear }: { rows: CombinedYearRow[]; thi
   );
 }
 
-export function InvestmentCard({ investment, projection, thisYear }: { investment: ZerodhaInvestmentRow; projection: ZerodhaProjection; thisYear: number }) {
+/** `investment` is the saved row (what Edit changes); `shown` is the same amount in the currency on screen. */
+export function InvestmentCard({
+  investment,
+  shown,
+  projection,
+  thisYear,
+  cur,
+}: {
+  investment: ZerodhaInvestmentRow;
+  shown: ZerodhaInvestmentRow;
+  projection: ZerodhaProjection;
+  thisYear: number;
+  cur: Cur;
+}) {
+  const money = (n: number) => formatMoney(cur, n);
   const last = projection.rows.at(-1);
   const logged = projection.rows.filter((r) => r.actualEarning !== null);
   const onTrack = logged.filter((r) => r.status === "ahead").length;
@@ -126,7 +144,7 @@ export function InvestmentCard({ investment, projection, thisYear }: { investmen
         <div className="min-w-0">
           <h3 className="truncate font-serif text-xl font-semibold">{investment.name}</h3>
           <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted">
-            <span className="tabular-nums">{money(investment.amount)} from {investment.start_year}</span>
+            <span className="tabular-nums">{money(shown.amount)} from {investment.start_year}</span>
             {targetVaries ? (
               <Chip variant="gold">Target varies by year ({pct(Math.min(...projection.rows.map((r) => r.targetPct)))}–{pct(Math.max(...projection.rows.map((r) => r.targetPct)))})</Chip>
             ) : (
@@ -135,7 +153,7 @@ export function InvestmentCard({ investment, projection, thisYear }: { investmen
             {retainVaries ? (
               <Chip variant="green">Retain varies by year ({pct(Math.min(...projection.rows.map((r) => r.retainPct)))}–{pct(Math.max(...projection.rows.map((r) => r.retainPct)))} of original)</Chip>
             ) : (
-              <Chip variant="green">Keep {pct(investment.retain_pct)} of original = {money((investment.amount * investment.retain_pct) / 100)} a year</Chip>
+              <Chip variant="green">Keep {pct(investment.retain_pct)} of original = {money((shown.amount * investment.retain_pct) / 100)} a year</Chip>
             )}
             {logged.length > 0 && (
               <Chip variant={onTrack === logged.length ? "green" : onTrack >= logged.length / 2 ? "amber" : "red"}>
