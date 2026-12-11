@@ -4,6 +4,7 @@ import {
   MutualFundIcon,
   NetWorthIcon,
   NpsIcon,
+  ProvidentFundIcon,
   PersonalSpaceIcon,
   PullbacksIcon,
   SectorsIcon,
@@ -26,4 +27,5 @@ export const ICON_BY_ITEM_ID: Record<NavItemId, React.ComponentType<React.SVGPro
   personal_space: PersonalSpaceIcon,
   vault: VaultIcon,
   zerodha: ZerodhaIcon,
+  provident_fund: ProvidentFundIcon,
 };

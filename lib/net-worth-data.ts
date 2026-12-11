@@ -7,13 +7,17 @@ import { computeNetWorthView, type NetWorthEntity, type NetWorthView } from "./n
 import { buildNpsView } from "./nps-stats";
 import { listZerodhaInvestments } from "./db/zerodha";
 import { zerodhaNetWorth } from "./zerodha-plan";
+import { listPfEntries, listPfRates } from "./db/provident-fund";
+import { buildPfLedger, currentMonthIst, pfNetWorth } from "./provident-fund";
 
-/** Every Mutual Fund profile + NPS + Zerodha (start-of-year balance) - shared by Net Worth, the Dashboard's wealth brief and Personal Space. */
+/** Every Mutual Fund profile + NPS + Provident Fund + Zerodha (start-of-year balance) - shared by Net Worth, the Dashboard's wealth brief and Personal Space. */
 export async function listNetWorthEntities(userId: string): Promise<{ entities: NetWorthEntity[]; monthlySip: number }> {
-  const [profiles, npsEntries, zerodha] = await Promise.all([
+  const [profiles, npsEntries, zerodha, pfEntries, pfRates] = await Promise.all([
     listMutualFundProfiles(userId),
     listNpsEntries(userId),
     listZerodhaInvestments(userId),
+    listPfEntries(userId),
+    listPfRates(userId),
   ]);
   const mfEntriesByProfile = await Promise.all(profiles.map((profile) => listMutualFundEntries(userId, profile.id)));
 
@@ -26,6 +30,12 @@ export async function listNetWorthEntities(userId: string): Promise<{ entities: 
 
   const z = zerodhaNetWorth(zerodha, new Date().getFullYear());
   if (z.dashboard.latestMonth !== null) entities.push({ name: "Zerodha", kind: "zerodha", ...z, href: "/zerodha" });
+
+  // PF counts at today's value, with interest earned so far this financial year.
+  if (pfEntries.length > 0) {
+    const pf = pfNetWorth(buildPfLedger(pfEntries, pfRates, currentMonthIst()));
+    entities.push({ name: "Provident Fund", kind: "provident_fund", ...pf, href: "/provident-fund" });
+  }
 
   const monthlySip =
     mfEntriesByProfile.reduce((sum, entries) => sum + currentMonthlySip(entries), 0) + currentMonthlySip(npsEntries);

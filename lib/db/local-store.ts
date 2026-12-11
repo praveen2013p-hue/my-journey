@@ -55,6 +55,8 @@ import type {
   VaultItemRow,
   WatchlistItemRow,
   ZerodhaInvestmentRow,
+  PfEntryRow,
+  PfInterestRateRow,
 } from "./schema-types";
 
 const STORE_PATH = path.join(os.tmpdir(), "my-journey-dev-store.json");
@@ -97,6 +99,8 @@ export interface DevStoreShape {
   alert_rules: AlertRuleRow[];
   alert_reviews: AlertReviewRow[];
   zerodha_investments: ZerodhaInvestmentRow[];
+  pf_entries: PfEntryRow[];
+  pf_interest_rates: PfInterestRateRow[];
   _seq: Record<string, number>;
 }
 
@@ -147,6 +151,8 @@ function emptyStore(): DevStoreShape {
     alert_rules: [],
     alert_reviews: [],
     zerodha_investments: [],
+    pf_entries: [],
+    pf_interest_rates: [],
     _seq: {},
   };
 }
