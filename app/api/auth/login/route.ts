@@ -10,6 +10,7 @@ import { NextResponse } from "next/server";
 import { verifyLoginCredentials } from "@/lib/auth/login-credentials";
 import { createSessionCookieValue, SESSION_COOKIE_MAX_AGE, SESSION_COOKIE_NAME } from "@/lib/auth/session";
 import { resolveSupabaseUserId } from "@/lib/auth/supabase-user-id";
+import { WELCOME_COOKIE, WELCOME_COOKIE_MAX_AGE } from "@/lib/inspiration/daily";
 
 export const dynamic = "force-dynamic";
 
@@ -34,6 +35,14 @@ export async function POST(request: Request): Promise<NextResponse> {
     sameSite: "lax",
     path: "/",
     maxAge: SESSION_COOKIE_MAX_AGE,
+  });
+  // One welcome quote per sign-in (components/inspiration/WelcomeQuote.tsx).
+  // Not httpOnly: the popup clears it from the browser once it has shown.
+  response.cookies.set(WELCOME_COOKIE, "1", {
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/",
+    maxAge: WELCOME_COOKIE_MAX_AGE,
   });
   return response;
 }

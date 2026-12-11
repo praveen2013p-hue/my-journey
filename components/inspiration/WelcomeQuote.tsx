@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { greetingFor, istClock, WELCOME_FLAG } from "@/lib/inspiration/daily";
+import { WELCOME_COOKIE, type WelcomeOpenState } from "@/lib/inspiration/daily";
 
 export interface InspirationQuote {
   text: string;
@@ -9,52 +9,37 @@ export interface InspirationQuote {
 }
 
 
-const DATE_FMT = new Intl.DateTimeFormat("en-IN", {
-  weekday: "long",
-  day: "numeric",
-  month: "long",
-  timeZone: "Asia/Kolkata",
-});
-
 /**
  * Welcome popup right after sign-in (direct ask: "a welcome message pop up
- * when i sign in with beautiful quotes"). Shows once per sign-in - the
- * login form leaves a flag in sessionStorage, this clears it on open - so
- * moving between pages or reloading never brings it back. Close with the
+ * when i sign in with beautiful quotes"). Shows once per sign-in: the
+ * sign-in API sets a short cookie, the layout reads it on the server and
+ * passes `initial`, so the popup is already in the first HTML (no sidebar
+ * flash before it). This clears the cookie on mount, so moving between
+ * pages or reloading never brings it back. Close with the
  * button, the ×, Esc, or a click outside.
  */
 export function WelcomeQuote({
+  initial,
   quotes,
   name,
   todaysWords,
 }: {
+  initial: WelcomeOpenState | null;
   quotes: InspirationQuote[];
   name: string | null;
   todaysWords: string[];
 }) {
-  const [open, setOpen] = useState<{ index: number; greeting: string; dateLabel: string } | null>(null);
+  const [open, setOpen] = useState<WelcomeOpenState | null>(initial);
   const [closing, setClosing] = useState(false);
   const primaryRef = useRef<HTMLButtonElement>(null);
 
+  // Clear the sign-in cookie as soon as we're in the browser, whether or not
+  // the popup showed (no quotes), so it can never come back on a reload.
   useEffect(() => {
-    let pending = false;
-    try {
-      pending = sessionStorage.getItem(WELCOME_FLAG) === "1";
-      if (pending) sessionStorage.removeItem(WELCOME_FLAG);
-    } catch {
-      // Storage blocked (private mode etc.) - just skip the welcome.
+    if (document.cookie.split("; ").some((c) => c.startsWith(`${WELCOME_COOKIE}=`))) {
+      document.cookie = `${WELCOME_COOKIE}=; Max-Age=0; Path=/; SameSite=Lax`;
     }
-    if (!pending || quotes.length === 0) return;
-    const now = Date.now();
-    // sessionStorage only exists in the browser, so this can't be initial
-    // state without a hydration mismatch - same pattern as Sidebar.tsx.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setOpen({
-      index: Math.floor(Math.random() * quotes.length),
-      greeting: greetingFor(istClock(now).hour),
-      dateLabel: DATE_FMT.format(now),
-    });
-  }, [quotes.length]);
+  }, []);
 
   const close = useCallback(() => {
     setClosing(true);
