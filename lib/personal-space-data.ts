@@ -7,16 +7,12 @@
 import { listBooks } from "./db/books";
 import { listAllHabitCompletions, listHabits } from "./db/habits";
 import { listLifeEntries } from "./db/life-entries";
-import { listMutualFundProfiles } from "./db/mutual-fund-profiles";
-import { listMutualFundEntries } from "./db/mutual-funds";
-import { listNpsEntries } from "./db/nps";
 import { listAllPersonalNotes } from "./db/personal-notes";
 import { isWordNote } from "./inspiration/daily";
 import type { BookRow, HabitRow, LifeEntryCategory, LifeEntryRow, PersonalNoteRow } from "./db/schema-types";
 import { computeHabitStats, periodKeyFor, type HabitStats } from "./habit-stats";
-import { buildMutualFundView } from "./mutual-fund-stats";
-import { computeNetWorthView, type NetWorthEntity } from "./net-worth-stats";
-import { buildNpsView } from "./nps-stats";
+import { listNetWorthEntities } from "./net-worth-data";
+import { computeNetWorthView } from "./net-worth-stats";
 import { listStrategyTags } from "./db/strategy-tags";
 import { getYearInReviewData, type YearInReviewData } from "./year-in-review-data";
 
@@ -54,16 +50,7 @@ export interface PersonalSpacePageData {
 }
 
 async function getCurrentNetWorth(userId: string): Promise<number | null> {
-  const [profiles, npsEntries] = await Promise.all([listMutualFundProfiles(userId), listNpsEntries(userId)]);
-  const mfEntriesByProfile = await Promise.all(profiles.map((profile) => listMutualFundEntries(userId, profile.id)));
-
-  const entities: NetWorthEntity[] = profiles.map((profile, i) => {
-    const { dashboard, rows } = buildMutualFundView(mfEntriesByProfile[i]);
-    return { name: profile.name, kind: "mutual_fund", dashboard, rows, href: `/mutual-funds?profile=${profile.id}` };
-  });
-  const npsView = buildNpsView(npsEntries);
-  entities.push({ name: "NPS", kind: "nps", dashboard: npsView.dashboard, rows: npsView.rows, href: "/nps" });
-
+  const { entities } = await listNetWorthEntities(userId);
   return computeNetWorthView(entities).dashboard.currentValue;
 }
 

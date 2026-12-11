@@ -178,3 +178,69 @@ export function parseZerodhaInput(body: unknown): ZerodhaInvestmentInput | strin
   const notes = typeof b.notes === "string" && b.notes.trim() ? b.notes.trim().slice(0, 500) : null;
   return { name, amount, start_year: startYear, years, target_pct: targetPct, retain_pct: retainPct, year_plan: plan, notes };
 }
+
+export interface ZerodhaNetWorthRow {
+  entry: { month: string; amount_added: number; withdrawal: number; current_value: number };
+  cumulativeInvested: number;
+}
+
+export interface ZerodhaNetWorthEntityData {
+  dashboard: {
+    latestMonth: string | null;
+    totalInvested: number | null;
+    currentValue: number | null;
+    gainAbs: number | null;
+    gainPct: number | null;
+    xirrPct: number | null;
+  };
+  rows: ZerodhaNetWorthRow[];
+}
+
+/**
+ * Zerodha's share of Net Worth (direct ask): the balance at the START of
+ * each year - the combined opening of every amount already begun - counted
+ * as one snapshot dated 1 January. Amounts starting in a year count as put
+ * in that January; earnings taken out during a year count as withdrawn the
+ * next January. Future years are never counted.
+ */
+export function zerodhaNetWorth(
+  investments: Pick<ZerodhaInvestmentRow, "amount" | "start_year" | "years" | "target_pct" | "retain_pct" | "year_plan">[],
+  thisYear: number,
+): ZerodhaNetWorthEntityData {
+  const started = investments.filter((i) => i.start_year <= thisYear);
+  const empty = { latestMonth: null, totalInvested: null, currentValue: null, gainAbs: null, gainPct: null, xirrPct: null };
+  if (started.length === 0) return { dashboard: empty, rows: [] };
+
+  const items = started.map((i) => ({ start_year: i.start_year, amount: i.amount, projection: projectInvestment(i) }));
+  const combined = combineProjections(items);
+  const byYear = new Map(combined.map((r) => [r.year, r]));
+  const lastClosing = combined.at(-1)?.closing ?? 0;
+  const first = Math.min(...started.map((i) => i.start_year));
+
+  const rows: ZerodhaNetWorthRow[] = [];
+  let running = 0;
+  for (let year = first; year <= thisYear; year++) {
+    const added = started.filter((i) => i.start_year === year).reduce((s, i) => s + i.amount, 0);
+    const withdrawal = byYear.get(year - 1)?.withdrawn ?? 0;
+    running += added - withdrawal;
+    const value = byYear.get(year)?.opening ?? lastClosing;
+    rows.push({
+      entry: { month: `${year}-01-01`, amount_added: added, withdrawal, current_value: round2(value) },
+      cumulativeInvested: round2(running),
+    });
+  }
+  const latest = rows[rows.length - 1];
+  const invested = latest.cumulativeInvested;
+  const value = latest.entry.current_value;
+  return {
+    dashboard: {
+      latestMonth: latest.entry.month,
+      totalInvested: invested,
+      currentValue: value,
+      gainAbs: round2(value - invested),
+      gainPct: invested > 0 ? ((value - invested) / invested) * 100 : null,
+      xirrPct: null,
+    },
+    rows,
+  };
+}

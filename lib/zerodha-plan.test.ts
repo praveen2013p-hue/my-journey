@@ -73,3 +73,27 @@ describe("parseZerodhaInput", () => {
     expect(typeof parseZerodhaInput({ name: "x", amount: -1, start_year: 2027, years: 1, target_pct: 1, retain_pct: 1 })).toBe("string");
   });
 });
+
+describe("zerodhaNetWorth", () => {
+  it("counts the start-of-year balance, never future years", async () => {
+    const { zerodhaNetWorth } = await import("./zerodha-plan");
+    const nw = zerodhaNetWorth(
+      [
+        { ...base, start_year: 2025, years: 3 },
+        { ...base, start_year: 2028, amount: 999 },
+      ],
+      2026,
+    );
+    // 2025 opens at 1,00,000; 2026 opens at 1,10,000 (10,000 kept, 10,000 taken out in 2025).
+    expect(nw.rows.map((r) => r.entry)).toEqual([
+      { month: "2025-01-01", amount_added: 100000, withdrawal: 0, current_value: 100000 },
+      { month: "2026-01-01", amount_added: 0, withdrawal: 10000, current_value: 110000 },
+    ]);
+    expect(nw.dashboard).toMatchObject({ latestMonth: "2026-01-01", currentValue: 110000, totalInvested: 90000, gainAbs: 20000 });
+  });
+
+  it("is empty when nothing has started yet", async () => {
+    const { zerodhaNetWorth } = await import("./zerodha-plan");
+    expect(zerodhaNetWorth([{ ...base, start_year: 2030 }], 2026).dashboard.latestMonth).toBeNull();
+  });
+});
