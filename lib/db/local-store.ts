@@ -57,6 +57,8 @@ import type {
   ZerodhaInvestmentRow,
   PfEntryRow,
   PfInterestRateRow,
+  AuthMfaRow,
+  AuthSessionRow,
 } from "./schema-types";
 
 const STORE_PATH = path.join(os.tmpdir(), "my-journey-dev-store.json");
@@ -101,6 +103,8 @@ export interface DevStoreShape {
   zerodha_investments: ZerodhaInvestmentRow[];
   pf_entries: PfEntryRow[];
   pf_interest_rates: PfInterestRateRow[];
+  auth_mfa: AuthMfaRow[];
+  auth_sessions: AuthSessionRow[];
   _seq: Record<string, number>;
 }
 
@@ -153,6 +157,8 @@ function emptyStore(): DevStoreShape {
     zerodha_investments: [],
     pf_entries: [],
     pf_interest_rates: [],
+    auth_mfa: [],
+    auth_sessions: [],
     _seq: {},
   };
 }

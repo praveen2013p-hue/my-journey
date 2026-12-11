@@ -727,3 +727,26 @@ export interface PfInterestRateRow {
   rate_pct: number;
   updated_at: string;
 }
+
+/** Two-step login (migration 0034). One row per signed-in email; `enabled_at` null = set up started but not confirmed. */
+export interface AuthMfaRow {
+  email: string;
+  secret_enc: string;
+  enabled_at: string | null;
+  last_used_step: number | null;
+  recovery_code_hashes: string[];
+  created_at: string;
+  updated_at: string;
+}
+
+/** One sign-in (migration 0034). The session cookie carries `id`; a row with `revoked_at` set no longer works. */
+export interface AuthSessionRow {
+  id: string;
+  email: string;
+  created_at: string;
+  last_seen_at: string;
+  user_agent: string | null;
+  ip: string | null;
+  used_two_step: boolean;
+  revoked_at: string | null;
+}

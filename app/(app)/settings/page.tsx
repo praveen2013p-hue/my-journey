@@ -6,7 +6,12 @@ import { SystemStatus } from "@/components/settings/SystemStatus";
 import { UnresolvedSectorSymbols } from "@/components/settings/UnresolvedSectorSymbols";
 import { DataFreshnessStrip } from "@/components/DataFreshnessStrip";
 import { PageHeader } from "@/components/PageHeader";
-import { RefreshIcon, SectorsIcon, SettingsIcon, TradingIcon } from "@/components/icons";
+import { ActiveSessions } from "@/components/settings/ActiveSessions";
+import { TwoStepLogin } from "@/components/settings/TwoStepLogin";
+import { RefreshIcon, SectorsIcon, SettingsIcon, TradingIcon, VaultIcon } from "@/components/icons";
+import { deviceLabel } from "@/lib/auth/device-label";
+import { getTwoStepStatus } from "@/lib/auth/two-step";
+import { isLoginSecurityAvailable, listAuthSessions } from "@/lib/db/auth-security";
 import { verifySession } from "@/lib/auth/dal";
 import { isOwnerEmail } from "@/lib/auth/allowed-emails";
 import { getAlertHealth } from "@/lib/alert-health";
@@ -70,6 +75,7 @@ function parseStockImportResult(raw: string | undefined): StockImportResult | nu
 
 const CATEGORIES = [
   { id: "general", label: "General", icon: SettingsIcon },
+  { id: "security", label: "Security", icon: VaultIcon },
   { id: "market-data", label: "Market Data", icon: SectorsIcon },
   { id: "trading", label: "Trading", icon: TradingIcon },
   { id: "maintenance", label: "Maintenance", icon: RefreshIcon },
@@ -136,13 +142,33 @@ function SettingRow({
 export default async function SettingsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ zerodha?: string; backfill?: string; resolve?: string; q?: string; stockImport?: string }>;
+  searchParams: Promise<{
+    zerodha?: string;
+    backfill?: string;
+    resolve?: string;
+    q?: string;
+    stockImport?: string;
+    recoveryCodesLeft?: string;
+  }>;
 }) {
   const session = await verifySession();
   const sp = await searchParams;
   await seedSectorMapIfEmpty(SECTOR_MAP_SEED);
-  const [freshness, appSettings, health, unmapped, indiaSectors, constituentCounts, quotes, strategyTags, zerodhaSession, userSettings] =
-    await Promise.all([
+  const [
+    freshness,
+    appSettings,
+    health,
+    unmapped,
+    indiaSectors,
+    constituentCounts,
+    quotes,
+    strategyTags,
+    zerodhaSession,
+    userSettings,
+    securityAvailable,
+    twoStep,
+    authSessions,
+  ] = await Promise.all([
       getFreshnessData(),
       getAppSettings(),
       getAlertHealth(),
@@ -153,7 +179,20 @@ export default async function SettingsPage({
       listStrategyTags(session.userId),
       getZerodhaSession(),
       getUserSettings(session.userId),
+      isLoginSecurityAvailable(),
+      getTwoStepStatus(session.email),
+      listAuthSessions(session.email),
     ]);
+  const sessionViews = authSessions.map((s) => ({
+    id: s.id,
+    device: deviceLabel(s.user_agent),
+    ip: s.ip,
+    createdAt: s.created_at,
+    lastSeenAt: s.last_seen_at,
+    current: s.id === session.sessionId,
+    usedTwoStep: s.used_two_step,
+  }));
+  const recoveryCodesLeftAfterLogin = sp.recoveryCodesLeft !== undefined ? Number(sp.recoveryCodesLeft) : null;
 
   const kiteConfigured = Boolean(process.env.KITE_API_KEY && process.env.KITE_API_SECRET);
   const isOwner = isOwnerEmail(session.email);
@@ -279,6 +318,31 @@ export default async function SettingsPage({
             Mutual Funds&apos; &ldquo;Safe SWP&rdquo; column uses the classic 4% rule instead, which doesn&apos;t need
             this. Each person signed in sets their own.
           </p>
+        </SettingRow>
+      </CategorySection>
+
+      <CategorySection
+        id="security"
+        title="Security"
+        description="Two-step login and the devices signed in to your account"
+        icon={VaultIcon}
+      >
+        <SettingRow title="Two-step login">
+          {recoveryCodesLeftAfterLogin !== null && (
+            <div className="mb-3 rounded-[10px] border border-warn-border bg-warn-wash px-4 py-2.5 text-sm font-medium text-warn">
+              You signed in with a recovery code - {recoveryCodesLeftAfterLogin} left. If your phone is lost, turn
+              two-step off and set it up again on your new phone, or make new recovery codes.
+            </div>
+          )}
+          <TwoStepLogin
+            enabled={twoStep.enabled}
+            recoveryCodesLeft={twoStep.recoveryCodesLeft}
+            emergencyOff={twoStep.emergencyOff}
+            available={securityAvailable}
+          />
+        </SettingRow>
+        <SettingRow title="Signed-in devices">
+          <ActiveSessions sessions={sessionViews} available={securityAvailable} />
         </SettingRow>
       </CategorySection>
 

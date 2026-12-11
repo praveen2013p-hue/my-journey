@@ -21,6 +21,22 @@ export interface MockSessionPayload {
   // field existed still verifies - dal.ts falls back to resolving it for
   // those until they expire/re-login.
   userId?: string;
+  // Row id in auth_sessions (migration 0034) - lets this one sign-in be
+  // signed out from the server. Missing only on cookies issued before
+  // session tracking, or while the table doesn't exist yet.
+  sid?: string;
+}
+
+/** Short-lived cookie between "password OK" and "6-digit code OK" (two-step login). */
+export const MFA_PENDING_COOKIE_NAME = "mj_mfa_pending";
+export const MFA_PENDING_MAX_AGE = 5 * 60; // 5 minutes to type the code
+/** Only ever sent to the code-check route. */
+export const MFA_PENDING_COOKIE_PATH = "/api/auth/two-step";
+
+export interface MfaPendingPayload {
+  kind: "mfa_pending";
+  email: string;
+  issuedAt: number;
 }
 
 function getSecret(): string {
@@ -60,12 +76,54 @@ async function hmacKey(): Promise<CryptoKey> {
   );
 }
 
-export async function createSessionCookieValue(email: string, userId?: string): Promise<string> {
-  const payload: MockSessionPayload = { email, issuedAt: Date.now(), userId };
+async function signPayload(payload: object): Promise<string> {
   const payloadB64 = toBase64Url(new TextEncoder().encode(JSON.stringify(payload)));
   const key = await hmacKey();
   const signature = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(payloadB64));
   return `${payloadB64}.${toBase64Url(signature)}`;
+}
+
+export async function createSessionCookieValue(email: string, userId?: string, sid?: string): Promise<string> {
+  const payload: MockSessionPayload = { email, issuedAt: Date.now(), userId, sid };
+  return signPayload(payload);
+}
+
+export async function createMfaPendingCookieValue(email: string): Promise<string> {
+  const payload: MfaPendingPayload = { kind: "mfa_pending", email, issuedAt: Date.now() };
+  return signPayload(payload);
+}
+
+/** Checks the half-way cookie: signed by us, the right kind, and under 5 minutes old. */
+export async function verifyMfaPendingCookieValue(value: string | undefined | null): Promise<MfaPendingPayload | null> {
+  const payload = await verifySignedPayload(value);
+  if (!payload || payload.kind !== "mfa_pending" || typeof payload.email !== "string") return null;
+  if (typeof payload.issuedAt !== "number") return null;
+  const ageMs = Date.now() - payload.issuedAt;
+  if (ageMs > MFA_PENDING_MAX_AGE * 1000 || ageMs < -5 * 60_000) return null;
+  return payload as unknown as MfaPendingPayload;
+}
+
+async function verifySignedPayload(value: string | undefined | null): Promise<Record<string, unknown> | null> {
+  if (!value) return null;
+  const dotIndex = value.indexOf(".");
+  if (dotIndex < 0) return null;
+  const payloadB64 = value.slice(0, dotIndex);
+  const signatureB64 = value.slice(dotIndex + 1);
+  if (!payloadB64 || !signatureB64) return null;
+  try {
+    const key = await hmacKey();
+    const valid = await crypto.subtle.verify(
+      "HMAC",
+      key,
+      fromBase64Url(signatureB64) as BufferSource,
+      new TextEncoder().encode(payloadB64) as BufferSource,
+    );
+    if (!valid) return null;
+    const payload = JSON.parse(new TextDecoder().decode(fromBase64Url(payloadB64)));
+    return payload && typeof payload === "object" ? payload : null;
+  } catch {
+    return null;
+  }
 }
 
 export async function verifySessionCookieValue(
@@ -92,6 +150,8 @@ export async function verifySessionCookieValue(
     if (typeof payload?.email !== "string" || typeof payload?.issuedAt !== "number") {
       return null;
     }
+    // A two-step "half-way" cookie (or any other signed kind) is never a session.
+    if (payload.kind !== undefined) return null;
     // The browser drops the cookie after SESSION_COOKIE_MAX_AGE, but a
     // copied cookie value would otherwise stay valid forever - enforce the
     // same lifetime on the server (security pass, Dec 2026). Rotating

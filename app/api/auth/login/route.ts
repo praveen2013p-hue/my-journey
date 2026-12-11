@@ -4,28 +4,24 @@
  * from lib/auth/login-credentials.ts (LOGIN_USERS env var, index-matched
  * to ALLOWED_EMAILS); only ever signs in as one of those two accounts'
  * real emails, never arbitrary input.
+ *
+ * With two-step login on (lib/auth/two-step.ts) a correct password does
+ * NOT sign in: it only sets a 5-minute "half-way" cookie and answers
+ * { twoStep: true }; app/api/auth/two-step finishes with the 6-digit code.
  */
 
 import { NextResponse } from "next/server";
+import { clientIp, issueSession } from "@/lib/auth/issue-session";
 import { verifyLoginCredentials } from "@/lib/auth/login-credentials";
 import { clearLoginFailures, loginRetryAfterSeconds, recordLoginFailure } from "@/lib/auth/login-throttle";
-import { createSessionCookieValue, SESSION_COOKIE_MAX_AGE, SESSION_COOKIE_NAME } from "@/lib/auth/session";
-import { resolveSupabaseUserId } from "@/lib/auth/supabase-user-id";
-import { WELCOME_COOKIE, WELCOME_COOKIE_MAX_AGE } from "@/lib/inspiration/daily";
+import { createMfaPendingCookieValue, MFA_PENDING_COOKIE_NAME, MFA_PENDING_COOKIE_PATH, MFA_PENDING_MAX_AGE } from "@/lib/auth/session";
+import { isTwoStepRequired } from "@/lib/auth/two-step";
 
 export const dynamic = "force-dynamic";
 
 // Generous caps - only there so a huge body can't make scrypt chew on megabytes.
 const MAX_USERNAME = 100;
 const MAX_PASSWORD = 256;
-
-function clientIp(request: Request): string {
-  return (
-    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-    request.headers.get("x-real-ip") ||
-    "unknown"
-  );
-}
 
 export async function POST(request: Request): Promise<NextResponse> {
   const body = await request.json().catch(() => null);
@@ -50,25 +46,19 @@ export async function POST(request: Request): Promise<NextResponse> {
   }
   clearLoginFailures(ip, username);
 
-  // Resolved once here (not on every page load - see lib/auth/dal.ts) and
-  // carried in the cookie for the life of the session.
-  const userId = await resolveSupabaseUserId(email);
-  const cookieValue = await createSessionCookieValue(email, userId);
+  if (await isTwoStepRequired(email)) {
+    const response = NextResponse.json({ twoStep: true });
+    response.cookies.set(MFA_PENDING_COOKIE_NAME, await createMfaPendingCookieValue(email), {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "strict",
+      path: MFA_PENDING_COOKIE_PATH,
+      maxAge: MFA_PENDING_MAX_AGE,
+    });
+    return response;
+  }
+
   const response = NextResponse.json({ ok: true });
-  response.cookies.set(SESSION_COOKIE_NAME, cookieValue, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
-    path: "/",
-    maxAge: SESSION_COOKIE_MAX_AGE,
-  });
-  // One welcome quote per sign-in (components/inspiration/WelcomeQuote.tsx).
-  // Not httpOnly: the popup clears it from the browser once it has shown.
-  response.cookies.set(WELCOME_COOKIE, "1", {
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
-    path: "/",
-    maxAge: WELCOME_COOKIE_MAX_AGE,
-  });
+  await issueSession(request, response, email, false);
   return response;
 }
