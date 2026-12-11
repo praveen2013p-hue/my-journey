@@ -21,11 +21,11 @@ import {
   type SafeSwpSustainProjection,
 } from "./mutual-fund-stats";
 
-export type NetWorthEntityKind = "mutual_fund" | "nps" | "zerodha";
+export type NetWorthEntityKind = "mutual_fund" | "nps" | "zerodha" | "provident_fund";
 
 /** Short tag shown next to an entity's name. */
 export function netWorthKindLabel(kind: NetWorthEntityKind): string {
-  return kind === "mutual_fund" ? "Mutual Fund" : kind === "nps" ? "NPS" : "start of year";
+  return kind === "mutual_fund" ? "Mutual Fund" : kind === "nps" ? "NPS" : kind === "provident_fund" ? "EPF" : "start of year";
 }
 
 interface NetWorthDashboardLike {

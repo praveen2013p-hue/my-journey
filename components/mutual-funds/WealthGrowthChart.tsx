@@ -20,7 +20,14 @@ function cssVar(name: string, fallback: string): string {
 }
 
 /** Overview's "how my wealth is growing" chart - cumulative invested vs. actual portfolio value vs. the same cash flows in a Nifty 50 benchmark, over every month on record. */
-export function WealthGrowthChart({ points }: { points: WealthGrowthPoint[] }) {
+export function WealthGrowthChart({
+  points,
+  labels,
+}: {
+  points: WealthGrowthPoint[];
+  /** Legend wording - Provident Fund says "PF balance" / "Money put in". */
+  labels?: { value?: string; invested?: string };
+}) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const chartRef = useRef<IChartApi | null>(null);
 
@@ -109,10 +116,10 @@ export function WealthGrowthChart({ points }: { points: WealthGrowthPoint[] }) {
       <div ref={containerRef} className="mj-chart-reveal w-full" />
       <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
         <span className="flex items-center gap-1.5">
-          <span className="h-2 w-4 rounded-sm bg-gold" /> Portfolio value
+          <span className="h-2 w-4 rounded-sm bg-gold" /> {labels?.value ?? "Portfolio value"}
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="h-px w-4 bg-muted" /> Total invested
+          <span className="h-px w-4 bg-muted" /> {labels?.invested ?? "Total invested"}
         </span>
         {hasBenchmark && (
           <span className="flex items-center gap-1.5">

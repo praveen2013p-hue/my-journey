@@ -25,6 +25,7 @@ export const NAV_ITEM_IDS = [
   "net_worth",
   "mutual_funds",
   "nps",
+  "provident_fund",
   "personal_space",
   "vault",
 ] as const;
@@ -49,6 +50,7 @@ export const NAV_ITEM_REGISTRY: Record<NavItemId, NavItemMeta> = {
   net_worth: { href: "/net-worth", label: "Net Worth" },
   mutual_funds: { href: "/mutual-funds", label: "Mutual Funds" },
   nps: { href: "/nps", label: "NPS" },
+  provident_fund: { href: "/provident-fund", label: "Provident Fund" },
   personal_space: { href: "/personal-space", label: "Personal Space" },
   vault: { href: "/vault", label: "Family Vault" },
 };
@@ -68,7 +70,7 @@ export function defaultNavLayout(labels: LegacyNavLabels): NavLayout {
     sections: [
       { id: "scanner", label: labels.scanner, itemIds: ["breakouts", "pullbacks", "sectors"] },
       { id: "trading", label: labels.trading, itemIds: ["us_market_business", "in_market_business", "zerodha"] },
-      { id: "investment", label: labels.longTerm, itemIds: ["net_worth", "mutual_funds", "nps"] },
+      { id: "investment", label: labels.longTerm, itemIds: ["net_worth", "mutual_funds", "nps", "provident_fund"] },
       { id: "journals", label: labels.journals, itemIds: ["personal_space"] },
       { id: "family", label: labels.vault, itemIds: ["vault"] },
     ],

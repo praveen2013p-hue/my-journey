@@ -8,13 +8,17 @@ import { buildNpsView } from "./nps-stats";
 import { listZerodhaInvestments } from "./db/zerodha";
 import { convertInvestment, zerodhaNetWorth } from "./zerodha-plan";
 import { getUsdInrRate } from "./usd-inr";
+import { listPfEntries, listPfRates } from "./db/provident-fund";
+import { buildPfLedger, currentMonthIst, pfNetWorth } from "./provident-fund";
 
-/** Every Mutual Fund profile + NPS + Zerodha (start-of-year balance) - shared by Net Worth, the Dashboard's wealth brief and Personal Space. */
+/** Every Mutual Fund profile + NPS + Provident Fund + Zerodha (start-of-year balance) - shared by Net Worth, the Dashboard's wealth brief and Personal Space. */
 export async function listNetWorthEntities(userId: string): Promise<{ entities: NetWorthEntity[]; monthlySip: number }> {
-  const [profiles, npsEntries, zerodha] = await Promise.all([
+  const [profiles, npsEntries, zerodha, pfEntries, pfRates] = await Promise.all([
     listMutualFundProfiles(userId),
     listNpsEntries(userId),
     listZerodhaInvestments(userId),
+    listPfEntries(userId),
+    listPfRates(userId),
   ]);
   const mfEntriesByProfile = await Promise.all(profiles.map((profile) => listMutualFundEntries(userId, profile.id)));
 
@@ -37,6 +41,12 @@ export async function listNetWorthEntities(userId: string): Promise<{ entities: 
       const zUs = zerodhaNetWorth(usAmounts.map((z) => convertInvestment(z, rate)), thisYear);
       if (zUs.dashboard.latestMonth !== null) entities.push({ name: "Zerodha US", kind: "zerodha", ...zUs, href: "/zerodha?market=US" });
     }
+  }
+
+  // PF counts at today's value, with interest earned so far this financial year.
+  if (pfEntries.length > 0) {
+    const pf = pfNetWorth(buildPfLedger(pfEntries, pfRates, currentMonthIst()));
+    entities.push({ name: "Provident Fund", kind: "provident_fund", ...pf, href: "/provident-fund" });
   }
 
   const monthlySip =

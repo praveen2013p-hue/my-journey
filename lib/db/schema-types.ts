@@ -699,3 +699,31 @@ export interface ZerodhaInvestmentRow {
   created_at: string;
   updated_at: string;
 }
+
+export type PfEntryKind = "contribution" | "withdrawal" | "opening_balance";
+
+/** One Provident Fund line (migration 0033): a month's contribution, a withdrawal, or the starting balance. */
+export interface PfEntryRow {
+  id: string;
+  user_id: string;
+  /** "yyyy-mm-01" */
+  month: string;
+  kind: PfEntryKind;
+  /** Your share (incl. VPF). */
+  employee_amount: number;
+  /** The company's EPF share. */
+  employer_amount: number;
+  /** Only for a withdrawal. */
+  withdrawal_amount: number;
+  note: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+/** A PF interest rate for the financial year starting April of fy_start (migration 0033). */
+export interface PfInterestRateRow {
+  user_id: string;
+  fy_start: number;
+  rate_pct: number;
+  updated_at: string;
+}

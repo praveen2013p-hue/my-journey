@@ -819,3 +819,13 @@ p { text-wrap: pretty; }
 }
 /* The palette's box already shows focus; no second ring on its input. */
 .mj-palette-input:focus-visible { outline: none; }
+
+/* Provident Fund bar charts grow up from the axis. */
+@keyframes mj-grow-y {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+.mj-bar-grow { transform-origin: bottom; animation: mj-grow-y 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+@media (prefers-reduced-motion: reduce) {
+  .mj-bar-grow { animation: none; }
+}
