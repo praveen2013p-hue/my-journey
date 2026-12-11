@@ -19,7 +19,7 @@ export default async function ZerodhaPage() {
     <>
       <PageHeader
         title="Zerodha"
-        subtitle="What you put in, the return you aim for, and how much of each year's earning stays invested"
+        subtitle="What you put in, the return you aim for, and how much of the original amount stays invested each year"
         actions={<InvestmentModal trigger="add" />}
       />
 

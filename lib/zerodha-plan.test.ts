@@ -1,16 +1,23 @@
 import { describe, expect, it } from "vitest";
 import { combineProjections, parseZerodhaInput, projectInvestment, yearStatus } from "./zerodha-plan";
 
-const base = { amount: 100000, start_year: 2027, years: 3, target_pct: 20, retain_pct: 50, year_plan: [] };
+const base = { amount: 100000, start_year: 2027, years: 3, target_pct: 20, retain_pct: 10, year_plan: [] };
 
 describe("projectInvestment", () => {
-  it("keeps the retain % and takes out the rest each year", () => {
-    const p = projectInvestment(base);
+  it("keeps retain % of the ORIGINAL amount each year and takes out the rest", () => {
+    const p = projectInvestment({ ...base, retain_pct: 10 });
+    // Keep 10% of 1,00,000 = 10,000 every year, whatever the balance or earning.
     expect(p.rows[0]).toMatchObject({ year: 2027, opening: 100000, targetEarning: 20000, retained: 10000, withdrawn: 10000, closing: 110000 });
-    expect(p.rows[1]).toMatchObject({ opening: 110000, targetEarning: 22000, retained: 11000, closing: 121000 });
-    expect(p.finalValue).toBe(133100);
-    expect(p.totalWithdrawn).toBe(33100);
-    expect(p.totalRetained).toBe(33100);
+    expect(p.rows[1]).toMatchObject({ opening: 110000, targetEarning: 22000, retained: 10000, withdrawn: 12000, closing: 120000 });
+    expect(p.rows[2]).toMatchObject({ opening: 120000, targetEarning: 24000, retained: 10000, withdrawn: 14000, closing: 130000 });
+    expect(p.finalValue).toBe(130000);
+    expect(p.totalRetained).toBe(30000);
+    expect(p.totalWithdrawn).toBe(36000);
+  });
+
+  it("never keeps more than the year earned", () => {
+    const p = projectInvestment({ ...base, years: 1, retain_pct: 50 });
+    expect(p.rows[0]).toMatchObject({ targetEarning: 20000, retained: 20000, withdrawn: 0, closing: 120000 });
   });
 
   it("uses year overrides and the actual earning when logged", () => {
@@ -18,11 +25,12 @@ describe("projectInvestment", () => {
       ...base,
       year_plan: [
         { year: 2027, actual_earning: 30000 },
-        { year: 2028, target_pct: 10, retain_pct: 100 },
+        { year: 2028, target_pct: 10, retain_pct: 5 },
       ],
+      retain_pct: 10,
     });
-    expect(p.rows[0]).toMatchObject({ earning: 30000, retained: 15000, closing: 115000, status: "ahead" });
-    expect(p.rows[1]).toMatchObject({ targetPct: 10, retainPct: 100, targetEarning: 11500, withdrawn: 0, closing: 126500, status: "planned" });
+    expect(p.rows[0]).toMatchObject({ earning: 30000, retained: 10000, withdrawn: 20000, closing: 110000, status: "ahead" });
+    expect(p.rows[1]).toMatchObject({ targetPct: 10, retainPct: 5, targetEarning: 11000, retained: 5000, withdrawn: 6000, closing: 115000, status: "planned" });
   });
 
   it("takes a loss fully off the capital, nothing withdrawn", () => {
@@ -75,7 +83,7 @@ describe("parseZerodhaInput", () => {
 });
 
 describe("zerodhaNetWorth", () => {
-  it("counts the start-of-year balance, never future years", async () => {
+  it("counts the start-of-year balance, never future earnings", async () => {
     const { zerodhaNetWorth } = await import("./zerodha-plan");
     const nw = zerodhaNetWorth(
       [
@@ -87,13 +95,22 @@ describe("zerodhaNetWorth", () => {
     // 2025 opens at 1,00,000; 2026 opens at 1,10,000 (10,000 kept, 10,000 taken out in 2025).
     expect(nw.rows.map((r) => r.entry)).toEqual([
       { month: "2025-01-01", amount_added: 100000, withdrawal: 0, current_value: 100000 },
-      { month: "2026-01-01", amount_added: 0, withdrawal: 10000, current_value: 110000 },
+      // The 2028 amount (999) is already in Zerodha, so it counts now at face value.
+      { month: "2026-01-01", amount_added: 999, withdrawal: 10000, current_value: 110999 },
     ]);
-    expect(nw.dashboard).toMatchObject({ latestMonth: "2026-01-01", currentValue: 110000, totalInvested: 90000, gainAbs: 20000 });
+    expect(nw.dashboard).toMatchObject({ latestMonth: "2026-01-01", currentValue: 110999, totalInvested: 90999, gainAbs: 20000 });
   });
 
-  it("is empty when nothing has started yet", async () => {
+  it("counts an amount whose plan starts later at its original amount now", async () => {
     const { zerodhaNetWorth } = await import("./zerodha-plan");
-    expect(zerodhaNetWorth([{ ...base, start_year: 2030 }], 2026).dashboard.latestMonth).toBeNull();
+    const nw = zerodhaNetWorth([{ ...base, start_year: 2027 }], 2026);
+    expect(nw.dashboard).toMatchObject({ latestMonth: "2026-01-01", currentValue: 100000, totalInvested: 100000, gainAbs: 0 });
+    const mixed = zerodhaNetWorth([{ ...base, start_year: 2026 }, { ...base, start_year: 2028, amount: 5000 }], 2026);
+    expect(mixed.dashboard).toMatchObject({ currentValue: 105000, totalInvested: 105000 });
+  });
+
+  it("is empty with no amounts", async () => {
+    const { zerodhaNetWorth } = await import("./zerodha-plan");
+    expect(zerodhaNetWorth([], 2026).dashboard.latestMonth).toBeNull();
   });
 });
