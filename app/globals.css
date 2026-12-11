@@ -696,7 +696,8 @@ p { text-wrap: pretty; }
   left: 50%;
   bottom: calc(10px + env(safe-area-inset-bottom));
   z-index: 35;
-  display: grid;
+  /* display comes from Tailwind classes ("grid md:hidden") so the phone-only
+     switch stays in one layer. */
   grid-template-columns: repeat(5, minmax(0, 1fr));
   align-items: center;
   width: min(calc(100% - 20px), 440px);

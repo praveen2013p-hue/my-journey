@@ -74,7 +74,7 @@ export function MobileDock({
   };
 
   return (
-    <nav aria-label="Quick" className={`mj-dock md:hidden${hidden || menuOpen ? " is-hidden" : ""}`}>
+    <nav aria-label="Quick" className={`mj-dock grid md:hidden${hidden || menuOpen ? " is-hidden" : ""}`}>
       {LINKS.map(item)}
       <button
         type="button"
