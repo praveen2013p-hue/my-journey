@@ -11,13 +11,14 @@ import type { ZerodhaInvestmentRow } from "./schema-types";
 
 export type ZerodhaInvestmentInput = Pick<
   ZerodhaInvestmentRow,
-  "name" | "amount" | "start_year" | "years" | "target_pct" | "retain_pct" | "year_plan" | "notes"
+  "market" | "name" | "amount" | "start_year" | "years" | "target_pct" | "retain_pct" | "year_plan" | "notes"
 >;
 
 /** Supabase hands numeric columns back as numbers, but be safe about strings. */
 function normalize(row: ZerodhaInvestmentRow): ZerodhaInvestmentRow {
   return {
     ...row,
+    market: row.market === "US" ? "US" : "IN",
     amount: Number(row.amount),
     start_year: Number(row.start_year),
     years: Number(row.years),

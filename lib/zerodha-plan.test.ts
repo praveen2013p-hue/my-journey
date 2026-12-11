@@ -114,3 +114,23 @@ describe("zerodhaNetWorth", () => {
     expect(zerodhaNetWorth([], 2026).dashboard.latestMonth).toBeNull();
   });
 });
+
+describe("US market amounts", () => {
+  it("scales the whole plan exactly by the USD/INR rate", async () => {
+    const { convertInvestment } = await import("./zerodha-plan");
+    const usd = { ...base, amount: 1000, year_plan: [{ year: 2027, actual_earning: 300 }] };
+    const inr = convertInvestment(usd, 84);
+    expect(inr.amount).toBe(84000);
+    const a = projectInvestment(usd);
+    const b = projectInvestment(inr);
+    expect(b.finalValue).toBeCloseTo(a.finalValue * 84, 2);
+    expect(b.totalWithdrawn).toBeCloseTo(a.totalWithdrawn * 84, 2);
+  });
+
+  it("keeps the market from the request and defaults to India", () => {
+    const body = { name: "x", amount: 1, start_year: 2027, years: 1, target_pct: 1, retain_pct: 1 };
+    expect(parseZerodhaInput({ ...body, market: "US" })).toMatchObject({ market: "US" });
+    expect(parseZerodhaInput(body)).toMatchObject({ market: "IN" });
+    expect(parseZerodhaInput({ ...body, market: "XX" })).toMatchObject({ market: "IN" });
+  });
+});

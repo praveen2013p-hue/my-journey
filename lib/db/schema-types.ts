@@ -685,6 +685,8 @@ export interface ZerodhaYearPlan {
 export interface ZerodhaInvestmentRow {
   id: string;
   user_id: string;
+  /** 'IN' = amounts in rupees, 'US' = amounts in US dollars (migration 0032). */
+  market: Market;
   name: string;
   amount: number;
   start_year: number;
