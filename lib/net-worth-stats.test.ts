@@ -2,7 +2,10 @@ import { describe, expect, it } from "vitest";
 import {
   computeNetWorthBreakdown,
   computeNetWorthDashboard,
+  computeNetWorthClasses,
   computeNetWorthWealthSeries,
+  entityMoves,
+  netWorthByYear,
   type NetWorthEntity,
 } from "./net-worth-stats";
 
@@ -303,5 +306,59 @@ describe("computeNetWorthWealthSeries", () => {
 
   it("returns an empty series when no entity has any entries", () => {
     expect(computeNetWorthWealthSeries([entity("Self", "mutual_fund", []), entity("NPS", "nps", [])])).toEqual([]);
+  });
+});
+
+describe("Net Worth redesign helpers", () => {
+  const self = entity("Self", "mutual_fund", [
+    { month: "2025-11-01", amount_added: 100, current_value: 100 },
+    { month: "2025-12-01", amount_added: 100, current_value: 230 },
+    { month: "2026-01-01", amount_added: 100, current_value: 360 },
+  ]);
+  const wife = entity("Wife", "mutual_fund", [{ month: "2026-01-01", amount_added: 50, current_value: 55 }]);
+  const nps = entity("NPS", "nps", [
+    { month: "2025-12-01", amount_added: 200, current_value: 210 },
+  ]);
+
+  it("entityMoves add up to the combined month change, split into money in and markets", () => {
+    const all = [self, wife, nps];
+    const moves = entityMoves(all, 1);
+    const d = computeNetWorthDashboard(all);
+    const value = moves.reduce((s, m) => s + (m?.value ?? 0), 0);
+    const market = moves.reduce((s, m) => s + (m?.market ?? 0), 0);
+    expect(value).toBe(d.vsLastMonth!.valueChangeAbs);
+    expect(market).toBe(d.gainVsLastMonth!.valueChangeAbs);
+    // NPS has no January entry: forward-filled, so it did not move.
+    expect(moves[2]).toEqual({ value: 0, market: 0 });
+    // Wife started in January: all of it is new.
+    expect(moves[1]).toEqual({ value: 55, market: 5 });
+  });
+
+  it("entityMoves is null when nothing existed back then", () => {
+    expect(entityMoves([self], 12)).toEqual([null]);
+  });
+
+  it("groups family mutual funds into one class, biggest first, shares add to 100", () => {
+    const classes = computeNetWorthClasses([self, nps, wife]);
+    expect(classes.map((c) => c.id)).toEqual(["mutual_fund", "nps"]);
+    expect(classes[0].members.map((m) => m.name)).toEqual(["Self", "Wife"]);
+    expect(classes[0].currentValue).toBe(415);
+    expect(classes[0].invested).toBe(350);
+    expect(classes.reduce((s, c) => s + c.sharePct, 0)).toBeCloseTo(100);
+    expect(classes[0].month).toEqual({ value: 185, market: 35 });
+  });
+
+  it("keeps Zerodha India and US apart", () => {
+    const z = { ...entity("Zerodha", "nps", [{ month: "2026-01-01", amount_added: 10, current_value: 10 }]), kind: "zerodha" as const, market: "IN" as const };
+    const zu = { ...z, name: "Zerodha US", market: "US" as const };
+    expect(computeNetWorthClasses([z, zu]).map((c) => c.id).sort()).toEqual(["zerodha_in", "zerodha_us"]);
+  });
+
+  it("netWorthByYear takes each year's last month and splits the change", () => {
+    const years = netWorthByYear(computeNetWorthWealthSeries([self, nps]));
+    expect(years).toEqual([
+      { year: 2025, endValue: 440, endInvested: 400, change: 440, added: 400, market: 40, changePct: null },
+      { year: 2026, endValue: 570, endInvested: 500, change: 130, added: 100, market: 30, changePct: (130 / 440) * 100 },
+    ]);
   });
 });

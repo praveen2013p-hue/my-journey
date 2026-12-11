@@ -3512,3 +3512,15 @@ Direct ask: make Mutual Funds like the NPS redesign: an Overview, an "invested f
 - **Tax** (verified Dec 2026, unchanged by Budget 2026; Income-tax Act 2025 renumbers only): equity STCG 20% (<=12 m), LTCG 12.5% above ₹1.25 L a year; international/gold/35-65% hybrids 12.5% after 24 m, slab before; debt bought after Mar 2023 at slab. 4% cess; surcharge and 87A left out and labelled.
 - **Planner**: SIP (default real latest SIP) with yearly raise, then an inflation-rising SWP; scenarios (-3/+3 points), required SIP if the money runs out, SIP-raise comparison, play button that walks a cursor through the years with the money tank filling and draining. Assumptions in localStorage `mj.mf.plan.<profileId>`.
 - Motion is CSS only, all behind `prefers-reduced-motion: no-preference`; the Play button hides under reduced motion. Cartoons carry no amounts, so privacy mode needs nothing new.
+
+## 2026-12-11 - Net Worth redesign (tabs, money city, plain-language breakdown)
+
+Praveen asked for the Net Worth section to match the new NPS / Mutual Funds look: simple, elegant, self-explanatory, informative.
+
+- Three tabs in the NPS/MF pattern (`components/net-worth/NwTabs.tsx`, nps.css pill): **Overview** (headline total, chips, 4 stat tiles, share strip, "money city" cartoon, *What changed*, 3 teaser cards), **Where it sits** (one card per kind of savings with a plain "what this is" line, trend line, money in / markets added / XIRR / this month; family members inside Mutual funds; the exact-figures table), **Growth & goal** (wealth chart, year by year, family goal tracker, 4% rule card).
+- Kinds of savings: all MF profiles together, NPS, PF, Zerodha India, Zerodha US (`computeNetWorthClasses`). Mutual funds' XIRR is pooled over the profiles' own flows; for one holding it is that holding's own XIRR, so Zerodha/PF stay "not tracked" exactly as before.
+- *What changed* splits every move into "you put in" (change in money in) and "markets added" (change in gain). Per-holding moves (`entityMoves`) use the same forward-filled dates as the combined `vsLastMonth`, so they add up to it exactly (tested).
+- Year by year (`netWorthByYear`): last month we have in each year, change split into money in vs markets. "Best market year" teaser ranks by rupees the markets added, not % (early years win % just from new money).
+- Zerodha US: rate shown on its card (`data-privacy-skip`, it is not "my money"); when US amounts exist but no live rate, US stays out of the total (unchanged) and the page now says so. `listNetWorthEntities` returns `usd: { rate, leftOut }`.
+- Money city (`MoneyCity.tsx`): one building per kind, height ~ sqrt(share), lit windows = gain / value, moon glow ~ XIRR. Only % in the SVG, so privacy mode has nothing to hide. Motion in `net-worth.css` behind prefers-reduced-motion.
+- No database change. Removed `NetWorthDashboard.tsx` and `AllocationDonut.tsx` (only this page used them). Dashboard brief and Personal Space unchanged.

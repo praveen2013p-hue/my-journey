@@ -1,11 +1,12 @@
-import { SkeletonCards, SkeletonHeader, SkeletonTable } from "@/components/Skeleton";
+import { SkeletonCards, SkeletonHeader } from "@/components/Skeleton";
 
 export default function NetWorthLoading() {
   return (
     <>
       <SkeletonHeader />
-      <SkeletonCards count={4} />
-      <SkeletonTable rows={5} />
+      <div className="h-[58px] animate-pulse rounded-2xl bg-panel-alt" />
+      <div className="h-[340px] animate-pulse rounded-2xl bg-panel-alt" />
+      <SkeletonCards count={3} />
     </>
   );
 }
