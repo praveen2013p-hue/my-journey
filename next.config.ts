@@ -39,6 +39,11 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Loaded from node_modules at runtime instead of bundled: exceljs's zip
+  // reader (unzipper, pinned to a patched version in package.json
+  // "overrides") has a lazy optional require of the AWS SDK that the
+  // bundler would otherwise try to resolve. We only ever write .xlsx files.
+  serverExternalPackages: ["exceljs"],
   async headers() {
     return [{ source: "/(.*)", headers: securityHeaders }];
   },
