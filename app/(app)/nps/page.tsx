@@ -9,7 +9,7 @@ import { WithdrawalPlanner } from "@/components/nps/WithdrawalPlanner";
 import { WithdrawalsPanel } from "@/components/nps/WithdrawalsPanel";
 import { YearGroupsView } from "@/components/nps/YearGroupsView";
 import { PageHeader } from "@/components/PageHeader";
-import { verifySession } from "@/lib/auth/dal";
+import { loadForSession } from "@/lib/auth/dal";
 import { listNpsEntries } from "@/lib/db/nps";
 import { buildNpsView } from "@/lib/nps-stats";
 import { contributionMix, currentMonthlySip, monthlyReturns, returnsByYear } from "@/lib/wealth-insights";
@@ -17,8 +17,7 @@ import { ContributionMix } from "@/components/wealth/ContributionMix";
 import { ReturnsHeatmap } from "@/components/wealth/ReturnsHeatmap";
 
 export default async function NpsPage() {
-  const session = await verifySession();
-  const entries = await listNpsEntries(session.userId);
+  const [, entries] = await loadForSession((me) => listNpsEntries(me.userId));
   const { dashboard, byYear, rows } = buildNpsView(entries);
 
   const header = (

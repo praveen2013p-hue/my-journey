@@ -4,13 +4,12 @@ import { MonthTable } from "@/components/provident-fund/MonthTable";
 import { InterestByMonth, PfOverview, YearBars, YearTable } from "@/components/provident-fund/PfViews";
 import { Projection } from "@/components/provident-fund/Projection";
 import { RatesModal } from "@/components/provident-fund/RatesModal";
-import { verifySession } from "@/lib/auth/dal";
+import { loadForSession } from "@/lib/auth/dal";
 import { listPfEntries, listPfRates } from "@/lib/db/provident-fund";
 import { addMonths, buildPfLedger, currentMonthIst, fyOf, rateForFy } from "@/lib/provident-fund";
 
 export default async function ProvidentFundPage() {
-  const session = await verifySession();
-  const [entries, userRates] = await Promise.all([listPfEntries(session.userId), listPfRates(session.userId)]);
+  const [, [entries, userRates]] = await loadForSession((me) => Promise.all([listPfEntries(me.userId), listPfRates(me.userId)]));
   const now = currentMonthIst();
   const currentFy = fyOf(now);
   const ledger = buildPfLedger(entries, userRates, now);

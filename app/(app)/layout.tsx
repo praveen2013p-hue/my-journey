@@ -5,7 +5,7 @@ import { PullToRefresh } from "@/components/mobile/PullToRefresh";
 import { Sidebar } from "@/components/Sidebar";
 import { SyncThemeFromSettings } from "@/components/SyncThemeFromSettings";
 import { cookies } from "next/headers";
-import { verifySession } from "@/lib/auth/dal";
+import { loadForSession } from "@/lib/auth/dal";
 import { greetingNameForEmail } from "@/lib/auth/login-credentials";
 import { listActiveQuotes } from "@/lib/db/quotes";
 import { istClockNow, WELCOME_COOKIE, welcomeOpenStateNow, wordsForDate } from "@/lib/inspiration/daily";
@@ -13,13 +13,9 @@ import { QUOTE_SEED } from "@/lib/quotes-seed";
 import { getAppSettings, getUserSettings, resolveNavLayout } from "@/lib/db/settings";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
-  const session = await verifySession();
-  const [appSettings, userSettings, quoteRows, cookieStore] = await Promise.all([
-    getAppSettings(),
-    getUserSettings(session.userId),
-    listActiveQuotes().catch(() => []),
-    cookies(),
-  ]);
+  const [session, [appSettings, userSettings, quoteRows, cookieStore]] = await loadForSession((me) =>
+    Promise.all([getAppSettings(), getUserSettings(me.userId), listActiveQuotes().catch(() => []), cookies()]),
+  );
   // Same quote list as the login page and Settings -> Quotes; the built-in
   // starter set only if that list is empty.
   const quotes = (quoteRows.length > 0 ? quoteRows : QUOTE_SEED).map((q) => ({ text: q.text, author: q.author }));

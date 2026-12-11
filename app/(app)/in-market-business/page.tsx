@@ -6,13 +6,11 @@ import { MonthlyPnlSection } from "@/components/capital/MonthlyPnlSection";
 import { TradeExecutionsTable } from "@/components/capital/TradeExecutionsTable";
 import { TradingScorecard } from "@/components/capital/TradingScorecard";
 import { PageHeader } from "@/components/PageHeader";
-import { verifySession } from "@/lib/auth/dal";
+import { loadForSession } from "@/lib/auth/dal";
 import { getCapitalTrackerPageData } from "@/lib/capital-tracker-data";
 
 export default async function InMarketBusinessPage() {
-  const session = await verifySession();
-
-  const data = await getCapitalTrackerPageData(session.userId, "IN");
+  const [, data] = await loadForSession((me) => getCapitalTrackerPageData(me.userId, "IN"));
 
   return (
     <>

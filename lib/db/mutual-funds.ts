@@ -43,6 +43,37 @@ export async function listMutualFundEntries(userId: string, profileId: string): 
     .sort((a, b) => (a.month < b.month ? -1 : 1));
 }
 
+/**
+ * Every entry of every profile in ONE query, grouped by profile id (same
+ * month order as listMutualFundEntries). Net Worth / Dashboard use this so
+ * they don't wait for the profile list before asking for entries.
+ */
+export async function listMutualFundEntriesByProfile(userId: string): Promise<Map<string, MutualFundEntryRow[]>> {
+  let rows: MutualFundEntryRow[];
+  if (isSupabaseConfigured()) {
+    const supabase = getSupabaseServiceClient();
+    const { data, error } = await supabase
+      .from("mutual_fund_entries")
+      .select("*")
+      .eq("user_id", userId)
+      .order("month", { ascending: true });
+    if (error) throw error;
+    rows = data as MutualFundEntryRow[];
+  } else {
+    const store = await readStore();
+    rows = store.mutual_fund_entries
+      .filter((e) => e.user_id === userId)
+      .sort((a, b) => (a.month < b.month ? -1 : 1));
+  }
+  const byProfile = new Map<string, MutualFundEntryRow[]>();
+  for (const row of rows) {
+    const list = byProfile.get(row.profile_id);
+    if (list) list.push(row);
+    else byProfile.set(row.profile_id, [row]);
+  }
+  return byProfile;
+}
+
 export async function getMutualFundEntryById(userId: string, id: string): Promise<MutualFundEntryRow | null> {
   if (isSupabaseConfigured()) {
     const supabase = getSupabaseServiceClient();

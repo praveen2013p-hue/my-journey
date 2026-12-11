@@ -7,17 +7,14 @@ import { MonthlyPnlSection } from "@/components/capital/MonthlyPnlSection";
 import { TradeExecutionsTable } from "@/components/capital/TradeExecutionsTable";
 import { TradingScorecard } from "@/components/capital/TradingScorecard";
 import { PageHeader } from "@/components/PageHeader";
-import { verifySession } from "@/lib/auth/dal";
+import { loadForSession } from "@/lib/auth/dal";
 import { getCapitalTrackerPageData } from "@/lib/capital-tracker-data";
 import { listUsTradingCapitalEntries } from "@/lib/db/us-trading-capital";
 
 export default async function UsMarketBusinessPage() {
-  const session = await verifySession();
-
-  const [data, legacyEntries] = await Promise.all([
-    getCapitalTrackerPageData(session.userId, "US"),
-    listUsTradingCapitalEntries(session.userId),
-  ]);
+  const [, [data, legacyEntries]] = await loadForSession((me) =>
+    Promise.all([getCapitalTrackerPageData(me.userId, "US"), listUsTradingCapitalEntries(me.userId)]),
+  );
 
   const canImportLegacy = legacyEntries.length > 0 && data.cashFlows.length === 0;
 

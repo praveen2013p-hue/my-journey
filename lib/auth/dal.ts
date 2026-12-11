@@ -55,3 +55,43 @@ export const verifySession = cache(async (): Promise<Session> => {
 
 /** For places that render differently when signed out instead of redirecting (e.g. the login page itself). */
 export const getOptionalSession = cache(readSession);
+
+export interface CookieIdentity {
+  email: string;
+  userId: string;
+}
+
+/**
+ * Who the signed cookie says this is - HMAC-checked, but WITHOUT the
+ * server-side sign-out check (auth_sessions). Only for starting a page's
+ * database reads early; never render from it alone. Use `loadForSession`.
+ */
+const getCookieIdentity = cache(async (): Promise<CookieIdentity | null> => {
+  const cookieStore = await cookies();
+  const payload = await verifySessionCookieValue(cookieStore.get(SESSION_COOKIE_NAME)?.value);
+  if (!payload || !isEmailAllowed(payload.email)) return null;
+  const userId = payload.userId ?? (await resolveSupabaseUserId(payload.email));
+  return { email: payload.email, userId };
+});
+
+/**
+ * Speed (Dec 2026): runs a page's reads at the same time as the full
+ * session check instead of after it, saving one database round trip on
+ * every page. Safety is unchanged: nothing is returned (so nothing can be
+ * rendered) until verifySession() has passed, and a signed-out session
+ * still redirects to /login - the early reads are simply thrown away.
+ * A read error is only surfaced after the session check, so a revoked
+ * cookie always gets the redirect, never an error page.
+ */
+export async function loadForSession<T>(load: (me: CookieIdentity) => Promise<T>): Promise<[Session, T]> {
+  const me = await getCookieIdentity();
+  if (!me) redirect("/login");
+  const settled = load(me).then(
+    (value) => ({ ok: true as const, value }),
+    (error: unknown) => ({ ok: false as const, error }),
+  );
+  const session = await verifySession();
+  const result = await settled;
+  if (!result.ok) throw result.error;
+  return [session, result.value];
+}
