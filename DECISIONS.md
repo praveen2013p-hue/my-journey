@@ -3440,3 +3440,15 @@ Direct ask: "just add a privacy button which hides my amount from everywhere and
 - **Inputs:** money number fields blur (sharp again while typing); % / year fields stay readable.
 - **Opt-out:** `data-privacy-skip` on anything that isn't "my money" (the live USD/INR rate).
 - Bars and chart shapes still show proportions, by design: like %, they don't reveal amounts.
+
+## 2026-12-11 - Zerodha page (amounts, yearly target %, retain %)
+
+Direct ask: a "Zerodha" section in the sidebar where each amount has a yearly target return % and a plan for how much of each year's earning stays in Zerodha, with "add new amount".
+
+- **New table `zerodha_investments`** (migration 0031, additive, approved). One row per amount: name, amount, start year, years to plan, default target % and retain %. `year_plan` jsonb holds per-year overrides and the actual earning once known.
+- **Maths** (`lib/zerodha-plan.ts`): earning = opening × target % (or the actual, when logged); kept = earning × retain %; the rest is "taken out"; closing = opening + kept. A loss comes fully off the capital, nothing withdrawn.
+- **Status vs target:** green at or above target, amber within 80%, red below.
+- **Combined table** adds amounts by calendar year; a finished plan is held at its final value so the total never drops just because one plan ended.
+- **Sidebar:** sits under Trading after Indian Market Business. Saved sidebar layouts from before a page existed now get the missing page added next to its default neighbour (`withAllNavItems`), so the page shows up and layout saves keep validating.
+- Modal is portalled to `<body>`: the page hero clips fixed-position children.
+- **Net Worth** (follow-up ask: "whatever is the amount on the invested side at the beginning of the year to be added in my networth"): Zerodha counts as one entity whose value is the combined opening balance on 1 January of the current year (actual earnings where logged, else target). Amounts starting in a year count as put in that January; earnings taken out count as withdrawn the next January. Future years never count. Shared through `listNetWorthEntities`, so Net Worth, the Dashboard wealth brief and Personal Space's Financial Plan all include it.

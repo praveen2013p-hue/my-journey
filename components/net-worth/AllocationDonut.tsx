@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { compactInr } from "@/lib/format-compact-inr";
-import type { NetWorthBreakdownRow } from "@/lib/net-worth-stats";
+import { netWorthKindLabel, type NetWorthBreakdownRow } from "@/lib/net-worth-stats";
 
 const COLORS = ["#c9a24a", "#5b8dbe", "#3dbe7a", "#b5527a", "#c46a2b", "#7a5cc8"];
 
@@ -51,7 +51,7 @@ export function AllocationDonut({ rows }: { rows: NetWorthBreakdownRow[] }) {
                 <span className="h-3 w-3 shrink-0 rounded-full" style={{ background: COLORS[rows.indexOf(r) % COLORS.length] }} />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-medium">
-                    {r.name} <span className="text-xs text-muted">{r.kind === "mutual_fund" ? "Mutual Fund" : "NPS"}</span>
+                    {r.name} <span className="text-xs text-muted">{netWorthKindLabel(r.kind)}</span>
                   </span>
                   <span className="block text-xs text-muted">
                     {((r.currentValue / total) * 100).toFixed(1)}% · gain{" "}

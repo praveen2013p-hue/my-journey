@@ -6,7 +6,7 @@ import { formatMoney, formatPct } from "@/lib/format-money";
 import { monthLabel } from "@/lib/month-utils";
 import type { PeriodChange, SafeSwpSustainProjection } from "@/lib/mutual-fund-stats";
 import { WealthGrowthChartLazy } from "@/components/mutual-funds/WealthGrowthChartLazy";
-import type { NetWorthView } from "@/lib/net-worth-stats";
+import { netWorthKindLabel, type NetWorthView } from "@/lib/net-worth-stats";
 
 function safeSwpSustainText(projection: SafeSwpSustainProjection): string {
   switch (projection.status) {
@@ -203,7 +203,7 @@ export function NetWorthDashboard({ view }: { view: NetWorthView }) {
                   <Link href={row.href} className="hover:text-gold-light hover:underline">
                     {row.name}
                   </Link>
-                  <span className="ml-1.5 text-xs text-muted">{row.kind === "mutual_fund" ? "Mutual Fund" : "NPS"}</span>
+                  <span className="ml-1.5 text-xs text-muted">{netWorthKindLabel(row.kind)}</span>
                 </td>
                 <td className="whitespace-nowrap px-3 py-2.5 text-right tabular-nums">{formatMoney("IN", row.currentValue)}</td>
                 <td className="whitespace-nowrap px-3 py-2.5 text-right tabular-nums">{formatMoney("IN", row.invested)}</td>

@@ -18,7 +18,7 @@ export default async function NetWorthPage() {
 
   return (
     <>
-      <PageHeader title="Net Worth" subtitle="Every Mutual Fund profile + NPS, combined" />
+      <PageHeader title="Net Worth" subtitle="Every Mutual Fund profile, NPS and Zerodha, combined" />
       <NetWorthDashboard view={view} />
       {d.latestMonth && d.currentValue > 0 && (
         <div className="grid grid-cols-1 gap-5 2xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">

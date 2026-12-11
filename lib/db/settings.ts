@@ -1,5 +1,5 @@
 import { sanitizeLabels, type CustomLabels } from "../custom-labels";
-import { defaultNavLayout, isValidNavLayout } from "../nav-layout";
+import { defaultNavLayout, isValidNavLayout, withAllNavItems } from "../nav-layout";
 import { getSupabaseServiceClient, isSupabaseConfigured } from "./config";
 import { mutateStore, readStore } from "./local-store";
 import type { AppSettings, NavLayout, Theme, UserSettingsRow } from "./schema-types";
@@ -109,7 +109,7 @@ export async function setUserBirthYear(userId: string, birthYear: number | null)
  * existed) still seeds a user's very first layout correctly.
  */
 export function resolveNavLayout(settings: UserSettingsRow): NavLayout {
-  if (settings.nav_layout) return settings.nav_layout;
+  if (settings.nav_layout) return withAllNavItems(settings.nav_layout);
   return defaultNavLayout({
     scanner: settings.nav_scanner_label,
     trading: settings.nav_trading_label,

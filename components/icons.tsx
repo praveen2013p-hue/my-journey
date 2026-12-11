@@ -82,6 +82,16 @@ export function NpsIcon(props: SVGProps<SVGSVGElement>) {
   );
 }
 
+export function ZerodhaIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <Icon {...props}>
+      <path d="M3 20h18" />
+      <path d="M6 16l4-5 3 3 5-7" />
+      <path d="M15 7h3v3" />
+    </Icon>
+  );
+}
+
 export function NetWorthIcon(props: SVGProps<SVGSVGElement>) {
   return (
     <Icon {...props}>

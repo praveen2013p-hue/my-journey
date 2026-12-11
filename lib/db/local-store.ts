@@ -54,6 +54,7 @@ import type {
   VaultDocumentRow,
   VaultItemRow,
   WatchlistItemRow,
+  ZerodhaInvestmentRow,
 } from "./schema-types";
 
 const STORE_PATH = path.join(os.tmpdir(), "my-journey-dev-store.json");
@@ -95,6 +96,7 @@ export interface DevStoreShape {
   watchlist_items: WatchlistItemRow[];
   alert_rules: AlertRuleRow[];
   alert_reviews: AlertReviewRow[];
+  zerodha_investments: ZerodhaInvestmentRow[];
   _seq: Record<string, number>;
 }
 
@@ -144,6 +146,7 @@ function emptyStore(): DevStoreShape {
     watchlist_items: [],
     alert_rules: [],
     alert_reviews: [],
+    zerodha_investments: [],
     _seq: {},
   };
 }

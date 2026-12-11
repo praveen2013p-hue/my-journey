@@ -16,6 +16,7 @@ const SECTIONS: Record<string, { eyebrow: string; emblem: string }> = {
   "Alert Rules": { eyebrow: "Scanner", emblem: "◎" },
   "US Market Business": { eyebrow: "Trading", emblem: "$" },
   "Indian Market Business": { eyebrow: "Trading", emblem: "₹" },
+  Zerodha: { eyebrow: "Trading", emblem: "◭" },
   "Net Worth": { eyebrow: "Investment", emblem: "₹" },
   "Mutual Funds": { eyebrow: "Investment", emblem: "◷" },
   NPS: { eyebrow: "Investment", emblem: "⌂" },
