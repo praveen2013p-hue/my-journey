@@ -15,9 +15,9 @@ export type Stage = 1 | 2 | 3 | 4;
 
 export const MA_PERIOD = 30;
 export const SLOPE_LOOKBACK = 4;
-export const SLOPE_RISING_THRESHOLD = 0.5;
-export const SLOPE_FALLING_THRESHOLD = -0.5;
-export const SIDEWAYS_LOOKBACK = 26;
+const SLOPE_RISING_THRESHOLD = 0.5;
+const SLOPE_FALLING_THRESHOLD = -0.5;
+const SIDEWAYS_LOOKBACK = 26;
 export const MANSFIELD_RS_PERIOD = 52;
 
 export interface StageResult {

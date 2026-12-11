@@ -14,11 +14,6 @@ export function useLabels(): CustomLabels {
   return useContext(LabelsContext);
 }
 
-/** Your name for a page, by key. */
-export function useLabel(key: string): string {
-  return labelFor(useContext(LabelsContext), key);
-}
-
 /** Renders a built-in page title as your own name for it, if you've renamed it. */
 export function PageTitleText({ title }: { title: string }) {
   const labels = useContext(LabelsContext);

@@ -1,5 +1,7 @@
-import { beforeEach, describe, expect, it } from "vitest";
-import { createSessionCookieValue, verifySessionCookieValue } from "./session";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createSessionCookieValue, SESSION_COOKIE_MAX_AGE, verifySessionCookieValue } from "./session";
+
+afterEach(() => vi.useRealTimers());
 
 beforeEach(() => {
   process.env.MOCK_AUTH_SECRET = "test-mock-auth-secret";
@@ -29,6 +31,16 @@ describe("mock session cookie", () => {
     const [payloadB64, signatureB64] = cookie.split(".");
     const tampered = `${payloadB64}x.${signatureB64}`;
     expect(await verifySessionCookieValue(tampered)).toBeNull();
+  });
+
+  it("rejects a validly signed cookie once it is older than the cookie lifetime", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-01-01T00:00:00Z"));
+    const cookie = await createSessionCookieValue("praveen@example.com");
+    vi.setSystemTime(Date.now() + (SESSION_COOKIE_MAX_AGE - 60) * 1000);
+    expect(await verifySessionCookieValue(cookie)).not.toBeNull();
+    vi.setSystemTime(Date.now() + 120 * 1000);
+    expect(await verifySessionCookieValue(cookie)).toBeNull();
   });
 
   it("rejects a cookie signed with a different secret", async () => {

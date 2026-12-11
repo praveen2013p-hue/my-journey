@@ -9,11 +9,46 @@ import { WORDS, type DailyWord } from "./word-list";
 
 const IST_OFFSET_MIN = 330;
 /** The live quote moves on every this-many hours through the day. */
-export const QUOTE_SLOT_HOURS = 1;
+const QUOTE_SLOT_HOURS = 1;
 /** page_ref prefix on personal_notes rows that hold a Word-of-the-day sentence. */
-export const WORD_NOTE_PREFIX = "word-of-day:";
-/** sessionStorage flag LoginForm sets on a successful sign-in; WelcomeQuote reads and clears it once. */
-export const WELCOME_FLAG = "mj-welcome-pending";
+const WORD_NOTE_PREFIX = "word-of-day:";
+/**
+ * Short-lived cookie the sign-in API sets next to the session cookie. The
+ * (app) layout reads it on the server, so the welcome popup is in the very
+ * first HTML and covers the page from the first frame (it used to wait for
+ * a sessionStorage check after hydration, so the sidebar showed first).
+ * WelcomeQuote clears it as soon as it mounts: once per sign-in.
+ */
+export const WELCOME_COOKIE = "mj-welcome";
+export const WELCOME_COOKIE_MAX_AGE = 120;
+
+const WELCOME_DATE_FMT = new Intl.DateTimeFormat("en-IN", {
+  weekday: "long",
+  day: "numeric",
+  month: "long",
+  timeZone: "Asia/Kolkata",
+});
+
+export interface WelcomeOpenState {
+  index: number;
+  greeting: string;
+  dateLabel: string;
+}
+
+/** What the welcome popup opens with: a random quote, the IST greeting and date. */
+export function welcomeOpenState(quoteCount: number, nowMs: number, random: number = Math.random()): WelcomeOpenState | null {
+  if (quoteCount <= 0) return null;
+  return {
+    index: Math.min(quoteCount - 1, Math.floor(random * quoteCount)),
+    greeting: greetingFor(istClock(nowMs).hour),
+    dateLabel: WELCOME_DATE_FMT.format(nowMs),
+  };
+}
+
+/** welcomeOpenState for right now (the layout calls this rather than Date.now() directly). */
+export function welcomeOpenStateNow(quoteCount: number): WelcomeOpenState | null {
+  return welcomeOpenState(quoteCount, Date.now());
+}
 
 export interface IstClock {
   /** YYYY-MM-DD in IST. */

@@ -11,7 +11,7 @@ import type { NpsEntryRow } from "./db/schema-types";
 import { monthLabel, shiftMonth } from "./month-utils";
 import { computeXirr, daysSinceEpoch } from "./xirr";
 
-export { monthLabel, shiftMonth };
+export { monthLabel };
 
 export interface NpsEntryView {
   entry: NpsEntryRow;

@@ -6,7 +6,8 @@
     radial-gradient(60% 50% at 50% 40%, color-mix(in srgb, var(--color-gold) 14%, transparent), transparent 70%),
     rgb(8 9 11 / 0.72);
   backdrop-filter: blur(10px) saturate(1.1);
-  animation: mj-welcome-fade 0.45s ease-out both;
+  /* No fade-in: the backdrop is fully there from the first frame, so the
+   * page underneath is never seen before the popup. The card still rises. */
 }
 .mj-welcome-backdrop[data-closing="true"] { animation: mj-welcome-fade-out 0.32s ease-in both; }
 .mj-welcome-card {

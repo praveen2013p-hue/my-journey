@@ -2,10 +2,10 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { WELCOME_FLAG } from "@/lib/inspiration/daily";
 
 const ERROR_TEXT: Record<string, string> = {
   invalid_credentials: "Wrong username or password.",
+  too_many_attempts: "Too many wrong tries. Please wait a few minutes and try again.",
 };
 
 export function LoginForm() {
@@ -30,12 +30,6 @@ export function LoginForm() {
         setError(ERROR_TEXT[data?.error] ?? "Something went wrong.");
         setSubmitting(false);
         return;
-      }
-      // One welcome quote per sign-in (components/inspiration/WelcomeQuote.tsx).
-      try {
-        sessionStorage.setItem(WELCOME_FLAG, "1");
-      } catch {
-        // Storage blocked - the welcome is just skipped.
       }
       router.push("/dashboard");
       router.refresh();

@@ -18,7 +18,7 @@ import { mansfieldRS, weinsteinStage, MA_PERIOD, SLOPE_LOOKBACK, MANSFIELD_RS_PE
 /** 2 years, BRIEF.md §7.2. */
 export const BACKFILL_STORED_WEEKS = 104;
 /** Mansfield RS's own 52-week SMA needs this much lookback before the first stored week. */
-export const BACKFILL_WARMUP_WEEKS = MANSFIELD_RS_PERIOD;
+const BACKFILL_WARMUP_WEEKS = MANSFIELD_RS_PERIOD;
 /** Stage's 30-week MA (+ the slope lookback) needs its own lookback too, on top of the RS warm-up. */
 const STAGE_PRE_WARMUP_WEEKS = MA_PERIOD + SLOPE_LOOKBACK;
 /** Total weekly closes to fetch so every stored week has a real (non-null) stage and mrs where the data allows it. */
