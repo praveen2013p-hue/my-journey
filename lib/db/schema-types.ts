@@ -685,6 +685,8 @@ export interface ZerodhaYearPlan {
 export interface ZerodhaInvestmentRow {
   id: string;
   user_id: string;
+  /** 'IN' = amounts in rupees, 'US' = amounts in US dollars (migration 0032). */
+  market: Market;
   name: string;
   amount: number;
   start_year: number;
@@ -700,7 +702,7 @@ export interface ZerodhaInvestmentRow {
 
 export type PfEntryKind = "contribution" | "withdrawal" | "opening_balance";
 
-/** One Provident Fund line (migration 0032): a month's contribution, a withdrawal, or the starting balance. */
+/** One Provident Fund line (migration 0033): a month's contribution, a withdrawal, or the starting balance. */
 export interface PfEntryRow {
   id: string;
   user_id: string;
@@ -718,7 +720,7 @@ export interface PfEntryRow {
   updated_at: string;
 }
 
-/** A PF interest rate for the financial year starting April of fy_start (migration 0032). */
+/** A PF interest rate for the financial year starting April of fy_start (migration 0033). */
 export interface PfInterestRateRow {
   user_id: string;
   fy_start: number;

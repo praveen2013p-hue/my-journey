@@ -1,5 +1,5 @@
 /**
- * Repository for the Provident Fund page (direct ask, migration 0032):
+ * Repository for the Provident Fund page (direct ask, migration 0033):
  * `pf_entries` (contributions, withdrawals, opening balance) and
  * `pf_interest_rates` (one rate per financial year). Private per-user,
  * same dual Supabase/local-store pattern as `zerodha.ts`.

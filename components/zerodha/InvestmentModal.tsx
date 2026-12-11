@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { createPortal } from "react-dom";
-import type { ZerodhaInvestmentRow, ZerodhaYearPlan } from "@/lib/db/schema-types";
+import type { Market, ZerodhaInvestmentRow, ZerodhaYearPlan } from "@/lib/db/schema-types";
 import { formatMoney } from "@/lib/format-money";
 import { projectInvestment } from "@/lib/zerodha-plan";
 
@@ -16,7 +16,9 @@ const cell = "h-9 w-full min-w-[72px] rounded-md border border-border-strong bg-
 const toNum = (t: string | undefined) => (t === undefined || t.trim() === "" ? null : Number(t));
 
 /** Adds a new Zerodha amount, or edits / deletes one, with an optional year-by-year plan. */
-export function InvestmentModal({ investment, trigger }: { investment?: ZerodhaInvestmentRow; trigger: "add" | "edit" }) {
+export function InvestmentModal({ investment, trigger, market: addMarket = "IN" }: { investment?: ZerodhaInvestmentRow; trigger: "add" | "edit"; market?: Market }) {
+  const market: Market = investment?.market ?? addMarket;
+  const sym = market === "US" ? "$" : "₹";
   const router = useRouter();
   const thisYear = new Date().getFullYear();
   const [open, setOpen] = useState(false);
@@ -82,6 +84,7 @@ export function InvestmentModal({ investment, trigger }: { investment?: ZerodhaI
         method: investment ? "PATCH" : "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          market,
           name,
           amount: amount === "" ? null : Number(amount),
           start_year: start,
@@ -148,7 +151,9 @@ export function InvestmentModal({ investment, trigger }: { investment?: ZerodhaI
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" role="dialog" aria-modal="true" aria-label={investment ? "Edit Zerodha amount" : "Add Zerodha amount"}>
           <div className="flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-xl border border-border bg-panel">
             <div className="flex items-center justify-between border-b border-border px-6 py-4">
-              <h2 className="font-serif text-xl font-semibold">{investment ? "Edit amount" : "Add new amount"}</h2>
+              <h2 className="font-serif text-xl font-semibold">{investment ? "Edit amount" : "Add new amount"}{" "}
+                <span className="align-middle text-sm font-normal text-muted">{market === "US" ? "🇺🇸 US Market, in $" : "🇮🇳 Indian Market, in ₹"}</span>
+              </h2>
               <button type="button" onClick={() => setOpen(false)} aria-label="Close" className="rounded-md p-1 text-muted hover:bg-panel-alt hover:text-text">
                 ✕
               </button>
@@ -162,7 +167,7 @@ export function InvestmentModal({ investment, trigger }: { investment?: ZerodhaI
                     <input value={name} onChange={(e) => setName(e.target.value)} required maxLength={80} placeholder="e.g. Swing capital 2027" className={`mt-0.5 ${field}`} />
                   </label>
                   <label className="text-xs text-muted">
-                    Amount (₹)
+                    Amount ({sym})
                     <input value={amount} onChange={(e) => setAmount(e.target.value)} required type="number" step="any" min="0" placeholder="500000" className={`mt-0.5 ${field}`} />
                   </label>
                   <label className="text-xs text-muted">
@@ -190,7 +195,7 @@ export function InvestmentModal({ investment, trigger }: { investment?: ZerodhaI
                   Retain % is worked out on the amount you put in, not on the earning or the growing balance.
                   {Number(amount) > 0 && Number.isFinite(Number(retainPct)) && (
                     <>
-                      {" "}Here that keeps <b className="text-text">{formatMoney("IN", (Number(amount) * Number(retainPct)) / 100)}</b> a year in Zerodha
+                      {" "}Here that keeps <b className="text-text">{formatMoney(market, (Number(amount) * Number(retainPct)) / 100)}</b> a year in Zerodha
                       (never more than the year earned). The rest of each year&apos;s earning is counted as taken out.
                     </>
                   )}
@@ -219,7 +224,7 @@ export function InvestmentModal({ investment, trigger }: { investment?: ZerodhaI
                           <th className="px-3 py-2 text-left font-medium">Year</th>
                           <th className="px-2 py-2 text-right font-medium">Target %</th>
                           <th className="px-2 py-2 text-right font-medium">Retain % of original</th>
-                          <th className="px-2 py-2 text-right font-medium">Actual earning ₹</th>
+                          <th className="px-2 py-2 text-right font-medium">Actual earning {sym}</th>
                           <th className="px-2 py-2 text-right font-medium">Target earning</th>
                           <th className="px-2 py-2 text-right font-medium">Kept</th>
                           <th className="px-3 py-2 text-right font-medium">Closing</th>
@@ -244,9 +249,9 @@ export function InvestmentModal({ investment, trigger }: { investment?: ZerodhaI
                               <td className="px-2 py-1.5">
                                 <input aria-label={`${year} actual earning`} type="number" step="any" value={t?.actual_earning ?? ""} placeholder="—" onChange={(e) => setYear(year, "actual_earning", e.target.value)} className={cell} />
                               </td>
-                              <td className="whitespace-nowrap px-2 py-1.5 text-right tabular-nums text-muted">{row ? formatMoney("IN", row.targetEarning) : "—"}</td>
-                              <td className="whitespace-nowrap px-2 py-1.5 text-right tabular-nums text-pos">{row ? formatMoney("IN", row.retained) : "—"}</td>
-                              <td className="whitespace-nowrap px-3 py-1.5 text-right tabular-nums">{row ? formatMoney("IN", row.closing) : "—"}</td>
+                              <td className="whitespace-nowrap px-2 py-1.5 text-right tabular-nums text-muted">{row ? formatMoney(market, row.targetEarning) : "—"}</td>
+                              <td className="whitespace-nowrap px-2 py-1.5 text-right tabular-nums text-pos">{row ? formatMoney(market, row.retained) : "—"}</td>
+                              <td className="whitespace-nowrap px-3 py-1.5 text-right tabular-nums">{row ? formatMoney(market, row.closing) : "—"}</td>
                             </tr>
                           );
                         })}
@@ -257,9 +262,9 @@ export function InvestmentModal({ investment, trigger }: { investment?: ZerodhaI
 
                 {preview && (
                   <div className="mt-3 grid grid-cols-3 gap-2 rounded-lg bg-panel-alt p-3 text-xs">
-                    <div><div className="text-muted">Value after {count} yrs</div><div className="mt-0.5 text-sm font-semibold tabular-nums">{formatMoney("IN", preview.finalValue)}</div></div>
-                    <div><div className="text-muted">Kept invested</div><div className="mt-0.5 text-sm font-semibold tabular-nums text-pos">{formatMoney("IN", preview.totalRetained)}</div></div>
-                    <div><div className="text-muted">Taken out</div><div className="mt-0.5 text-sm font-semibold tabular-nums text-gold-light">{formatMoney("IN", preview.totalWithdrawn)}</div></div>
+                    <div><div className="text-muted">Value after {count} yrs</div><div className="mt-0.5 text-sm font-semibold tabular-nums">{formatMoney(market, preview.finalValue)}</div></div>
+                    <div><div className="text-muted">Kept invested</div><div className="mt-0.5 text-sm font-semibold tabular-nums text-pos">{formatMoney(market, preview.totalRetained)}</div></div>
+                    <div><div className="text-muted">Taken out</div><div className="mt-0.5 text-sm font-semibold tabular-nums text-gold-light">{formatMoney(market, preview.totalWithdrawn)}</div></div>
                   </div>
                 )}
                 {error && <p className="mt-3 text-sm text-neg">{error}</p>}

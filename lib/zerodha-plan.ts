@@ -183,7 +183,8 @@ export function parseZerodhaInput(body: unknown): ZerodhaInvestmentInput | strin
   plan.sort((x, y) => x.year - y.year);
 
   const notes = typeof b.notes === "string" && b.notes.trim() ? b.notes.trim().slice(0, 500) : null;
-  return { name, amount, start_year: startYear, years, target_pct: targetPct, retain_pct: retainPct, year_plan: plan, notes };
+  const market = b.market === "US" ? "US" : "IN";
+  return { market, name, amount, start_year: startYear, years, target_pct: targetPct, retain_pct: retainPct, year_plan: plan, notes };
 }
 
 export interface ZerodhaNetWorthRow {
@@ -253,5 +254,19 @@ export function zerodhaNetWorth(
       xirrPct: null,
     },
     rows,
+  };
+}
+
+/**
+ * The same amount priced in another currency: amounts and logged actual
+ * earnings times `rate`. Every step of the plan is linear in these, so the
+ * whole projection scales exactly (used to show US amounts in rupees and to
+ * count them in Net Worth at the live USD/INR rate).
+ */
+export function convertInvestment<T extends Pick<ZerodhaInvestmentRow, "amount" | "year_plan">>(inv: T, rate: number): T {
+  return {
+    ...inv,
+    amount: round2(inv.amount * rate),
+    year_plan: inv.year_plan.map((p) => ({ ...p, actual_earning: p.actual_earning == null ? p.actual_earning : round2(p.actual_earning * rate) })),
   };
 }
