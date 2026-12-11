@@ -1,6 +1,10 @@
 import { NextResponse } from "next/server";
 import { getOptionalSession } from "@/lib/auth/dal";
 import { deleteNpsEntry, getNpsEntryById, updateNpsEntry } from "@/lib/db/nps";
+import type { NpsWithdrawalKind } from "@/lib/db/schema-types";
+
+const WITHDRAWAL_KINDS: NpsWithdrawalKind[] = ["partial", "tier2", "exit", "other"];
+
 
 export const dynamic = "force-dynamic";
 
@@ -23,6 +27,7 @@ export async function PATCH(
     stp_amount?: number | null;
     other_amount?: number | null;
     withdrawal?: number;
+    withdrawal_kind?: NpsWithdrawalKind | null;
     planned_amount?: number | null;
     current_value?: number;
     notes?: string | null;
@@ -68,6 +73,14 @@ export async function PATCH(
       return NextResponse.json({ error: "invalid_withdrawal" }, { status: 400 });
     }
     update.withdrawal = withdrawal;
+  }
+  if (body?.withdrawal_kind !== undefined) {
+    const kind = body.withdrawal_kind;
+    if (kind !== null && !WITHDRAWAL_KINDS.includes(kind)) {
+      return NextResponse.json({ error: "invalid_withdrawal_kind" }, { status: 400 });
+    }
+    const withdrawalAfter = update.withdrawal ?? existing.withdrawal;
+    update.withdrawal_kind = withdrawalAfter > 0 ? kind : null;
   }
   if (body?.planned_amount !== undefined) {
     const plannedAmount = body.planned_amount === null || body.planned_amount === "" ? null : Number(body.planned_amount);

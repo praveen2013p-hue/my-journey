@@ -6,7 +6,7 @@
 
 import { getSupabaseServiceClient, isSupabaseConfigured } from "./config";
 import { mutateStore, readStore } from "./local-store";
-import type { NpsEntryRow } from "./schema-types";
+import type { NpsEntryRow, NpsWithdrawalKind } from "./schema-types";
 
 export interface UpsertNpsEntryInput {
   /** yyyy-mm-01 */
@@ -17,6 +17,8 @@ export interface UpsertNpsEntryInput {
   stp_amount: number | null;
   other_amount: number | null;
   withdrawal: number;
+  /** Only sent when the caller set it - left out, the column is not touched (so saves still work before migration 0035 is applied). */
+  withdrawal_kind?: NpsWithdrawalKind | null;
   planned_amount: number | null;
   current_value: number;
   notes: string | null;
@@ -109,6 +111,7 @@ export type NpsEntryUpdateInput = Partial<
     | "stp_amount"
     | "other_amount"
     | "withdrawal"
+    | "withdrawal_kind"
     | "planned_amount"
     | "current_value"
     | "notes"

@@ -279,6 +279,9 @@ export interface MutualFundEntryRow {
  * `sip_amount + lumpsum_amount + stp_amount + other_amount`, computed by
  * the app, never typed directly.
  */
+/** What kind of NPS withdrawal a month's `withdrawal` was (migration 0035). Null for no withdrawal, or one recorded before the column existed. */
+export type NpsWithdrawalKind = "partial" | "tier2" | "exit" | "other";
+
 export interface NpsEntryRow {
   id: string;
   user_id: string;
@@ -295,6 +298,8 @@ export interface NpsEntryRow {
   other_amount: number | null;
   /** Any amount pulled out of the portfolio this month - reduces net invested, since it's money that's no longer in the fund. 0 if none. */
   withdrawal: number;
+  /** Which kind of withdrawal `withdrawal` was - drives the partial-withdrawal limit/count. Optional so rows from before migration 0035 still type-check. */
+  withdrawal_kind?: NpsWithdrawalKind | null;
   /** What the user's own plan called for investing this month - optional, null if no plan was set for that month. Purely informational; never affects the invested/gain math. */
   planned_amount: number | null;
   current_value: number;

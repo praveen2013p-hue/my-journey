@@ -6,6 +6,8 @@ import { NegativeAmountNoteButton } from "@/components/NegativeAmountNoteButton"
 import { formatMoney, formatPct } from "@/lib/format-money";
 import { monthLabel } from "@/lib/nps-stats";
 import type { NpsEntryView, NpsYearGroup } from "@/lib/nps-stats";
+import { WITHDRAWAL_KIND_LABEL } from "@/lib/nps-withdrawal";
+import { WithdrawalKindSelect, kindPayload } from "./WithdrawalKindSelect";
 
 /**
  * An entry from before the SIP/Lumpsum/STP/Other breakdown existed has all
@@ -42,6 +44,7 @@ function EditEntryForm({ row, onDone }: { row: NpsEntryView; onDone: () => void 
   const [stpText, setStpText] = useState(defaults.stp);
   const [otherText, setOtherText] = useState(defaults.other);
   const [negativeAmountNote, setNegativeAmountNote] = useState(row.entry.negative_amount_note ?? "");
+  const [kind, setKind] = useState(row.entry.withdrawal_kind ?? "");
 
   const toNum = (text: string) => (text.trim() === "" ? 0 : Number(text));
   const total = toNum(sipText) + toNum(lumpsumText) + toNum(stpText) + toNum(otherText);
@@ -81,6 +84,7 @@ function EditEntryForm({ row, onDone }: { row: NpsEntryView; onDone: () => void 
           stp_amount: toNum(stpText),
           other_amount: toNum(otherText),
           withdrawal,
+          ...kindPayload(withdrawal, kind, row.entry.withdrawal_kind ?? null),
           planned_amount: plannedAmount,
           current_value: currentValue,
           notes: notes || null,
@@ -174,6 +178,7 @@ function EditEntryForm({ row, onDone }: { row: NpsEntryView; onDone: () => void 
         placeholder="Withdrawn"
         className="min-h-[36px] w-32 rounded-md border border-border-strong bg-field px-2 text-sm text-text"
       />
+      <WithdrawalKindSelect value={kind} onChange={setKind} compact />
       <input
         type="number"
         step="any"
@@ -326,7 +331,16 @@ export function YearRows({ rows }: { rows: NpsEntryView[] }) {
                 )}
               </td>
               <td className="whitespace-nowrap px-3 py-2.5 text-right tabular-nums">
-                {row.entry.withdrawal > 0 ? formatMoney("IN", row.entry.withdrawal) : <span className="text-muted">—</span>}
+                {row.entry.withdrawal > 0 ? (
+                  <span className="flex flex-col items-end">
+                    {formatMoney("IN", row.entry.withdrawal)}
+                    {row.entry.withdrawal_kind && (
+                      <span className="text-[10px] text-muted">{WITHDRAWAL_KIND_LABEL[row.entry.withdrawal_kind]}</span>
+                    )}
+                  </span>
+                ) : (
+                  <span className="text-muted">—</span>
+                )}
               </td>
               <td className="whitespace-nowrap px-3 py-2.5 text-right tabular-nums">
                 {row.pnlChangeAbs === null ? (
