@@ -5,6 +5,7 @@ import { useState } from "react";
 import { EmptyState } from "@/components/EmptyState";
 import type { CashFlowRow, CashFlowType, Market } from "@/lib/db/schema-types";
 import { formatMoney } from "@/lib/format-money";
+import { undoableDelete } from "@/lib/toast";
 
 const TYPE_LABELS: Record<CashFlowType, string> = {
   deposit: "Deposit",
@@ -71,7 +72,7 @@ function EditCashFlowForm({
       onSubmit={handleSubmit}
       className="flex flex-wrap items-end gap-2 rounded-lg border border-border-strong bg-panel-alt p-2.5"
     >
-      <label className="text-[10px] text-muted">
+      <label className="text-[11px] text-muted">
         Date
         <input
           type="date"
@@ -81,7 +82,7 @@ function EditCashFlowForm({
           className="mt-0.5 block min-h-[36px] w-36 rounded-md border border-border-strong bg-field px-2 text-sm text-text"
         />
       </label>
-      <label className="text-[10px] text-muted">
+      <label className="text-[11px] text-muted">
         Type
         <select
           value={type}
@@ -95,7 +96,7 @@ function EditCashFlowForm({
           ))}
         </select>
       </label>
-      <label className="text-[10px] text-muted">
+      <label className="text-[11px] text-muted">
         {market === "IN" ? "Amount (₹)" : "Amount ($)"}
         <input
           type="number"
@@ -109,7 +110,7 @@ function EditCashFlowForm({
       </label>
       {market === "US" && type === "deposit" && (
         <>
-          <label className="text-[10px] text-muted">
+          <label className="text-[11px] text-muted">
             INR sent
             <input
               type="number"
@@ -120,7 +121,7 @@ function EditCashFlowForm({
               className="mt-0.5 block min-h-[36px] w-24 rounded-md border border-border-strong bg-field px-2 text-sm text-text"
             />
           </label>
-          <label className="text-[10px] text-muted">
+          <label className="text-[11px] text-muted">
             Rate (₹/$)
             <input
               type="number"
@@ -161,7 +162,7 @@ export function CashFlowsTable({ market, cashFlows }: { market: Market; cashFlow
   const [editingId, setEditingId] = useState<string | null>(null);
 
   async function handleDelete(id: string) {
-    if (!confirm("Delete this entry? This can't be undone.")) return;
+    if (!(await undoableDelete("Deleting this entry"))) return;
     await fetch(`/api/cash-flows/${id}`, { method: "DELETE" });
     router.refresh();
   }
@@ -177,12 +178,12 @@ export function CashFlowsTable({ market, cashFlows }: { market: Market; cashFlow
       <table className="w-full border-collapse">
         <thead>
           <tr className="border-b border-border text-xs text-muted">
-            <th className="whitespace-nowrap px-3 py-2.5 text-left font-semibold">Date</th>
-            <th className="whitespace-nowrap px-3 py-2.5 text-left font-semibold">Type</th>
-            <th className="whitespace-nowrap px-3 py-2.5 text-right font-semibold">Amount</th>
-            {market === "US" && <th className="whitespace-nowrap px-3 py-2.5 text-right font-semibold">INR @ rate</th>}
-            <th className="whitespace-nowrap px-3 py-2.5 text-left font-semibold">Note</th>
-            <th className="whitespace-nowrap px-3 py-2.5" />
+            <th scope="col" className="whitespace-nowrap px-3 py-2.5 text-left font-semibold">Date</th>
+            <th scope="col" className="whitespace-nowrap px-3 py-2.5 text-left font-semibold">Type</th>
+            <th scope="col" className="whitespace-nowrap px-3 py-2.5 text-right font-semibold">Amount</th>
+            {market === "US" && <th scope="col" className="whitespace-nowrap px-3 py-2.5 text-right font-semibold">INR @ rate</th>}
+            <th scope="col" className="whitespace-nowrap px-3 py-2.5 text-left font-semibold">Note</th>
+            <th scope="col" className="whitespace-nowrap px-3 py-2.5" />
           </tr>
         </thead>
         <tbody>

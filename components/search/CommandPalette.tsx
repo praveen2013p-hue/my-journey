@@ -134,7 +134,7 @@ export function CommandPalette({ collapsed, global = true }: { collapsed: boolea
         {!collapsed && (
           <>
             <span className="flex-1 text-left">Search…</span>
-            <span className="rounded border border-border-strong px-1.5 py-0.5 text-[10px] text-muted">⌘K</span>
+            <span className="rounded border border-border-strong px-1.5 py-0.5 text-[11px] text-muted">⌘K</span>
           </>
         )}
       </button>

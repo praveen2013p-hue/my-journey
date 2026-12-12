@@ -65,22 +65,22 @@
   --color-border-strong: #d8d2c2;
   --color-row-border: #ece7da;
   --color-text: #1e1f22;
-  --color-muted: #6f6f6a;
+  --color-muted: #63635f;
 
   --color-gold: #c9a24a;
-  --color-gold-light: #9c7a2e;
+  --color-gold-light: #795e24;
   --color-gold-hover: #ad8a3a;
   --color-gold-wash: rgba(201, 162, 74, 0.1);
   --color-gold-wash-strong: rgba(201, 162, 74, 0.16);
   --color-gold-border: #c9a24a;
 
-  --color-pos: #1f8a52;
+  --color-pos: #197143;
   --color-pos-border: #2f7f57;
   --color-pos-wash: rgba(31, 138, 82, 0.1);
-  --color-warn: #b5661c;
+  --color-warn: #945317;
   --color-warn-border: #8a5522;
   --color-warn-wash: rgba(181, 102, 28, 0.1);
-  --color-neg: #c6433c;
+  --color-neg: #b03a33;
   --color-neg-border: #8a3a36;
   --color-neg-wash: rgba(198, 67, 60, 0.1);
   --color-stage1: #9c8a1f;
@@ -869,3 +869,84 @@ p { text-wrap: pretty; }
 @media (pointer: coarse) and (max-width: 767px) {
   input, select, textarea { font-size: 16px; }
 }
+
+/* ── Accessibility helpers (audit, Dec 2026) ─────────────────────────────── */
+/* Skip link: hidden until a keyboard user tabs to it, then jumps past the sidebar. */
+.mj-skip-link {
+  position: fixed;
+  left: 12px;
+  top: -60px;
+  z-index: 100;
+  padding: 10px 16px;
+  border-radius: 8px;
+  background: var(--color-gold);
+  color: var(--color-bg);
+  font-weight: 600;
+  font-size: 14px;
+}
+.mj-skip-link:focus { top: calc(12px + env(safe-area-inset-top)); }
+/* A dialog focused on open (DialogManager) needs no ring around the whole box. */
+[role="dialog"][tabindex="-1"]:focus { outline: none; }
+
+/* Toasts (components/Toaster.tsx): bottom centre, above the phone dock. */
+.mj-toasts {
+  position: fixed;
+  left: 50%;
+  bottom: calc(5.5rem + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  z-index: 90;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(420px, calc(100vw - 24px));
+  pointer-events: none;
+}
+@media (min-width: 768px) { .mj-toasts { bottom: 24px; } }
+.mj-toast {
+  pointer-events: auto;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 6px 8px 6px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-panel);
+  color: var(--color-text);
+  font-size: 14px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  animation: mj-toast-in 0.22s ease-out;
+}
+.mj-toast-error { border-color: var(--color-neg-border); }
+.mj-toast-success { border-color: var(--color-pos-border); }
+.mj-toast-undo {
+  min-height: 40px;
+  min-width: 64px;
+  padding: 0 14px;
+  border-radius: 8px;
+  background: var(--color-gold-wash-strong);
+  color: var(--color-gold-light);
+  font-weight: 600;
+}
+.mj-toast-x { min-height: 40px; min-width: 40px; border-radius: 8px; color: var(--color-muted); font-size: 20px; }
+.mj-toast-bar {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 3px;
+  width: 100%;
+  background: var(--color-gold);
+  transform-origin: left;
+  animation: mj-toast-bar linear forwards;
+}
+@keyframes mj-toast-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes mj-toast-bar { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+@media (prefers-reduced-motion: reduce) {
+  .mj-toast { animation: none; }
+  .mj-toast-bar { animation: none; display: none; }
+}
+/* Plain gold is a fill colour; as text on the light looks it reads at ~2.5:1.
+   Use the darker readable gold there (dark looks are unchanged). */
+html[data-theme="light"] .text-gold { color: var(--color-gold-light); }

@@ -66,7 +66,7 @@ export function InlineSellForm({
       onSubmit={handleSubmit}
       className="flex flex-wrap items-end gap-2 rounded-lg border border-border-strong bg-panel-alt p-2.5"
     >
-      <label className="text-[10px] text-muted">
+      <label className="text-[11px] text-muted">
         Sell date
         <input
           type="date"
@@ -75,7 +75,7 @@ export function InlineSellForm({
           className="mt-0.5 block min-h-[36px] w-36 rounded-md border border-border-strong bg-field px-2 text-sm text-text"
         />
       </label>
-      <label className="text-[10px] text-muted">
+      <label className="text-[11px] text-muted">
         Qty
         <input
           type="number"
@@ -88,7 +88,7 @@ export function InlineSellForm({
           className="mt-0.5 block min-h-[36px] w-20 rounded-md border border-border-strong bg-field px-2 text-sm text-text"
         />
       </label>
-      <label className="text-[10px] text-muted">
+      <label className="text-[11px] text-muted">
         Sell price
         <input
           type="number"
@@ -99,7 +99,7 @@ export function InlineSellForm({
           className="mt-0.5 block min-h-[36px] w-24 rounded-md border border-border-strong bg-field px-2 text-sm text-text"
         />
       </label>
-      <label className="text-[10px] text-muted">
+      <label className="text-[11px] text-muted">
         Fees
         <input
           type="number"

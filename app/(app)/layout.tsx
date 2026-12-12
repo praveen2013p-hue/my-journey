@@ -3,6 +3,9 @@ import { WelcomeQuote } from "@/components/inspiration/WelcomeQuote";
 import { LabelsProvider } from "@/components/LabelsProvider";
 import { PullToRefresh } from "@/components/mobile/PullToRefresh";
 import { Sidebar } from "@/components/Sidebar";
+import { DialogManager } from "@/components/DialogManager";
+import { Toaster } from "@/components/Toaster";
+import { IdlePrivacy } from "@/components/IdlePrivacy";
 import { SyncThemeFromSettings } from "@/components/SyncThemeFromSettings";
 import { cookies } from "next/headers";
 import { loadForSession } from "@/lib/auth/dal";
@@ -29,14 +32,26 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
   return (
     <LabelsProvider labels={navLayout.labels ?? {}}>
+      <a href="#main" className="mj-skip-link">
+        Skip to content
+      </a>
       <div className="flex min-h-screen w-full flex-col md:flex-row">
         <SyncThemeFromSettings look={resolveLook(navLayout.look, userSettings.theme)} />
         <WelcomeQuote initial={welcome} quotes={quotes} name={greetingNameForEmail(session.email)} todaysWords={todaysWords} />
         <Sidebar siteName={appSettings.site_name} email={session.email} navLayout={navLayout} />
         <PullToRefresh />
         {/* Bottom padding on phones keeps the last card clear of the dock. */}
-        <div className="mj-app-content flex min-w-0 flex-1 flex-col gap-5 overflow-x-clip overflow-y-clip p-4 pb-[calc(6rem+env(safe-area-inset-bottom))] md:p-7">{children}</div>
+        <main
+          id="main"
+          tabIndex={-1}
+          className="mj-app-content flex min-w-0 flex-1 flex-col gap-5 overflow-x-clip overflow-y-clip p-4 pb-[calc(6rem+env(safe-area-inset-bottom))] outline-none md:p-7"
+        >
+          {children}
+        </main>
       </div>
+      <DialogManager />
+      <Toaster />
+      <IdlePrivacy />
     </LabelsProvider>
   );
 }

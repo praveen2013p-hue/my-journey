@@ -35,7 +35,7 @@ function Stat({ label, value, tone, hint }: { label: string; value: string; tone
   const cls = tone === "pos" ? "text-pos" : tone === "neg" ? "text-neg" : tone === "gold" ? "text-gold-light" : "";
   return (
     <div className="rounded-xl border border-border bg-panel-alt/60 px-3.5 py-3">
-      <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted">{label}</div>
+      <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted">{label}</div>
       <div className={`mt-1 text-xl font-semibold tabular-nums tracking-tight ${cls}`}>{value}</div>
       {hint && <div className="mt-0.5 text-[11px] text-muted">{hint}</div>}
     </div>
@@ -69,7 +69,7 @@ export function TradingScorecard({ market, closedLots }: { market: Market; close
           className="rounded-xl border border-border bg-panel-alt/60 px-3.5 py-2.5 text-right"
           aria-label={`Average return ${formatPct(avgRet)} in ${avgDays} days`}
         >
-          <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted">Avg return</div>
+          <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted">Avg return</div>
           <div className="mt-0.5 text-xl font-semibold tabular-nums tracking-tight">
             <span className={avgRet >= 0 ? "text-pos" : "text-neg"}>{formatPct(avgRet)}</span>
             <span className="text-sm font-normal text-muted"> in {avgDays} day{avgDays === 1 ? "" : "s"}</span>

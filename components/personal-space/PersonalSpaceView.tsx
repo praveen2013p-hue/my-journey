@@ -9,6 +9,7 @@ import type { PersonalNoteWithBook } from "@/lib/personal-space-data";
 import type { BookRow, BookStatus } from "@/lib/db/schema-types";
 import { AddNoteForm } from "./AddNoteForm";
 import { STATUS_LABELS } from "./AddBookModal";
+import { undoableDelete } from "@/lib/toast";
 
 type ViewMode = "book" | "tag" | "genre" | "chronological";
 const VIEW_STORAGE_KEY = "mj.personalSpace.view";
@@ -131,7 +132,7 @@ function NoteRow({
   const [editing, setEditing] = useState(false);
 
   async function handleDelete() {
-    if (!confirm("Delete this entry? This can't be undone.")) return;
+    if (!(await undoableDelete("Deleting this entry"))) return;
     await fetch(`/api/personal-notes/${note.id}`, { method: "DELETE" });
     router.refresh();
   }
@@ -346,7 +347,7 @@ export function BookCard({
   }
 
   async function handleDeleteBook() {
-    if (!confirm(`Delete "${book.title}" and all ${notes.length} note(s) under it? This can't be undone.`)) return;
+    if (!(await undoableDelete(`Deleting "${book.title}" and its ${notes.length} note(s)`))) return;
     await fetch(`/api/books/${book.id}`, { method: "DELETE" });
     router.refresh();
   }

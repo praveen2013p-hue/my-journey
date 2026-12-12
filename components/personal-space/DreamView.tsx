@@ -7,6 +7,7 @@ import { shortRupees } from "@/lib/personal-space/finance";
 import { buildDreamNote, dreamProgress, parseDreamNote, type Milestone } from "@/lib/personal-space/milestones";
 import { destinationGradient } from "@/lib/personal-space/travel";
 import { compressImageToDataUrl } from "./LifeCategoryView";
+import { undoableDelete } from "@/lib/toast";
 
 /*
  * Dreams = a vision board plus goal tracking (the shape of the best
@@ -284,7 +285,7 @@ function DreamDetail({ dream, today, onClose, onEdit }: { dream: LifeEntryRow; t
     void patch({ note: buildDreamNote(parsed.why, next) });
   }
   async function remove() {
-    if (!confirm(`Delete "${dream.title}"? This can't be undone.`)) return;
+    if (!(await undoableDelete(`Deleting "${dream.title}"`))) return;
     await fetch(`/api/life-entries/${dream.id}`, { method: "DELETE" });
     router.refresh();
     onClose();
@@ -292,7 +293,7 @@ function DreamDetail({ dream, today, onClose, onEdit }: { dream: LifeEntryRow; t
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end bg-black/50 backdrop-blur-sm" onClick={onClose}>
-      <aside role="dialog" aria-label={dream.title} onClick={(e) => e.stopPropagation()} className="mj-fade-in h-full w-full max-w-xl overflow-y-auto bg-bg shadow-2xl">
+      <aside role="dialog" aria-modal="true" aria-label={dream.title} onClick={(e) => e.stopPropagation()} className="mj-fade-in h-full w-full max-w-xl overflow-y-auto bg-bg shadow-2xl">
         <div className="relative h-64">
           <Board dream={dream} className="h-full w-full" />
           <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/10 to-black/20" />
@@ -314,7 +315,7 @@ function DreamDetail({ dream, today, onClose, onEdit }: { dream: LifeEntryRow; t
               [dream.done ? "Status" : "Time left", dream.done ? "Achieved 🎉" : (left ?? "—")],
             ].map(([k, val]) => (
               <div key={k} className="rounded-xl border border-border bg-panel px-3 py-2.5">
-                <p className="text-[10px] uppercase tracking-wider text-muted">{k}</p>
+                <p className="text-[11px] uppercase tracking-wider text-muted">{k}</p>
                 <p className="mt-0.5 text-sm font-semibold">{val}</p>
               </div>
             ))}
@@ -528,7 +529,7 @@ export function DreamView({ entries }: { entries: LifeEntryRow[] }) {
                   const p = dreamProgress(parseDreamNote(d.note).milestones, d.done);
                   return (
                     <button key={d.id} type="button" onClick={() => setOpenId(d.id)} className="flex items-center gap-3 rounded-xl border border-border bg-panel p-3 text-left hover:border-gold-border">
-                      <Board dream={d} className="h-12 w-12 shrink-0 rounded-lg text-[9px]" />
+                      <Board dream={d} className="h-12 w-12 shrink-0 rounded-lg text-[11px]" />
                       <span className="min-w-0 flex-1">
                         <span className="block truncate font-medium">{d.title}</span>
                         <span className="mt-1 block">

@@ -153,15 +153,15 @@ export function NwBreakdown({ classes, usd, thisYear }: { classes: NetWorthClass
           <table className="w-full border-collapse text-sm">
             <thead>
               <tr className="border-b border-border text-xs text-muted">
-                <th className="whitespace-nowrap px-4 py-2.5 text-left font-semibold">Holding</th>
-                <th className="whitespace-nowrap px-4 py-2.5 text-right font-semibold">Value today</th>
-                <th className="whitespace-nowrap px-4 py-2.5 text-right font-semibold">Share</th>
-                <th className="whitespace-nowrap px-4 py-2.5 text-right font-semibold">Money put in</th>
-                <th className="whitespace-nowrap px-4 py-2.5 text-right font-semibold">Markets added</th>
-                <th className="whitespace-nowrap px-4 py-2.5 text-right font-semibold" title="Yearly return, allowing for when money went in and out">
+                <th scope="col" className="whitespace-nowrap px-4 py-2.5 text-left font-semibold">Holding</th>
+                <th scope="col" className="whitespace-nowrap px-4 py-2.5 text-right font-semibold">Value today</th>
+                <th scope="col" className="whitespace-nowrap px-4 py-2.5 text-right font-semibold">Share</th>
+                <th scope="col" className="whitespace-nowrap px-4 py-2.5 text-right font-semibold">Money put in</th>
+                <th scope="col" className="whitespace-nowrap px-4 py-2.5 text-right font-semibold">Markets added</th>
+                <th scope="col" className="whitespace-nowrap px-4 py-2.5 text-right font-semibold" title="Yearly return, allowing for when money went in and out">
                   A year (XIRR)
                 </th>
-                <th className="whitespace-nowrap px-4 py-2.5 text-right font-semibold">This month</th>
+                <th scope="col" className="whitespace-nowrap px-4 py-2.5 text-right font-semibold">This month</th>
               </tr>
             </thead>
             <tbody>

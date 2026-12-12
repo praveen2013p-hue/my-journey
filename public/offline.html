@@ -8,8 +8,8 @@
       html, body {
         margin: 0;
         height: 100%;
-        background: #16171a;
-        color: #e8e6e1;
+        background: var(--bg, #16171a);
+        color: var(--text, #e8e6e1);
         font-family: system-ui, sans-serif;
         display: flex;
         align-items: center;
@@ -17,11 +17,12 @@
         text-align: center;
       }
       .wrap { max-width: 320px; padding: 24px; }
-      h1 { font-family: Georgia, serif; color: #c9a24a; font-size: 28px; margin: 0 0 8px; }
-      p { color: #a3a39e; font-size: 14px; margin: 0 0 20px; }
+      h1 { font-family: Georgia, serif; color: var(--accent, #c9a24a); font-size: 28px; margin: 0 0 8px; }
+      p { color: var(--muted, #a3a39e); font-size: 14px; margin: 0 0 20px; }
       button {
-        background: #c9a24a;
-        color: #16171a;
+        background: var(--accent, #c9a24a);
+        color: var(--on-accent, #16171a);
+        min-height: 44px;
         border: none;
         border-radius: 8px;
         padding: 10px 18px;
@@ -30,6 +31,27 @@
         cursor: pointer;
       }
     </style>
+    <script>
+      // Match the look chosen in the app (mj_look cookie), and come back by
+      // itself as soon as the connection returns.
+      (function () {
+        var P = {
+          forest: ["#0b1712", "#edf4ea", "#a3b9a8", "#d9b45a", "#0b1712"],
+          sunrise: ["#fff6ec", "#2c1d13", "#7a6351", "#9d5417", "#fffdf9"],
+          moonlit: ["#0c1022", "#eceaf6", "#a6aac6", "#e6cd8a", "#0c1022"],
+          "classic-light": ["#faf8f3", "#1e1f22", "#63635f", "#795e24", "#ffffff"]
+        };
+        var m = document.cookie.match(/(?:^|;\s*)mj_look=([^;]+)/);
+        var p = m && P[decodeURIComponent(m[1])];
+        if (p) {
+          var s = document.documentElement.style;
+          s.setProperty("--bg", p[0]); s.setProperty("--text", p[1]); s.setProperty("--muted", p[2]);
+          s.setProperty("--accent", p[3]); s.setProperty("--on-accent", p[4]);
+          document.documentElement.setAttribute("data-theme", p[0].charAt(1) === "f" ? "light" : "dark");
+        }
+        window.addEventListener("online", function () { location.reload(); });
+      })();
+    </script>
   </head>
   <body>
     <div class="wrap">

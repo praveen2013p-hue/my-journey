@@ -69,9 +69,9 @@ export function RatesModal({ years, userRates }: { years: number[]; userRates: R
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="text-xs text-muted">
-                      <th className="py-2 text-left font-medium">Year</th>
-                      <th className="py-2 text-right font-medium">EPFO rate</th>
-                      <th className="py-2 text-right font-medium">Your rate %</th>
+                      <th scope="col" className="py-2 text-left font-medium">Year</th>
+                      <th scope="col" className="py-2 text-right font-medium">EPFO rate</th>
+                      <th scope="col" className="py-2 text-right font-medium">Your rate %</th>
                     </tr>
                   </thead>
                   <tbody>

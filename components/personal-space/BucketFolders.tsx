@@ -23,6 +23,7 @@ import {
   samePath,
   type BucketFolder,
 } from "@/lib/personal-space/bucket-folders";
+import { undoableDelete } from "@/lib/toast";
 
 const FOLDER_ICONS: Record<string, string> = {
   india: "🇮🇳",
@@ -117,7 +118,7 @@ function Collage({ folder }: { folder: BucketFolder }) {
             className={`flex h-full w-full items-end p-1.5 ${cells.length === 3 && i === 0 ? "row-span-2" : ""}`}
             style={{ background: destinationGradient(p.location ?? p.title) }}
           >
-            <span className="truncate text-[10px] font-semibold text-white/85">
+            <span className="truncate text-[11px] font-semibold text-white/85">
               {p.location ?? p.title}
             </span>
           </div>
@@ -282,16 +283,16 @@ export function BucketFolders({
     ]);
   }
 
-  function removeFolder() {
+  async function removeFolder() {
     if (!parent) return;
     const n = inCount(entries, parent);
     const up = parentOf(parent);
     const where = up ? displayPath(up) : "the top level";
     const msg =
       n || subCount
-        ? `Delete the folder "${leafName(parent)}"? Nothing is deleted with it: its ${plural(n, "place")}${subCount ? ` and ${plural(subCount, "folder")}` : ""} move up to ${where}.`
-        : `Delete the empty folder "${leafName(parent)}"?`;
-    if (!confirm(msg)) return;
+        ? `Deleting the folder "${leafName(parent)}". Nothing inside is lost: its ${plural(n, "place")}${subCount ? ` and ${plural(subCount, "folder")}` : ""} move up to ${where}.`
+        : `Deleting the empty folder "${leafName(parent)}"`;
+    if (!(await undoableDelete(msg))) return;
     rebase(parent, null, (cur) =>
       cur
         .filter((s) => !samePath(s, parent))
@@ -389,7 +390,7 @@ export function BucketFolders({
                 ],
               ].map(([k, v]) => (
                 <div key={k} className="rounded-xl border border-border bg-bg/60 px-3 py-2">
-                  <p className="text-[10px] uppercase tracking-wider text-muted">{k}</p>
+                  <p className="text-[11px] uppercase tracking-wider text-muted">{k}</p>
                   <p className="mt-0.5 text-sm font-semibold">{v}</p>
                 </div>
               ))}

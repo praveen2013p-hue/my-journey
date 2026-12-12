@@ -62,7 +62,7 @@ export function WithdrawalPlanner({ base, entries }: { base: PlanBase; entries: 
                 className="nps-range mt-2"
                 aria-label="Exit age"
               />
-              <span className="flex justify-between text-[10px]">
+              <span className="flex justify-between text-[11px]">
                 <span>Now ({m.ageNow})</span>
                 <span>60</span>
                 <span>85</span>
@@ -127,7 +127,7 @@ export function WithdrawalPlanner({ base, entries }: { base: PlanBase; entries: 
                 className="nps-range mt-2"
                 aria-label="Cash share percent"
               />
-              <span className="flex justify-between text-[10px]">
+              <span className="flex justify-between text-[11px]">
                 <span>0%</span>
                 {m.rule.maxLumpPct > TAX_FREE_LUMP_PCT && <span>{TAX_FREE_LUMP_PCT}% tax-free line</span>}
                 <span>Max {m.rule.maxLumpPct}%</span>
@@ -183,11 +183,11 @@ export function WithdrawalPlanner({ base, entries }: { base: PlanBase; entries: 
             <table className="w-full min-w-[420px] text-sm">
               <thead>
                 <tr className="text-left text-xs text-muted">
-                  <th className="px-1 py-2 font-medium">Age</th>
-                  <th className="px-1 py-2 font-medium">Exit type</th>
-                  <th className="px-1 py-2 text-right font-medium">Corpus</th>
-                  <th className="px-1 py-2 text-right font-medium">Cash</th>
-                  <th className="px-1 py-2 text-right font-medium">Pension/mo</th>
+                  <th scope="col" className="px-1 py-2 font-medium">Age</th>
+                  <th scope="col" className="px-1 py-2 font-medium">Exit type</th>
+                  <th scope="col" className="px-1 py-2 text-right font-medium">Corpus</th>
+                  <th scope="col" className="px-1 py-2 text-right font-medium">Cash</th>
+                  <th scope="col" className="px-1 py-2 text-right font-medium">Pension/mo</th>
                 </tr>
               </thead>
               <tbody>

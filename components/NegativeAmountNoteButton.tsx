@@ -38,7 +38,7 @@ export function NegativeAmountNoteButton({
         onClick={() => setOpen((o) => !o)}
         aria-label={hasNote ? "Edit comment on this negative amount" : "Add a comment explaining this negative amount"}
         title={hasNote ? "Edit comment" : "Why is this negative? Click to add a comment."}
-        className={`ml-1 inline-flex h-4 w-4 items-center justify-center rounded-full border text-[10px] font-bold leading-none ${
+        className={`ml-1 inline-flex h-4 w-4 items-center justify-center rounded-full border text-[11px] font-bold leading-none ${
           hasNote ? "border-gold bg-gold-wash text-gold-light" : "border-border-strong text-muted"
         } hover:bg-panel-alt`}
       >

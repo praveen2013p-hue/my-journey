@@ -157,7 +157,7 @@ export function GoalTracker({
                 className="mt-0.5 block min-h-[36px] w-full rounded-lg border border-border-strong bg-field px-2 text-sm text-text"
               />
               {usingOwnSip && (
-                <button type="button" onClick={() => update({ sip: null })} className="mt-0.5 text-[10px] text-gold-light hover:underline">
+                <button type="button" onClick={() => update({ sip: null })} className="mt-0.5 text-[11px] text-gold-light hover:underline">
                   Use actual ₹{Math.round(actualMonthly).toLocaleString("en-IN")}
                 </button>
               )}

@@ -53,7 +53,7 @@ export function JourneyChart({
   return (
     <div className="relative">
       <div className="flex">
-        <div className="relative h-[220px] w-12 shrink-0 text-[10px] text-muted sm:h-[260px]" aria-hidden="true">
+        <div className="relative h-[220px] w-12 shrink-0 text-[11px] text-muted sm:h-[260px]" aria-hidden="true">
           {ticks.map((t) => (
             <span key={t} className="absolute right-1 -translate-y-1/2 tabular-nums" style={{ top: `${(y(t) / H) * 100}%` }}>
               {compactInr(t)}
@@ -94,11 +94,11 @@ export function JourneyChart({
           </svg>
           {cursor && <span className="mf-cursor-dot" style={{ left: `${(x(cursor.year) / W) * 100}%`, top: `${(y(cursor.value) / H) * 100}%` }} />}
           {growYears > 0 && growYears < total && (
-            <span className="absolute top-1 -translate-x-1/2 rounded-full bg-gold-wash px-2 py-0.5 text-[10px] font-semibold text-gold-light" style={{ left: `${(x(growYears) / W) * 100}%` }}>
+            <span className="absolute top-1 -translate-x-1/2 rounded-full bg-gold-wash px-2 py-0.5 text-[11px] font-semibold text-gold-light" style={{ left: `${(x(growYears) / W) * 100}%` }}>
               SWP starts
             </span>
           )}
-          <div className="relative mt-1 h-4 text-[10px] text-muted" aria-hidden="true">
+          <div className="relative mt-1 h-4 text-[11px] text-muted" aria-hidden="true">
             {yearTicks.map((t) => (
               <span key={t} className="absolute -translate-x-1/2 tabular-nums" style={{ left: `${(x(t) / W) * 100}%` }}>
                 {startYear + t}

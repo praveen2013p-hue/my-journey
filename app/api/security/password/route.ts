@@ -8,7 +8,7 @@
 import { NextResponse } from "next/server";
 import { clientIp } from "@/lib/auth/issue-session";
 import { verifyPasswordForEmail } from "@/lib/auth/login-credentials";
-import { clearLoginFailures, loginRetryAfterSeconds, recordLoginFailure } from "@/lib/auth/login-throttle";
+import { clearLoginFailuresShared, loginRetryAfterSecondsShared, recordLoginFailureShared } from "@/lib/auth/login-throttle";
 import { hashPassword } from "@/lib/auth/password";
 import { requireSession } from "@/lib/auth/security-route";
 import { checkTwoStepCode, isTwoStepRequired } from "@/lib/auth/two-step";
@@ -31,7 +31,7 @@ export async function POST(request: Request): Promise<NextResponse> {
 
   const ip = clientIp(request);
   const key = `change-password:${session.email}`;
-  const retryAfter = loginRetryAfterSeconds(ip, key);
+  const retryAfter = await loginRetryAfterSecondsShared(ip, key);
   if (retryAfter > 0) return NextResponse.json({ error: "too_many_attempts", retryAfter }, { status: 429 });
 
   if (next.length < MIN_PASSWORD_LENGTH || next.length > MAX_PASSWORD_LENGTH) {
@@ -40,17 +40,17 @@ export async function POST(request: Request): Promise<NextResponse> {
   if (next === current) return NextResponse.json({ error: "same_password" }, { status: 400 });
 
   if (current.length > MAX_PASSWORD_LENGTH || !(await verifyPasswordForEmail(session.email, current))) {
-    recordLoginFailure(ip, key);
+    await recordLoginFailureShared(ip, key);
     return NextResponse.json({ error: "wrong_password" }, { status: 403 });
   }
   if (await isTwoStepRequired(session.email)) {
     const check = await checkTwoStepCode(session.email, code);
     if (!check.ok) {
-      recordLoginFailure(ip, key);
+      await recordLoginFailureShared(ip, key);
       return NextResponse.json({ error: "wrong_code" }, { status: 403 });
     }
   }
-  clearLoginFailures(ip, key);
+  await clearLoginFailuresShared(ip, key);
 
   await setPasswordOverride(session.email, await hashPassword(next));
   const signedOut = await revokeOtherAuthSessions(session.email, session.sessionId);

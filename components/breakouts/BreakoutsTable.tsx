@@ -64,13 +64,18 @@ function SortHeader({
   sortDir: 1 | -1;
   onToggle: (k: SortKey) => void;
 }) {
+  const active = sortKey === k;
   return (
     <th
       scope="col"
-      className={`cursor-pointer select-none whitespace-nowrap px-3 py-2.5 text-left text-xs font-semibold text-muted hover:text-text ${className ?? ""}`}
-      onClick={() => onToggle(k)}
+      aria-sort={active ? (sortDir === 1 ? "ascending" : "descending") : "none"}
+      className={`whitespace-nowrap px-3 py-2.5 text-left text-xs font-semibold text-muted hover:text-text ${className ?? ""}`}
     >
-      {label} {sortKey === k && (sortDir === 1 ? "▲" : "▼")}
+      {/* A real button, so the sort works from the keyboard too. */}
+      <button type="button" onClick={() => onToggle(k)} className="inline-flex min-h-[32px] items-center gap-1 rounded hover:text-text">
+        {label}
+        {active ? <span aria-hidden="true">{sortDir === 1 ? "▲" : "▼"}</span> : null}
+      </button>
     </th>
   );
 }

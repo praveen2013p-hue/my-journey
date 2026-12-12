@@ -3555,3 +3555,18 @@ Praveen: "Compared to all the section, setting section does not seems so good. W
 - **New "Look & feel" card**: theme (Dark/Light), hide money amounts (same switch as the sidebar eye), and an Animations row that reports the device's reduce-motion setting. Theme switching moved to `lib/theme-client.ts` so the sidebar button and this card stay in step.
 - Small fixes on the way: `?error=` and `?uploaded=` results now show a message (they were silently ignored); site name / birth year saves return to the You & look tab.
 - No database change; every form posts to the same routes as before.
+
+## 2026-12-12 - Audit fixes (everything except backups)
+
+Praveen, after the full-site audit: "Except backup fix all the issue".
+
+- **Error screens**: `app/(app)/error.tsx` (themed, Try again + Go to Dashboard, focuses the message), `app/global-error.tsx` (own tiny palette per look from the `mj_look` cookie), `app/not-found.tsx`.
+- **Pop-ups**: `components/DialogManager.tsx` handles every open `[role=dialog][aria-modal=true]` in one place: focus moves in on open (the dialog itself on touch screens, so the keyboard doesn't pop up), Tab stays inside, Esc presses the dialog's own Close button if its code didn't already close it, focus returns on close. Travel and Dream side panels gained `aria-modal`.
+- **Screen readers**: content wrapped in `<main id="main">` with a Skip to content link; `scope="col"` on all table headers; sortable headers on Sectors and Breakouts are real buttons with `aria-sort` (they could not be sorted from the keyboard before).
+- **Contrast**: light looks only (dark ones already passed). Classic light and Golden Sunrise muted, gold-light, pos, warn and neg text darkened to about 5:1; plain `text-gold` uses the readable gold on light looks. 9-10 px text raised to 11 px (Apple's minimum); dock labels stay 10 px like iOS tab bars.
+- **Undo instead of confirm()**: `lib/toast.ts` + `components/Toaster.tsx`. All 18 deletes wait 5 s with "Deleting... Undo"; leaving the page counts as go ahead (same as the old box). The one-off US capital import keeps its confirm (not a delete).
+- **Auto-hide amounts** (`components/IdlePrivacy.tsx`): privacy mode turns on after N quiet minutes or on return after N minutes away; Settings > Security picks N per device (default 5, or Never).
+- **Vault numbers**: Show now needs the two-step code (or password when two-step is off), unlocking all numbers for 10 minutes via a signed `mj_vault_unlock` cookie tied to the sign-in; each view is logged and the previous view shown under the number.
+- **Login**: show-password eye. Lockout counts also go to the database (`login_lockouts`) so they survive cold starts; without the table it quietly stays memory-only.
+- **PWA**: manifest shortcuts (Net Worth, Breakouts, Personal Space, Vault); offline page follows the look and reloads itself when the connection returns. (The phone status bar already followed the look.)
+- **Migration 0037** (`login_lockouts`, `vault_access_log`, RLS on, no policies): code works with or without it; vault views are only logged once it is applied.

@@ -135,7 +135,7 @@ export function InterestByMonth({ months }: { months: PfMonthRow[] }) {
           </div>
         ))}
       </div>
-      <div className="mt-1.5 flex gap-[3px] overflow-visible whitespace-nowrap text-[10px] text-muted">
+      <div className="mt-1.5 flex gap-[3px] overflow-visible whitespace-nowrap text-[11px] text-muted">
         {shown.map((m) => (
           <span key={m.month} className="min-w-0 flex-1 overflow-visible text-left">
             {m.month.endsWith("-04-01") ? `Apr ${m.month.slice(2, 4)}` : m.month.endsWith("-10-01") ? `Oct ${m.month.slice(2, 4)}` : ""}
@@ -176,7 +176,7 @@ export function YearBars({ years }: { years: PfYearRow[] }) {
           ];
           return (
             <div key={y.fyStart} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end">
-              <span className="mb-1 truncate text-[10px] font-semibold tabular-nums text-text">{compactInr(y.closing)}</span>
+              <span className="mb-1 truncate text-[11px] font-semibold tabular-nums text-text">{compactInr(y.closing)}</span>
               <div className="mj-bar-grow flex w-full max-w-[44px] flex-col-reverse overflow-hidden rounded-t-md" style={{ height: `${(y.closing / max) * 100}%` }}>
                 {segs.map((s) => (
                   <span key={s.l} style={{ height: y.closing > 0 ? `${(s.v / y.closing) * 100}%` : 0, background: s.c, opacity: s.c === PF_COLORS.opening ? 0.45 : 1 }} title={`${y.label} · ${s.l}: ${compactInr(s.v)}`} />
@@ -186,7 +186,7 @@ export function YearBars({ years }: { years: PfYearRow[] }) {
           );
         })}
       </div>
-      <div className="mt-1.5 flex gap-2 text-[10px] text-muted sm:gap-3">
+      <div className="mt-1.5 flex gap-2 text-[11px] text-muted sm:gap-3">
         {shown.map((y) => (
           <span key={y.fyStart} className="min-w-0 flex-1 truncate text-center">
             {String(y.fyStart).slice(2)}-{String((y.fyStart + 1) % 100).padStart(2, "0")}
@@ -225,15 +225,15 @@ export function YearTable({ years }: { years: PfYearRow[] }) {
         <table className="w-full min-w-[860px] text-sm">
           <thead>
             <tr className="border-b border-border">
-              <th className={`${th} sticky left-0 bg-panel text-left`}>Year</th>
-              <th className={`${th} text-right`}>Rate</th>
-              <th className={`${th} text-right`}>Opening</th>
-              <th className={`${th} text-right`}>You put in</th>
-              <th className={`${th} text-right`}>Company put in</th>
-              <th className={`${th} text-right`}>Withdrawn</th>
-              <th className={`${th} text-right`}>Interest</th>
-              <th className={`${th} text-right`}>Closing</th>
-              <th className={`${th} text-right`}>Growth</th>
+              <th scope="col" className={`${th} sticky left-0 bg-panel text-left`}>Year</th>
+              <th scope="col" className={`${th} text-right`}>Rate</th>
+              <th scope="col" className={`${th} text-right`}>Opening</th>
+              <th scope="col" className={`${th} text-right`}>You put in</th>
+              <th scope="col" className={`${th} text-right`}>Company put in</th>
+              <th scope="col" className={`${th} text-right`}>Withdrawn</th>
+              <th scope="col" className={`${th} text-right`}>Interest</th>
+              <th scope="col" className={`${th} text-right`}>Closing</th>
+              <th scope="col" className={`${th} text-right`}>Growth</th>
             </tr>
           </thead>
           <tbody>
@@ -243,7 +243,7 @@ export function YearTable({ years }: { years: PfYearRow[] }) {
                 <tr key={y.fyStart} className={`border-b border-border/50 ${y.running ? "bg-gold-wash" : ""}`}>
                   <td className={`sticky left-0 whitespace-nowrap border-l-2 bg-panel px-3 py-2.5 text-left font-medium ${y.running ? "border-l-gold" : "border-l-transparent"}`}>
                     {y.label}
-                    {y.running && <span className="ml-2 text-[10px] font-semibold uppercase tracking-wider text-gold-light">So far</span>}
+                    {y.running && <span className="ml-2 text-[11px] font-semibold uppercase tracking-wider text-gold-light">So far</span>}
                   </td>
                   <td className="px-3 py-2.5 text-right"><Chip variant={rc.variant}>{rc.text}</Chip></td>
                   <td className={`${td} text-muted`} title={y.broughtIn > 0 ? "Includes the opening balance you entered" : undefined}>{money(y.opening + y.broughtIn)}</td>

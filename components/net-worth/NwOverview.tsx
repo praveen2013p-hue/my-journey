@@ -88,7 +88,7 @@ function Teaser({ tab, eyebrow, title, body, emoji }: { tab: "breakdown" | "grow
         {emoji}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block text-[10px] font-semibold uppercase tracking-[0.22em] text-gold-light">{eyebrow}</span>
+        <span className="block text-[11px] font-semibold uppercase tracking-[0.22em] text-gold-light">{eyebrow}</span>
         <span className="mt-0.5 block truncate text-lg font-semibold tabular-nums">{title}</span>
         <span className="block truncate text-xs text-muted">{body}</span>
       </span>

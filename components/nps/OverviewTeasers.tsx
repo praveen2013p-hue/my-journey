@@ -17,7 +17,7 @@ function Teaser({ tab, eyebrow, title, body, art }: { tab: NpsTabId; eyebrow: st
     >
       <div className="w-16 shrink-0 overflow-hidden">{art}</div>
       <div className="min-w-0 flex-1">
-        <div className="text-[10px] font-semibold uppercase tracking-[0.22em] text-gold-light">{eyebrow}</div>
+        <div className="text-[11px] font-semibold uppercase tracking-[0.22em] text-gold-light">{eyebrow}</div>
         <div className="mt-0.5 truncate text-lg font-semibold tabular-nums">{title}</div>
         <div className="truncate text-xs text-muted">{body}</div>
       </div>

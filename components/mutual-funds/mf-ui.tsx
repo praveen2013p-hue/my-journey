@@ -84,7 +84,7 @@ export function SliderField({
       </span>
       <input type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} className="nps-range mt-2" aria-label={label} />
       {ends && (
-        <span className="flex justify-between text-[10px]">
+        <span className="flex justify-between text-[11px]">
           <span>{ends[0]}</span>
           <span>{ends[1]}</span>
         </span>
@@ -254,7 +254,7 @@ export function SliderInput({
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
         <span>
           {label}
-          {hint && <span className="block text-[10px]">{hint}</span>}
+          {hint && <span className="block text-[11px]">{hint}</span>}
         </span>
         {kind === "money" ? (
           <MoneyInput value={value} onChange={onChange} label={label} />
@@ -281,7 +281,7 @@ export function SliderInput({
         aria-label={`${label} slider`}
       />
       {ends && (
-        <span className="flex justify-between text-[10px]">
+        <span className="flex justify-between text-[11px]">
           <span>{ends[0]}</span>
           <span>{ends[1]}</span>
         </span>

@@ -45,6 +45,7 @@ export const BACKUP_TABLES = [
   "user_settings",
   "vault_contacts",
   "vault_documents",
+  "vault_access_log",
   "vault_items",
   "watchlist_items",
   "weekly_reflections",
@@ -55,4 +56,5 @@ export const BACKUP_TABLES = [
 export const SKIPPED_TABLES: Record<string, string> = {
   auth_sessions: "sign-ins only; restoring old ones would be pointless (everyone just signs in again)",
   book_notes: "dropped in a later migration",
+  login_lockouts: "short-lived wrong-password counters; nothing to restore",
 };

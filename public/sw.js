@@ -2,7 +2,7 @@
 // the service worker never caches pages or API responses - only the offline
 // fallback shell itself. Its whole job is "don't show the browser's ugly
 // offline error," not "work fully offline with stale numbers."
-const CACHE_NAME = "mj-shell-v1";
+const CACHE_NAME = "mj-shell-v2";
 const OFFLINE_URL = "/offline.html";
 
 self.addEventListener("install", (event) => {

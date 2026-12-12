@@ -8,7 +8,7 @@
 
 import { NextResponse } from "next/server";
 import { clientIp, issueSession } from "@/lib/auth/issue-session";
-import { clearLoginFailures, loginRetryAfterSeconds, recordLoginFailure } from "@/lib/auth/login-throttle";
+import { clearLoginFailuresShared, loginRetryAfterSecondsShared, recordLoginFailureShared } from "@/lib/auth/login-throttle";
 import { MFA_PENDING_COOKIE_NAME, verifyMfaPendingCookieValue } from "@/lib/auth/session";
 import { checkTwoStepCode } from "@/lib/auth/two-step";
 
@@ -30,7 +30,7 @@ export async function POST(request: Request): Promise<NextResponse> {
   }
   const ip = clientIp(request);
   const throttleKey = `two-step:${pending.email}`;
-  const retryAfter = loginRetryAfterSeconds(ip, throttleKey);
+  const retryAfter = await loginRetryAfterSecondsShared(ip, throttleKey);
   if (retryAfter > 0) {
     return NextResponse.json(
       { error: "too_many_attempts", retryAfter },
@@ -42,10 +42,10 @@ export async function POST(request: Request): Promise<NextResponse> {
   const code = typeof body?.code === "string" ? body.code.slice(0, 40) : "";
   const result = await checkTwoStepCode(pending.email, code);
   if (!result.ok) {
-    recordLoginFailure(ip, throttleKey);
+    await recordLoginFailureShared(ip, throttleKey);
     return NextResponse.json({ error: "wrong_code" }, { status: 403 });
   }
-  clearLoginFailures(ip, throttleKey);
+  await clearLoginFailuresShared(ip, throttleKey);
 
   const response = NextResponse.json({
     ok: true,

@@ -27,7 +27,7 @@ export function SystemStatus({ items, compact = false }: { items: StatusItem[]; 
       <div className={`grid grid-cols-1 gap-2.5 sm:grid-cols-2 ${compact ? "" : "lg:grid-cols-4"}`}>
         {items.map((i) => (
           <a key={i.label} href={i.href} className="rounded-xl border border-border bg-panel-alt/60 px-3.5 py-3 transition-colors hover:border-gold-border">
-            <div className="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted">
+            <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-muted">
               <span className={`h-1.5 w-1.5 rounded-full ${DOT[i.tone]}`} />
               {i.label}
             </div>

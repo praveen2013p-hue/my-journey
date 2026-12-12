@@ -7,6 +7,7 @@ import type { VaultDocumentRow, VaultItemCategory, VaultItemRow } from "@/lib/db
 import { FREQUENCY_OPTIONS, VAULT_CATEGORY_META, formatDueDate, frequencyLabel, subKindLabel } from "./category-meta";
 import { RevealIdentifier } from "./RevealIdentifier";
 import { VaultDocuments } from "./VaultDocuments";
+import { undoableDelete } from "@/lib/toast";
 
 interface FormValues {
   owner_label: string;
@@ -343,7 +344,7 @@ function ItemRow({ item, documents }: { item: VaultItemRow; documents: VaultDocu
   const meta = VAULT_CATEGORY_META[item.category];
 
   async function handleDelete() {
-    if (!confirm("Delete this record? Any attached documents will also be removed. This can't be undone.")) return;
+    if (!(await undoableDelete("Deleting this record and its documents"))) return;
     await fetch(`/api/vault/items/${item.id}`, { method: "DELETE" });
     router.refresh();
   }
@@ -403,7 +404,7 @@ function ItemRow({ item, documents }: { item: VaultItemRow; documents: VaultDocu
       <div className="flex flex-1 flex-col gap-3 px-4 pb-4">
         {headline && (
           <div>
-            <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted">{headline.label}</div>
+            <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted">{headline.label}</div>
             <div className="mt-0.5 text-2xl font-semibold tabular-nums tracking-tight">{headline.value}</div>
           </div>
         )}

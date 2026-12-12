@@ -129,16 +129,16 @@ export function CapitalOverview({
             <table className="w-full border-collapse">
               <thead>
                 <tr className="border-b border-border text-xs text-muted">
-                  <th className="whitespace-nowrap px-3 py-2.5 text-left font-semibold">Symbol</th>
-                  <th className="whitespace-nowrap px-3 py-2.5 text-right font-semibold">Qty</th>
-                  <th className="whitespace-nowrap px-3 py-2.5 text-right font-semibold">Avg cost</th>
-                  <th className="whitespace-nowrap px-3 py-2.5 text-right font-semibold">Live price</th>
-                  <th className="whitespace-nowrap px-3 py-2.5 text-right font-semibold">Market value</th>
-                  <th className="whitespace-nowrap px-3 py-2.5 text-right font-semibold">Unrealized P&amp;L</th>
-                  <th className="whitespace-nowrap px-3 py-2.5 text-right font-semibold">Unrealized %</th>
-                  <th className="whitespace-nowrap px-3 py-2.5 text-right font-semibold">% of equity</th>
-                  <th className="whitespace-nowrap px-3 py-2.5 text-right font-semibold">Days held</th>
-                  <th className="whitespace-nowrap px-3 py-2.5" />
+                  <th scope="col" className="whitespace-nowrap px-3 py-2.5 text-left font-semibold">Symbol</th>
+                  <th scope="col" className="whitespace-nowrap px-3 py-2.5 text-right font-semibold">Qty</th>
+                  <th scope="col" className="whitespace-nowrap px-3 py-2.5 text-right font-semibold">Avg cost</th>
+                  <th scope="col" className="whitespace-nowrap px-3 py-2.5 text-right font-semibold">Live price</th>
+                  <th scope="col" className="whitespace-nowrap px-3 py-2.5 text-right font-semibold">Market value</th>
+                  <th scope="col" className="whitespace-nowrap px-3 py-2.5 text-right font-semibold">Unrealized P&amp;L</th>
+                  <th scope="col" className="whitespace-nowrap px-3 py-2.5 text-right font-semibold">Unrealized %</th>
+                  <th scope="col" className="whitespace-nowrap px-3 py-2.5 text-right font-semibold">% of equity</th>
+                  <th scope="col" className="whitespace-nowrap px-3 py-2.5 text-right font-semibold">Days held</th>
+                  <th scope="col" className="whitespace-nowrap px-3 py-2.5" />
                 </tr>
               </thead>
               <tbody>
