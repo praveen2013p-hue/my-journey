@@ -46,10 +46,8 @@ export function StrategyTagsManager({ tags }: { tags: StrategyTagRow[] }) {
   }
 
   return (
-    <div className="p-5">
-      <h3 className="mb-3.5 text-sm font-semibold text-text">Strategy tags</h3>
-
-      <form onSubmit={handleAdd} className="mb-4 flex items-end gap-2.5">
+    <div>
+      <form onSubmit={handleAdd} className="mb-4 flex flex-wrap items-end gap-2.5">
         <div>
           <label htmlFor="new-tag-name" className="mb-1 block text-xs text-muted">
             New tag
@@ -59,7 +57,7 @@ export function StrategyTagsManager({ tags }: { tags: StrategyTagRow[] }) {
             value={name}
             onChange={(e) => setName(e.target.value)}
             maxLength={60}
-            className="min-h-[44px] w-64 rounded-lg border border-border-strong bg-field px-3 py-2 text-text"
+            className="min-h-[44px] w-64 max-w-full rounded-lg border border-border-strong bg-field px-3 py-2 text-text"
           />
         </div>
         <button

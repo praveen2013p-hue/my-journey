@@ -18,5 +18,5 @@ export async function POST(request: Request): Promise<NextResponse> {
   }
 
   await setUserBirthYear(session.userId, birthYear);
-  return NextResponse.redirect(new URL("/settings", request.url), { status: 303 });
+  return NextResponse.redirect(new URL("/settings#general", request.url), { status: 303 });
 }

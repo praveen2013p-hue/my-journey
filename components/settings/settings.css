@@ -1,0 +1,154 @@
+/* Settings page (DECISIONS.md, "Settings redesign"). Builds on nps.css
+   (tabs, panel-in). Every animation is opt-in behind
+   prefers-reduced-motion: no-preference. */
+
+.set-scene { display: block; width: 100%; height: auto; overflow: visible; color: var(--color-text); }
+.set-scene g { transform-box: fill-box; }
+
+/* Five tabs: on a phone stack the emoji over a short label */
+@media (max-width: 639px) {
+  .set-tabs .nps-tab { flex-direction: column; gap: 2px; min-height: 56px; font-size: 11px; }
+  .set-tabs .nps-tab-emoji { font-size: 17px; }
+}
+
+/* One setting = one card with a coloured edge and an emoji badge */
+.set-card {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: 18px;
+  background: var(--color-panel);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.08);
+}
+.set-card::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 3px;
+  background: var(--set-color, var(--color-gold));
+  opacity: 0.85;
+}
+.set-badge {
+  display: grid;
+  place-items: center;
+  height: 40px;
+  width: 40px;
+  flex-shrink: 0;
+  border-radius: 12px;
+  font-size: 20px;
+  background: color-mix(in srgb, var(--set-color, var(--color-gold)) 16%, transparent);
+  border: 1px solid color-mix(in srgb, var(--set-color, var(--color-gold)) 42%, transparent);
+}
+
+/* Hero band at the top of each tab: words on the left, a scene on the right */
+.set-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 92px;
+  gap: 14px;
+  align-items: center;
+}
+@media (min-width: 640px) {
+  .set-hero { grid-template-columns: minmax(0, 1fr) 210px; gap: 20px; }
+}
+.set-hero-art { width: 100%; justify-self: center; }
+
+/* Jump cards on the Overview */
+.set-jump {
+  display: flex;
+  width: 100%;
+  align-items: flex-start;
+  gap: 12px;
+  text-align: left;
+  transition: border-color 0.2s, transform 0.2s;
+}
+.set-jump:hover { border-color: var(--color-gold-border); }
+.set-jump:focus-visible { outline: 2px solid var(--color-gold); outline-offset: 2px; }
+
+/* Safety checklist rows */
+.set-check { display: flex; align-items: flex-start; gap: 10px; }
+.set-check-mark {
+  display: grid;
+  place-items: center;
+  height: 22px;
+  width: 22px;
+  flex-shrink: 0;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.set-check-mark[data-ok="true"] { background: var(--color-pos-wash); color: var(--color-pos); border: 1px solid var(--color-pos-border); }
+.set-check-mark[data-ok="false"] { background: var(--color-warn-wash); color: var(--color-warn); border: 1px solid var(--color-warn-border); }
+
+/* Simple on/off switch */
+.set-switch {
+  position: relative;
+  display: inline-flex;
+  height: 28px;
+  width: 50px;
+  flex-shrink: 0;
+  border-radius: 999px;
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-panel-alt);
+  transition: background 0.2s, border-color 0.2s;
+}
+.set-switch::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  height: 20px;
+  width: 20px;
+  border-radius: 999px;
+  background: var(--color-muted);
+  transition: transform 0.25s var(--mj-ease-out, ease-out), background 0.2s;
+}
+.set-switch[aria-checked="true"] { background: var(--color-gold-wash-strong); border-color: var(--color-gold-border); }
+.set-switch[aria-checked="true"]::after { transform: translateX(22px); background: var(--color-gold); }
+.set-switch:focus-visible { outline: 2px solid var(--color-gold); outline-offset: 2px; }
+
+/* "How this works" fold-outs */
+.set-more > summary { list-style: none; cursor: pointer; }
+.set-more > summary::-webkit-details-marker { display: none; }
+.set-more > summary .set-more-arrow { display: inline-block; transition: transform 0.2s; }
+.set-more[open] > summary .set-more-arrow { transform: rotate(90deg); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .set-spin { animation: set-spin 9s linear infinite; }
+  .set-spin-rev { animation: set-spin 6s linear infinite reverse; }
+  .set-pulse-line { stroke-dasharray: 160; animation: set-trace 2.6s ease-in-out infinite; }
+  .set-blink { animation: set-blink 1.8s ease-in-out infinite; }
+  .set-twinkle { animation: nps-twinkle 2.4s ease-in-out infinite; transform-origin: center; }
+  .set-bob { animation: set-bob 3.2s ease-in-out infinite; }
+  .set-ring { animation: set-ring 1.4s var(--mj-ease-out, ease-out) both; }
+  .set-lock-shackle { animation: set-lock 1.2s 0.4s var(--mj-ease-out, ease-out) both; }
+  .set-drift { animation: nps-drift 14s ease-in-out infinite alternate; }
+  .set-file-drop { animation: set-drop 2.6s ease-in infinite; }
+  .set-dial { animation: set-dial 5s ease-in-out infinite; }
+  .set-wave { animation: set-wave 1.6s ease-out infinite; }
+  .set-sway { animation: set-sway 5s ease-in-out infinite; }
+  .set-brush { animation: set-dab 2.4s ease-in-out infinite; }
+  .set-card-in { animation: nps-panel-in 0.5s var(--mj-ease-out, ease-out) both; }
+  .set-jump:hover { transform: translateY(-2px); }
+  .set-jump:hover .set-badge,
+  .set-card:hover .set-badge { animation: nps-hop 0.6s ease-out; }
+}
+
+@keyframes set-spin { to { transform: rotate(360deg); } }
+@keyframes set-trace {
+  0% { stroke-dashoffset: 160; }
+  60%, 100% { stroke-dashoffset: 0; }
+}
+@keyframes set-blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
+@keyframes set-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+@keyframes set-ring { from { stroke-dasharray: 0 400; } }
+@keyframes set-lock { from { transform: translateY(-7px); } to { transform: translateY(0); } }
+@keyframes set-drop {
+  0% { transform: translateY(0); opacity: 0; }
+  15% { opacity: 1; }
+  70% { transform: translateY(46px); opacity: 1; }
+  80%, 100% { transform: translateY(50px); opacity: 0; }
+}
+@keyframes set-dial { 0%, 100% { transform: rotate(0); } 30% { transform: rotate(120deg); } 60% { transform: rotate(-60deg); } }
+@keyframes set-wave { 0% { opacity: 0; } 30% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes set-sway { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
+@keyframes set-dab { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(-10deg); } }

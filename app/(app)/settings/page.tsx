@@ -1,4 +1,6 @@
-import { Suspense, type ReactNode } from "react";
+import "@/components/nps/nps.css";
+import "@/components/settings/settings.css";
+import { Suspense } from "react";
 import { QuotesManager } from "@/components/settings/QuotesManager";
 import { RenamePanel } from "@/components/settings/RenamePanel";
 import { StrategyTagsManager } from "@/components/settings/StrategyTagsManager";
@@ -9,7 +11,10 @@ import { PageHeader } from "@/components/PageHeader";
 import { ActiveSessions } from "@/components/settings/ActiveSessions";
 import { TwoStepLogin } from "@/components/settings/TwoStepLogin";
 import { ChangePassword } from "@/components/settings/ChangePassword";
-import { RefreshIcon, SectorsIcon, SettingsIcon, TradingIcon, VaultIcon } from "@/components/icons";
+import { LookAndFeel } from "@/components/settings/LookAndFeel";
+import { MoreInfo, Notice, SettingCard, StatusPill, TabHero, fileCls, goldBtn, inputCls, plainBtn } from "@/components/settings/SettingCard";
+import { ControlRoomArt, DishArt, PaletteArt, SafeArt, ShieldArt } from "@/components/settings/SettingsArt";
+import { SettingsTabLink, SettingsTabs, type SettingsTabId } from "@/components/settings/SettingsTabs";
 import { deviceLabel } from "@/lib/auth/device-label";
 import { getTwoStepStatus } from "@/lib/auth/two-step";
 import { getPasswordChangedAt, isLoginSecurityAvailable, listAuthSessions } from "@/lib/db/auth-security";
@@ -77,71 +82,42 @@ function parseStockImportResult(raw: string | undefined): StockImportResult | nu
   };
 }
 
-const CATEGORIES = [
-  { id: "general", label: "General", icon: SettingsIcon },
-  { id: "security", label: "Security", icon: VaultIcon },
-  { id: "market-data", label: "Market Data", icon: SectorsIcon },
-  { id: "trading", label: "Trading", icon: TradingIcon },
-  { id: "maintenance", label: "Maintenance", icon: RefreshIcon },
-] as const;
+const ERROR_TEXT: Record<string, { tab: SettingsTabId; text: string }> = {
+  empty_name: { tab: "general", text: "The site name can't be empty - nothing was changed." },
+  invalid_birth_year: { tab: "general", text: "That birth year doesn't look right - nothing was changed." },
+  invalid_upload: { tab: "trading", text: "That file couldn't be read. Pick a sector and a .csv file, then try again." },
+  empty_csv: { tab: "trading", text: "The file had no tickers in it - nothing was changed." },
+};
 
-/**
- * One grouped card per category - a prominent icon+title+description header
- * above a single rounded card whose sub-sections are divided by hairline
- * borders (`divide-y`), rather than each sub-section being its own
- * identically-styled box. DECISIONS.md has the full taxonomy rationale.
- */
-function CategorySection({
-  id,
-  title,
-  description,
-  icon: CategoryIcon,
-  children,
-}: {
-  id: string;
-  title: string;
-  description: string;
-  icon: (props: { width?: number; height?: number }) => ReactNode;
-  children: ReactNode;
-}) {
-  return (
-    <section id={id} className="scroll-mt-28">
-      <div className="mb-3 flex items-center gap-3 px-1">
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-gold-border bg-gold-wash text-gold-light">
-          <CategoryIcon width={18} height={18} />
-        </span>
-        <div>
-          <h2 className="text-base font-semibold text-text">{title}</h2>
-          <p className="text-xs text-muted">{description}</p>
-        </div>
-      </div>
-      <div className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-panel shadow-sm">
-        {children}
-      </div>
-    </section>
-  );
+/** Which tab to open when there is no #hash: the one whose result message is in the query string. */
+function fallbackTab(sp: Record<string, string | undefined>): SettingsTabId {
+  if (sp.error && ERROR_TEXT[sp.error]) return ERROR_TEXT[sp.error].tab;
+  if (sp.vaultEnc || sp.recoveryCodesLeft) return "security";
+  if (sp.backup || sp.backfill) return "maintenance";
+  if (sp.zerodha || sp.resolve || sp.stockImport || sp.uploaded || sp.q) return "trading";
+  return "overview";
 }
 
-/** One row inside a `CategorySection`'s card - the sub-section unit every setting lives in. */
-function SettingRow({
-  title,
-  badge,
-  children,
-}: {
-  title: string;
-  badge?: ReactNode;
-  children: ReactNode;
-}) {
-  return (
-    <div className="p-5">
-      <div className="mb-3 flex items-center gap-2">
-        <h3 className="text-sm font-semibold text-text">{title}</h3>
-        {badge}
-      </div>
-      {children}
-    </div>
-  );
-}
+const COLORS = {
+  look: "#c9a24a",
+  identity: "#d6a85a",
+  pages: "#9b8cd9",
+  quotes: "#e3a76f",
+  person: "#7fb0d9",
+  password: "#d9a441",
+  twoStep: "#5fbf8a",
+  vault: "#c58ad9",
+  devices: "#7fb0d9",
+  symbols: "#7fb0d9",
+  sectors: "#5fbf8a",
+  directory: "#e3a76f",
+  zerodha: "#e07b5f",
+  tags: "#9b8cd9",
+  alerts: "#d9a441",
+  backups: "#5fbf8a",
+  downloads: "#7fb0d9",
+  backfill: "#c9a24a",
+};
 
 export default async function SettingsPage({
   searchParams,
@@ -155,6 +131,8 @@ export default async function SettingsPage({
     recoveryCodesLeft?: string;
     backup?: string;
     vaultEnc?: string;
+    error?: string;
+    uploaded?: string;
   }>;
 }) {
   const sp = await searchParams;
@@ -219,608 +197,714 @@ export default async function SettingsPage({
   const backfillResult = parseBackfillResult(sp.backfill);
   const stockImportResult = parseStockImportResult(sp.stockImport);
   const sectorsWithStocks = indiaSectors.filter((s) => constituentCounts[s.display_name]).length;
+  const errorNote = sp.error ? ERROR_TEXT[sp.error] : undefined;
+  const uploaded = sp.uploaded ? { sector: sp.uploaded.replace(/:\d+$/, ""), count: Number(sp.uploaded.split(":").pop()) } : null;
 
-  return (
+  const twoStepOn = twoStep.enabled && !twoStep.emergencyOff;
+  const lastBackup = backupLog[0];
+  const backupsHealthy = backupStorageReady && lastBackup?.status === "success";
+  const activeQuotes = quotes.filter((q) => q.active).length;
+  const renamedCount = Object.values(resolveNavLayout(userSettings).labels ?? {}).filter(Boolean).length;
+
+  /** The five things that keep the family's money pages safe - shown as a score on Overview and Security. */
+  const safety = [
+    {
+      ok: securityAvailable && passwordChangedAt !== null,
+      title: "Your own password",
+      text: passwordChangedAt ? `Changed ${formatIst(passwordChangedAt)}` : "Still the one set up in Vercel - change it to one only you know.",
+    },
+    {
+      ok: securityAvailable && twoStepOn,
+      title: "Two-step login",
+      text: twoStepOn ? `On - ${twoStep.recoveryCodesLeft} recovery code${twoStep.recoveryCodesLeft === 1 ? "" : "s"} left` : "Off - a phone code stops anyone who only has your password.",
+    },
+    {
+      ok: vaultEnc !== null && vaultPlainCount === 0,
+      title: "Family Vault locked",
+      text: vaultEnc === null ? "Couldn't check right now." : vaultPlainCount === 0 ? "Everything is encrypted." : `${vaultPlainCount} older item(s) still in plain text.`,
+    },
+    {
+      ok: backupsHealthy,
+      title: "Nightly backups",
+      text: !backupStorageReady ? "Not running yet - the backup store needs adding in Vercel." : lastBackup ? `Last: ${formatIst(lastBackup.started_at)} (${lastBackup.status === "success" ? "OK" : lastBackup.status})` : "Ready - the first one runs tonight.",
+    },
+    {
+      ok: securityAvailable && sessionViews.length > 0 && sessionViews.length <= 5,
+      title: "Only your devices",
+      text: securityAvailable ? `${sessionViews.length} device${sessionViews.length === 1 ? "" : "s"} signed in - check you know each one.` : "Device list not switched on yet.",
+    },
+  ];
+  const safeDone = safety.filter((s) => s.ok).length;
+
+  const statusItems = [
+    {
+      label: "TradingView alerts",
+      value: health.missingThisWeek ? "No alerts this week" : `${health.acceptedThisWeek} this week`,
+      detail: `Last: ${formatIst(health.lastAlertAt)}`,
+      tone: (health.missingThisWeek ? "bad" : health.rejectedThisWeek > 0 ? "warn" : "ok") as "ok" | "warn" | "bad",
+      href: "#trading",
+    },
+    {
+      label: "India prices",
+      value: zerodhaSession ? "Zerodha live" : kiteConfigured ? "Zerodha not connected" : "Yahoo / mock",
+      detail: zerodhaSession ? `Token until ${formatIst(zerodhaSession.expiresAt)}` : "Reconnect daily for live Kite prices",
+      tone: (zerodhaSession || !kiteConfigured ? "ok" : "warn") as "ok" | "warn" | "bad",
+      href: "#trading",
+    },
+    {
+      label: "Symbol mapping",
+      value: unmapped.length === 0 ? "All mapped" : `${unmapped.length} unmapped`,
+      detail: "Tickers without a price source",
+      tone: (unmapped.length === 0 ? "ok" : "warn") as "ok" | "warn" | "bad",
+      href: "#trading",
+    },
+    {
+      label: "Sector stocks",
+      value: `${sectorsWithStocks}/${indiaSectors.length} sectors`,
+      detail: "India sectors with a constituent list",
+      tone: (sectorsWithStocks === indiaSectors.length ? "ok" : "warn") as "ok" | "warn" | "bad",
+      href: "#trading",
+    },
+  ];
+  const systemsOk = statusItems.every((i) => i.tone === "ok");
+
+  const checklist = (
+    <ul className="flex flex-col gap-3">
+      {safety.map((s) => (
+        <li key={s.title} className="set-check">
+          <span className="set-check-mark" data-ok={s.ok} aria-hidden="true">
+            {s.ok ? "✓" : "!"}
+          </span>
+          <div className="min-w-0">
+            <div className="text-sm font-semibold text-text">
+              {s.title}
+              <span className="sr-only">{s.ok ? " - done" : " - to do"}</span>
+            </div>
+            <div className="text-xs text-muted">{s.text}</div>
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+
+  /* ─────────────────────────── Overview ─────────────────────────── */
+  const jumps: Array<{ tab: SettingsTabId; emoji: string; title: string; text: string; tone: "ok" | "warn" | "bad" | "off"; pill: string; color: string }> = [
+    {
+      tab: "general",
+      emoji: "🎨",
+      title: "You & look",
+      text: `Theme, privacy, site name, ${renamedCount ? `${renamedCount} renamed page${renamedCount === 1 ? "" : "s"}` : "page names"}, login quotes.`,
+      tone: "ok",
+      pill: `${activeQuotes} quotes`,
+      color: COLORS.look,
+    },
+    {
+      tab: "security",
+      emoji: "🛡️",
+      title: "Security",
+      text: "Password, two-step login, vault lock and signed-in devices.",
+      tone: safeDone === safety.length ? "ok" : safeDone >= 3 ? "warn" : "bad",
+      pill: `${safeDone} of ${safety.length} safe`,
+      color: COLORS.twoStep,
+    },
+    {
+      tab: "trading",
+      emoji: "📡",
+      title: "Trading data",
+      text: "Zerodha connection, symbols, sector stock lists, strategy tags and alert health.",
+      tone: systemsOk ? "ok" : health.missingThisWeek ? "bad" : "warn",
+      pill: systemsOk ? "All good" : "Needs a look",
+      color: COLORS.zerodha,
+    },
+    {
+      tab: "maintenance",
+      emoji: "💾",
+      title: "Backups & data",
+      text: "Nightly encrypted backups, downloads to Excel, and history backfills.",
+      tone: backupsHealthy ? "ok" : backupStorageReady ? "warn" : "off",
+      pill: backupsHealthy ? "Backed up" : backupStorageReady ? "Check backups" : "Not set up",
+      color: COLORS.backups,
+    },
+  ];
+
+  const overview = (
     <>
-      <DataFreshnessStrip {...freshness} />
-      <PageHeader title="Settings" subtitle="Everything that controls how My Journey looks and behaves" />
-
-      <SystemStatus
-        items={[
-          {
-            label: "TradingView alerts",
-            value: health.missingThisWeek ? "No alerts this week" : `${health.acceptedThisWeek} this week`,
-            detail: `Last: ${formatIst(health.lastAlertAt)}`,
-            tone: health.missingThisWeek ? "bad" : health.rejectedThisWeek > 0 ? "warn" : "ok",
-            href: "#trading",
-          },
-          {
-            label: "India prices",
-            value: zerodhaSession ? "Zerodha live" : kiteConfigured ? "Zerodha not connected" : "Yahoo / mock",
-            detail: zerodhaSession ? `Token until ${formatIst(zerodhaSession.expiresAt)}` : "Reconnect daily for live Kite prices",
-            tone: zerodhaSession || !kiteConfigured ? "ok" : "warn",
-            href: "#market-data",
-          },
-          {
-            label: "Symbol mapping",
-            value: unmapped.length === 0 ? "All mapped" : `${unmapped.length} unmapped`,
-            detail: "Tickers without a price source",
-            tone: unmapped.length === 0 ? "ok" : "warn",
-            href: "#market-data",
-          },
-          {
-            label: "Sector stocks",
-            value: `${sectorsWithStocks}/${indiaSectors.length} sectors`,
-            detail: "India sectors with a constituent list",
-            tone: sectorsWithStocks === indiaSectors.length ? "ok" : "warn",
-            href: "#market-data",
-          },
-        ]}
-      />
-
-      <nav
-        aria-label="Settings categories"
-        className="sticky top-0 z-10 -mx-1 flex gap-1.5 overflow-x-auto border-b border-border bg-bg/95 px-1 py-2.5 backdrop-blur-sm"
+      <TabHero
+        kicker="Control room"
+        title={systemsOk && safeDone === safety.length ? "Everything is running smoothly" : "Running - a few things could use a look"}
+        art={<ControlRoomArt healthy={systemsOk} />}
       >
-        {CATEGORIES.map(({ id, label, icon: CatIcon }) => (
-          <a
-            key={id}
-            href={`#${id}`}
-            className="flex shrink-0 items-center gap-1.5 rounded-full border border-border-strong bg-panel-alt px-3 py-1.5 text-xs font-medium text-muted transition-colors hover:border-gold-border hover:text-gold-light"
+        Every switch that controls how My Journey looks, stays safe and gets its market data. Tap a card below to open
+        that part.
+      </TabHero>
+
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        {jumps.map((j, i) => (
+          <SettingsTabLink
+            key={j.tab}
+            tab={j.tab}
+            className="set-card set-card-in set-jump p-4 sm:p-5"
+            label={`Open ${j.title}`}
+            style={{ ["--set-color" as string]: j.color, animationDelay: `${i * 60}ms` }}
           >
-            <CatIcon width={13} height={13} />
-            {label}
-          </a>
+            <span className="set-badge" aria-hidden="true">
+              {j.emoji}
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-[15px] font-semibold text-text">{j.title}</span>
+                <StatusPill tone={j.tone}>{j.pill}</StatusPill>
+              </span>
+              <span className="mt-1 block text-[13px] leading-relaxed text-muted">{j.text}</span>
+            </span>
+          </SettingsTabLink>
         ))}
-      </nav>
+      </div>
 
-      <CategorySection
-        id="general"
-        title="General"
-        description="Site identity, login page content, and your own preferences"
-        icon={SettingsIcon}
-      >
-        <SettingRow title="Site name">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
+        <SettingCard emoji="🛡️" title="How safe is your account?" help={`${safeDone} of ${safety.length} safety steps done.`} color={COLORS.twoStep}>
+          {checklist}
+          <SettingsTabLink tab="security" className={`${plainBtn} mt-4 w-full sm:w-auto`}>
+            Open Security →
+          </SettingsTabLink>
+        </SettingCard>
+        <SystemStatus items={statusItems} compact />
+      </div>
+    </>
+  );
+
+  /* ─────────────────────────── You & look ─────────────────────────── */
+  const general = (
+    <>
+      <TabHero kicker="You & look" title="Make it feel like yours" art={<PaletteArt />}>
+        How the site looks on this screen, what it&apos;s called, and the names in your menu. Page names are private
+        to your login.
+      </TabHero>
+      {errorNote?.tab === "general" && <Notice tone="bad">{errorNote.text}</Notice>}
+
+      <SettingCard emoji="🖌️" title="Look & feel" help="Theme, hiding amounts, and animations." color={COLORS.look}>
+        <LookAndFeel />
+      </SettingCard>
+
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+        <SettingCard emoji="🏷️" title="Site name" help="Shown in the sidebar, the browser tab and on the login page." color={COLORS.identity} delay={60}>
           <form action="/api/settings/site-name" method="POST" className="flex flex-wrap items-center gap-2.5">
-            <input
-              type="text"
-              name="site_name"
-              defaultValue={appSettings.site_name}
-              maxLength={60}
-              className="min-h-[44px] w-64 rounded-lg border border-border-strong bg-field px-3 py-2 text-text"
-            />
-            <button
-              type="submit"
-              className="min-h-[44px] rounded-lg border border-gold bg-gold px-3.5 py-2 font-semibold text-bg hover:bg-gold-hover"
-            >
+            <label htmlFor="site_name" className="sr-only">
+              Site name
+            </label>
+            <input id="site_name" type="text" name="site_name" defaultValue={appSettings.site_name} maxLength={60} className={`${inputCls} min-w-0 flex-1`} />
+            <button type="submit" className={goldBtn}>
               Save
             </button>
           </form>
-          <p className="mt-2 text-xs text-muted">Shown in the sidebar, the browser tab title, and on the login page.</p>
-        </SettingRow>
+        </SettingCard>
 
-        <SettingRow title="Rename pages" badge={<span className="rounded-full border border-gold-border px-2 py-0.5 text-[10px] text-gold-light">Private to you</span>}>
-          <RenamePanel initial={resolveNavLayout(userSettings).labels ?? {}} />
-        </SettingRow>
-
-        <QuotesManager quotes={quotes} />
-
-        <SettingRow
-          title="Personal"
-          badge={
-            <span className="rounded-full border border-border-strong bg-chip-neutral px-2 py-0.5 text-[10px] font-medium text-muted">
-              Not currently used
-            </span>
-          }
+        <SettingCard
+          emoji="🎂"
+          title="Birth year"
+          help="Each person signed in sets their own. Not used by any page right now (Mutual Funds' safe withdrawal uses the 4% rule instead)."
+          badge={<StatusPill tone="off">Not used yet</StatusPill>}
+          color={COLORS.person}
+          delay={90}
         >
           <form action="/api/settings/birth-year" method="POST" className="flex flex-wrap items-center gap-2.5">
-            <label htmlFor="birth_year" className="text-sm text-muted">
+            <label htmlFor="birth_year" className="sr-only">
               Birth year
             </label>
             <input
               id="birth_year"
               type="number"
+              inputMode="numeric"
               name="birth_year"
               min={1900}
               max={new Date().getUTCFullYear()}
               defaultValue={userSettings.birth_year ?? undefined}
               placeholder="e.g. 1992"
-              className="min-h-[44px] w-32 rounded-lg border border-border-strong bg-field px-3 py-2 text-text"
+              className={`${inputCls} w-36`}
             />
-            <button
-              type="submit"
-              className="min-h-[44px] rounded-lg border border-gold bg-gold px-3.5 py-2 font-semibold text-bg hover:bg-gold-hover"
-            >
+            <button type="submit" className={goldBtn}>
               Save
             </button>
           </form>
-          <p className="mt-2 text-xs text-muted">
-            Mutual Funds&apos; &ldquo;Safe SWP&rdquo; column uses the classic 4% rule instead, which doesn&apos;t need
-            this. Each person signed in sets their own.
-          </p>
-        </SettingRow>
-      </CategorySection>
+        </SettingCard>
+      </div>
 
-      <CategorySection
-        id="security"
-        title="Security"
-        description="Password, two-step login, vault encryption, and the devices signed in to your account"
-        icon={VaultIcon}
+      <SettingCard
+        emoji="✏️"
+        title="Rename pages"
+        help="Your own names for the menu and page titles."
+        badge={<StatusPill tone="ok">Private to you</StatusPill>}
+        color={COLORS.pages}
+        delay={120}
       >
-        <SettingRow title="Password">
-          <ChangePassword
-            twoStepOn={twoStep.enabled && !twoStep.emergencyOff}
-            changedAt={passwordChangedAt}
-            available={securityAvailable}
-          />
-        </SettingRow>
-        <SettingRow title="Two-step login">
-          {recoveryCodesLeftAfterLogin !== null && (
-            <div className="mb-3 rounded-[10px] border border-warn-border bg-warn-wash px-4 py-2.5 text-sm font-medium text-warn">
-              You signed in with a recovery code - {recoveryCodesLeftAfterLogin} left. If your phone is lost, turn
-              two-step off and set it up again on your new phone, or make new recovery codes.
-            </div>
-          )}
-          <TwoStepLogin
-            enabled={twoStep.enabled}
-            recoveryCodesLeft={twoStep.recoveryCodesLeft}
-            emergencyOff={twoStep.emergencyOff}
-            available={securityAvailable}
-          />
-        </SettingRow>
-        <SettingRow title="Family Vault encryption">
-          {vaultEncResult && (
-            <div className="mb-3 rounded-[10px] border border-pos-border bg-pos-wash px-4 py-2.5 text-sm font-medium text-pos">
-              Done: {vaultEncResult[1]} field(s) and {vaultEncResult[2]} document(s) encrypted. A backup was saved first.
-            </div>
-          )}
-          {sp.vaultEnc === "error" && (
-            <div className="mb-3 rounded-[10px] border border-neg-border bg-neg-wash px-4 py-2.5 text-sm font-medium text-neg">
-              Stopped safely - nothing after the problem was changed. Check the server log; it&apos;s safe to try again.
-            </div>
-          )}
-          <p className="mb-3 text-sm text-muted">
-            Policy/account numbers, nominees, notes, contact phone numbers and emails, and uploaded documents are stored
-            encrypted, so even someone reading the database directly sees only scrambled text.
-          </p>
-          {vaultEnc === null ? null : vaultPlainCount === 0 ? (
-            <p className="text-sm">
-              <span className="font-semibold text-pos">All encrypted.</span>
-            </p>
-          ) : (
-            <div className="flex flex-col gap-2.5">
-              <p className="text-sm text-warn">
-                Older data still in plain text: {vaultEnc.plainItemFields + vaultEnc.plainContactFields} field(s),{" "}
-                {vaultEnc.plainDocuments} document(s).
-              </p>
-              {isOwner && (
-                <form action="/api/admin/vault-encryption" method="POST">
-                  <button
-                    type="submit"
-                    disabled={!backupStorageReady}
-                    className="min-h-[40px] rounded-lg border border-gold bg-gold px-3.5 text-sm font-semibold text-bg hover:bg-gold-hover disabled:opacity-60"
-                    title={backupStorageReady ? undefined : "Needs backups set up first"}
-                  >
-                    Back up, then encrypt older vault data
-                  </button>
-                </form>
-              )}
-            </div>
-          )}
-        </SettingRow>
-        <SettingRow title="Signed-in devices">
-          <ActiveSessions sessions={sessionViews} available={securityAvailable} />
-        </SettingRow>
-      </CategorySection>
+        <RenamePanel initial={resolveNavLayout(userSettings).labels ?? {}} />
+      </SettingCard>
 
-      <CategorySection
-        id="market-data"
-        title="Market Data"
-        description="Symbol resolution, sector constituents, and your Zerodha connection"
-        icon={SectorsIcon}
+      <SettingCard
+        emoji="💬"
+        title="Login page quotes"
+        help="One of these greets you on the sign-in page. Hide the ones you're tired of."
+        status={<StatusPill tone="ok">{activeQuotes} showing</StatusPill>}
+        color={COLORS.quotes}
+        delay={150}
       >
-        <SettingRow title={`Unmapped symbols (${unmapped.length})`}>
-          {unmapped.length === 0 ? (
-            <p className="text-sm text-muted">Nothing unmapped — every ticker seen so far has a provider symbol.</p>
-          ) : (
-            <ul className="flex flex-col gap-1.5 text-sm">
-              {unmapped.map((s) => (
-                <li key={s.id} className="flex items-center gap-2.5">
-                  <span className="rounded-full border border-border-strong bg-chip-neutral px-2.5 py-0.5 text-xs font-semibold text-muted">
-                    {s.market}
-                  </span>
-                  <span className="font-medium">{s.tv_ticker}</span>
-                  <span className="text-xs text-muted">({s.exchange}) — price unavailable until mapped</span>
-                </li>
-              ))}
-            </ul>
-          )}
-          <p className="mt-2 text-xs text-muted">
-            Editing a mapping (Kite/Yahoo symbol) is coming with the live-provider wiring.
-          </p>
-        </SettingRow>
+        <QuotesManager quotes={quotes} />
+      </SettingCard>
+    </>
+  );
 
-        <SettingRow title="Sector constituents (India)">
-          <form
-            action="/api/sectors/constituents"
-            method="POST"
-            encType="multipart/form-data"
-            className="flex flex-wrap items-end gap-2.5"
-          >
-            <input type="hidden" name="market" value="IN" />
-            <div>
-              <label className="mb-1 block text-xs text-muted" htmlFor="sector-select">
-                Sector
-              </label>
-              <select
-                id="sector-select"
-                name="sector"
-                required
-                className="min-h-[44px] rounded-lg border border-border-strong bg-field px-3 text-text"
-              >
-                {indiaSectors.map((s) => (
-                  <option key={s.id} value={s.display_name}>
-                    {s.display_name} {constituentCounts[s.display_name] ? `(${constituentCounts[s.display_name]})` : ""}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className="mb-1 block text-xs text-muted" htmlFor="csv-file">
-                CSV (one ticker per line)
-              </label>
-              <input
-                id="csv-file"
-                type="file"
-                name="file"
-                accept=".csv,text/csv,text/plain"
-                required
-                className="min-h-[44px] rounded-lg border border-border-strong bg-field px-3 py-2 text-text file:mr-3 file:rounded-md file:border-0 file:bg-panel-alt file:px-2.5 file:py-1 file:text-text"
-              />
-            </div>
-            <button
-              type="submit"
-              className="min-h-[44px] rounded-lg border border-gold bg-gold px-3.5 py-2 font-semibold text-bg hover:bg-gold-hover"
-            >
-              Upload
-            </button>
-          </form>
-          <p className="mt-2 text-xs text-muted">
-            Replaces that sector&apos;s whole constituent list. Used for the Sectors page&apos;s traded-value column -
-            refresh monthly.
-          </p>
+  /* ─────────────────────────── Security ─────────────────────────── */
+  const security = (
+    <>
+      <TabHero
+        kicker="Security"
+        title={safeDone === safety.length ? "Locked up tight" : `${safeDone} of ${safety.length} safety steps done`}
+        art={<ShieldArt done={safeDone} total={safety.length} />}
+      >
+        The ring fills as each step below is done. Together they keep the family&apos;s money pages yours alone.
+      </TabHero>
 
-          <Suspense
-            fallback={
-              <div className="mt-4 border-t border-border pt-4 text-xs text-muted">Checking sector symbols…</div>
-            }
-          >
-            <UnresolvedSectorSymbols email={session.email} q={sp.q} resolveStatus={sp.resolve} />
-          </Suspense>
-        </SettingRow>
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+        <SettingCard emoji="✅" title="Your safety checklist" help="Green means done. Each card below has the switch." color={COLORS.twoStep}>
+          {checklist}
+        </SettingCard>
 
-        <SettingRow
-          title="Import full stock directory (TradingView CSV)"
-          badge={
-            <span className="rounded-full border border-border-strong bg-chip-neutral px-2 py-0.5 text-[10px] font-medium text-muted">
-              Approximate mapping
-            </span>
-          }
+        <SettingCard
+          emoji="🔑"
+          title="Password"
+          help="The key to your account."
+          status={passwordChangedAt ? <StatusPill tone="ok">Your own</StatusPill> : <StatusPill tone="warn">Original</StatusPill>}
+          color={COLORS.password}
+          delay={60}
         >
-          {stockImportResult && !stockImportResult.ok && (
-            <div className="mb-3 rounded-[10px] border border-neg-border bg-neg-wash px-4 py-2.5 text-sm font-medium text-neg">
-              Import failed - check the server logs. Safe to try again.
-            </div>
-          )}
-          {stockImportResult?.ok && (
-            <div className="mb-3 rounded-[10px] border border-pos-border bg-pos-wash px-4 py-2.5 text-sm text-pos">
-              Populated {stockImportResult.sectorsPopulated} sector{stockImportResult.sectorsPopulated === 1 ? "" : "s"}{" "}
-              with {stockImportResult.stocksImported} stocks (from {stockImportResult.stocksParsed} rows in the
-              file). {stockImportResult.unmapped} stock{stockImportResult.unmapped === 1 ? "" : "s"} had no
-              recognizable sector and were skipped.
-            </div>
-          )}
-          <p className="mb-3 text-xs text-muted">
-            One upload of a TradingView stock-screener export (needs Symbol, Description and Sector columns),
-            auto-split across every India sector it touches. This is a best-effort mapping from TradingView&apos;s
-            own broad sector categories to these 28 NSE-index sectors - not official index membership, which this
-            app has no data source for - and it replaces each touched sector&apos;s whole constituent list, same as
-            the single-sector upload above.
-          </p>
-          {!isOwner ? (
-            <span className="text-xs text-muted">Only the account owner can run this import.</span>
-          ) : (
-            <form
-              action="/api/admin/sector-constituents-import"
-              method="POST"
-              encType="multipart/form-data"
-              className="flex flex-wrap items-end gap-2.5"
-            >
-              <input
-                type="file"
-                name="file"
-                accept=".csv,text/csv,text/plain"
-                required
-                className="min-h-[44px] rounded-lg border border-border-strong bg-field px-3 py-2 text-text file:mr-3 file:rounded-md file:border-0 file:bg-panel-alt file:px-2.5 file:py-1 file:text-text"
-              />
-              <button
-                type="submit"
-                className="min-h-[44px] rounded-lg border border-gold bg-gold px-3.5 text-sm font-semibold text-bg hover:bg-gold-hover"
-              >
-                Import
-              </button>
-            </form>
-          )}
-        </SettingRow>
+          <ChangePassword twoStepOn={twoStepOn} changedAt={passwordChangedAt} available={securityAvailable} />
+        </SettingCard>
+      </div>
 
-        <SettingRow title="Zerodha connection">
-          {sp.zerodha === "connected" && (
-            <div className="mb-3 rounded-[10px] border border-pos-border bg-pos-wash px-4 py-2.5 text-sm font-medium text-pos">
-              Connected. India prices will start using Kite shortly.
-            </div>
-          )}
-          {sp.zerodha === "error" && (
-            <div className="mb-3 rounded-[10px] border border-neg-border bg-neg-wash px-4 py-2.5 text-sm font-medium text-neg">
-              Couldn&apos;t connect — the Kite login was cancelled or failed. Try again.
-            </div>
-          )}
-          <div className="flex flex-wrap items-center gap-3">
-            <span
-              className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
-                zerodhaSession
-                  ? "border-pos-border bg-pos-wash text-pos"
-                  : "border-border-strong bg-chip-neutral text-muted"
-              }`}
-            >
-              {zerodhaSession ? "Connected" : "Not connected"}
-            </span>
-            {!isOwner ? (
-              <span className="text-xs text-muted">Only the account owner can connect Zerodha.</span>
-            ) : !kiteConfigured ? (
-              <button
-                type="button"
-                disabled
-                title="Needs a Kite Connect API key and secret, and Praveen's ₹500/month plan (BRIEF.md §2) - set KITE_API_KEY and KITE_API_SECRET first."
-                className="min-h-[40px] cursor-not-allowed rounded-lg border border-border-strong bg-panel-alt px-3.5 text-sm font-medium text-muted"
-              >
-                Connect Zerodha
-              </button>
-            ) : (
-              <a
-                href={buildKiteLoginUrl()}
-                className="flex min-h-[40px] items-center rounded-lg border border-gold bg-gold px-3.5 text-sm font-semibold text-bg hover:bg-gold-hover"
-              >
-                {zerodhaSession ? "Reconnect Zerodha (10 seconds)" : "Connect Zerodha"}
-              </a>
+      <SettingCard
+        id="two-step"
+        emoji="📱"
+        title="Two-step login"
+        help="A code from your phone, asked for after your password."
+        status={!securityAvailable ? <StatusPill tone="off">Not available</StatusPill> : twoStepOn ? <StatusPill tone="ok">On</StatusPill> : <StatusPill tone="warn">Off</StatusPill>}
+        color={COLORS.twoStep}
+        delay={90}
+      >
+        {recoveryCodesLeftAfterLogin !== null && (
+          <Notice tone="warn">
+            You signed in with a recovery code - {recoveryCodesLeftAfterLogin} left. If your phone is lost, turn two-step
+            off and set it up again on your new phone, or make new recovery codes.
+          </Notice>
+        )}
+        <TwoStepLogin enabled={twoStep.enabled} recoveryCodesLeft={twoStep.recoveryCodesLeft} emergencyOff={twoStep.emergencyOff} available={securityAvailable} />
+      </SettingCard>
+
+      <SettingCard
+        emoji="🔐"
+        title="Family Vault lock"
+        help="Policy and account numbers, nominees, notes, contacts and uploaded documents are stored scrambled - even someone reading the database sees nonsense."
+        status={vaultEnc === null ? undefined : vaultPlainCount === 0 ? <StatusPill tone="ok">All encrypted</StatusPill> : <StatusPill tone="warn">{vaultPlainCount} to lock</StatusPill>}
+        color={COLORS.vault}
+        delay={120}
+      >
+        {vaultEncResult && (
+          <Notice tone="ok">
+            Done: {vaultEncResult[1]} field(s) and {vaultEncResult[2]} document(s) encrypted. A backup was saved first.
+          </Notice>
+        )}
+        {sp.vaultEnc === "error" && <Notice tone="bad">Stopped safely - nothing after the problem was changed. Check the server log; it&apos;s safe to try again.</Notice>}
+        {vaultEnc === null ? (
+          <p className="text-sm text-muted">Couldn&apos;t check the vault right now.</p>
+        ) : vaultPlainCount === 0 ? (
+          <p className="text-sm text-pos">Nothing left to do here.</p>
+        ) : (
+          <div className="flex flex-col gap-2.5">
+            <p className="text-sm text-warn">
+              Older data still in plain text: {vaultEnc.plainItemFields + vaultEnc.plainContactFields} field(s), {vaultEnc.plainDocuments} document(s).
+            </p>
+            {isOwner && (
+              <form action="/api/admin/vault-encryption" method="POST">
+                <button type="submit" disabled={!backupStorageReady} className={goldBtn} title={backupStorageReady ? undefined : "Needs backups set up first"}>
+                  Back up, then encrypt older vault data
+                </button>
+                {!backupStorageReady && <p className="mt-1.5 text-xs text-muted">Needs nightly backups set up first (Backups &amp; data tab).</p>}
+              </form>
             )}
           </div>
-          <p className="mt-2.5 text-xs text-muted">
-            India prices use the mock provider until Zerodha is connected. Token expiry:{" "}
-            {formatIst(zerodhaSession?.expiresAt ?? null)}. Kite logs out every day, so reconnecting daily is normal,
-            not a problem. Reminder: the Kite Connect plan is a paid ₹500/month subscription (BRIEF.md §2) - this app
-            never places orders through it, data access only.
-          </p>
-        </SettingRow>
-      </CategorySection>
+        )}
+      </SettingCard>
 
-      <CategorySection
-        id="trading"
-        title="Trading"
-        description="Strategy tags for your trades, and the health of your incoming alerts"
-        icon={TradingIcon}
+      <SettingCard
+        emoji="💻"
+        title="Signed-in devices"
+        help="Phones and computers using your account."
+        status={securityAvailable ? <StatusPill tone="ok">{sessionViews.length} signed in</StatusPill> : undefined}
+        color={COLORS.devices}
+        delay={150}
       >
-        <StrategyTagsManager tags={strategyTags} />
+        <ActiveSessions sessions={sessionViews} available={securityAvailable} />
+      </SettingCard>
+    </>
+  );
 
-        <SettingRow title="Alert health">
-          {health.missingThisWeek && (
-            <div className="mb-3 flex items-center gap-3 rounded-[10px] border border-neg-border bg-neg-wash px-4 py-3 font-medium text-neg">
-              No alert has arrived yet this week (past Saturday 12:00 IST) — check TradingView&apos;s alert list and
-              this webhook&apos;s URL/secret.
-            </div>
-          )}
-          <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-            <div>
-              <dt className="text-xs text-muted">This week</dt>
-              <dd className="text-base font-semibold">{health.acceptedThisWeek}</dd>
-            </div>
-            <div>
-              <dt className="text-xs text-muted">Previous week</dt>
-              <dd className="text-base font-semibold">{health.acceptedLastWeek}</dd>
-            </div>
-            <div>
-              <dt className="text-xs text-muted">Rejected (this week)</dt>
-              <dd className="text-base font-semibold text-neg">{health.rejectedThisWeek}</dd>
-            </div>
-            <div>
-              <dt className="text-xs text-muted">Last alert</dt>
-              <dd className="text-base font-semibold">{formatIst(health.lastAlertAt)}</dd>
-            </div>
-          </dl>
-        </SettingRow>
-      </CategorySection>
-
-      <CategorySection
-        id="maintenance"
-        title="Maintenance"
-        description="Historical backfills, data downloads, and backup status"
-        icon={RefreshIcon}
+  /* ─────────────────────────── Trading data ─────────────────────────── */
+  const trading = (
+    <>
+      <TabHero
+        kicker="Trading data"
+        title={zerodhaSession ? "Live prices are flowing" : "Where your prices and alerts come from"}
+        art={<DishArt live={Boolean(zerodhaSession) && !health.missingThisWeek} />}
       >
-        <SettingRow title="2-year sector history backfill">
-          {backfillResult && !backfillResult.ok && (
-            <div className="mb-3 rounded-[10px] border border-neg-border bg-neg-wash px-4 py-2.5 text-sm font-medium text-neg">
-              Backfill failed - check the server logs. Safe to try again.
-            </div>
-          )}
-          {backfillResult?.ok && (
-            <div className="mb-3 rounded-[10px] border border-pos-border bg-pos-wash px-4 py-2.5 text-sm text-pos">
-              <span className="font-medium">
-                {backfillResult.market}: backfilled {backfillResult.sectorsStored} sector
-                {backfillResult.sectorsStored === 1 ? "" : "s"}, {backfillResult.weeksStored} weeks total.
-              </span>
-              {Boolean(backfillResult.sectorsUnresolved) && (
-                <> {backfillResult.sectorsUnresolved} sector(s) have no resolved symbol yet (see below).</>
-              )}
-              {Boolean(backfillResult.sectorsNoData) && (
-                <> {backfillResult.sectorsNoData} sector(s) returned no price data - try again later.</>
-              )}
-            </div>
-          )}
-          <p className="mb-3 text-xs text-muted">
-            Fetches 2 years of weekly index history (plus a 52-week warm-up for Mansfield RS) from Kite/Yahoo for
-            every sector with a resolved index symbol, and stores it as source=&quot;backfill&quot; so Δ4/Δ13/Δ26/Δ52
-            trend numbers have real history before your TradingView alerts have been running that long
-            (BRIEF.md §7.2). Never overwrites a week that already came from a real alert. Safe to re-run any time.
-          </p>
+        Your Zerodha connection, TradingView alerts, and the stock lists behind the Sectors page.
+      </TabHero>
+      {errorNote?.tab === "trading" && <Notice tone="bad">{errorNote.text}</Notice>}
+
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+        <SettingCard
+          emoji="🔌"
+          title="Zerodha connection"
+          help="Gives India pages live Kite prices. Kite logs out every day, so reconnecting daily is normal."
+          status={zerodhaSession ? <StatusPill tone="ok">Connected</StatusPill> : <StatusPill tone="off">Not connected</StatusPill>}
+          color={COLORS.zerodha}
+        >
+          {sp.zerodha === "connected" && <Notice tone="ok">Connected. India prices will start using Kite shortly.</Notice>}
+          {sp.zerodha === "error" && <Notice tone="bad">Couldn&apos;t connect - the Kite login was cancelled or failed. Try again.</Notice>}
           {!isOwner ? (
-            <span className="text-xs text-muted">Only the account owner can run the backfill.</span>
+            <p className="text-xs text-muted">Only the account owner can connect Zerodha.</p>
+          ) : !kiteConfigured ? (
+            <button
+              type="button"
+              disabled
+              title="Needs a Kite Connect API key and secret, and Praveen's ₹500/month plan (BRIEF.md §2) - set KITE_API_KEY and KITE_API_SECRET first."
+              className={`${plainBtn} cursor-not-allowed text-muted`}
+            >
+              Connect Zerodha
+            </button>
           ) : (
-            <div className="flex flex-wrap gap-2.5">
-              <form action="/api/admin/sector-backfill" method="POST">
-                <input type="hidden" name="market" value="IN" />
-                <button
-                  type="submit"
-                  className="min-h-[40px] rounded-lg border border-gold bg-gold px-3.5 text-sm font-semibold text-bg hover:bg-gold-hover"
-                >
-                  Backfill India sectors
-                </button>
-              </form>
-              <form action="/api/admin/sector-backfill" method="POST">
-                <input type="hidden" name="market" value="US" />
-                <button
-                  type="submit"
-                  className="min-h-[40px] rounded-lg border border-gold bg-gold px-3.5 text-sm font-semibold text-bg hover:bg-gold-hover"
-                >
-                  Backfill US sectors
-                </button>
-              </form>
-            </div>
+            <a href={buildKiteLoginUrl()} className={goldBtn}>
+              {zerodhaSession ? "Reconnect Zerodha (10 seconds)" : "Connect Zerodha"}
+            </a>
           )}
-        </SettingRow>
+          <p className="mt-2.5 text-xs text-muted">Token expires: {formatIst(zerodhaSession?.expiresAt ?? null)}</p>
+          <MoreInfo>
+            India prices use the mock provider until Zerodha is connected. The Kite Connect plan is a paid ₹500/month
+            subscription (BRIEF.md §2) - this app never places orders through it, data access only.
+          </MoreInfo>
+        </SettingCard>
 
-        <SettingRow title="Data downloads">
-          <div className="flex flex-col gap-2.5">
+        <SettingCard
+          emoji="🔔"
+          title="Alert health"
+          help="Are your TradingView alerts reaching the site?"
+          status={health.missingThisWeek ? <StatusPill tone="bad">None this week</StatusPill> : health.rejectedThisWeek > 0 ? <StatusPill tone="warn">Some rejected</StatusPill> : <StatusPill tone="ok">Arriving</StatusPill>}
+          color={COLORS.alerts}
+          delay={60}
+        >
+          {health.missingThisWeek && (
+            <Notice tone="bad">
+              No alert has arrived yet this week (past Saturday 12:00 IST) - check TradingView&apos;s alert list and this
+              webhook&apos;s URL/secret.
+            </Notice>
+          )}
+          <dl className="grid grid-cols-2 gap-2.5">
             {[
-              { key: "alerts", label: "Alerts" },
-              { key: "trades", label: "My trades" },
-              { key: "sector-snapshots", label: "Sector snapshots" },
+              { k: "This week", v: String(health.acceptedThisWeek) },
+              { k: "Previous week", v: String(health.acceptedLastWeek) },
+              { k: "Rejected (this week)", v: String(health.rejectedThisWeek), neg: health.rejectedThisWeek > 0 },
+              { k: "Last alert", v: formatIst(health.lastAlertAt) },
             ].map((d) => (
-              <div key={d.key} className="flex flex-wrap items-center gap-2.5">
-                <span className="w-36 font-medium">{d.label}</span>
-                <a
-                  href={`/api/export/${d.key}?format=csv`}
-                  className="rounded-lg border border-border-strong bg-panel-alt px-3 py-1.5 text-sm font-medium hover:bg-panel"
-                >
-                  Download CSV
-                </a>
-                <a
-                  href={`/api/export/${d.key}?format=xlsx`}
-                  className="rounded-lg border border-border-strong bg-panel-alt px-3 py-1.5 text-sm font-medium hover:bg-panel"
-                >
-                  Download Excel
-                </a>
+              <div key={d.k} className="min-w-0 rounded-xl border border-border bg-panel-alt/70 p-3">
+                <dt className="text-xs text-muted">{d.k}</dt>
+                <dd className={`mt-0.5 truncate text-base font-semibold tabular-nums ${d.neg ? "text-neg" : ""}`}>{d.v}</dd>
               </div>
             ))}
-          </div>
-        </SettingRow>
+          </dl>
+        </SettingCard>
+      </div>
 
-        <SettingRow
-          title="Backups"
-          badge={
-            backupLog[0]?.status === "success" ? (
-              <span className="rounded-full border border-pos-border bg-pos-wash px-2 py-0.5 text-[11px] font-semibold text-pos">
-                Last backup OK
-              </span>
-            ) : backupLog[0]?.status === "failure" ? (
-              <span className="rounded-full border border-neg-border bg-neg-wash px-2 py-0.5 text-[11px] font-semibold text-neg">
-                Last backup failed
-              </span>
-            ) : null
-          }
-        >
-          {sp.backup === "ok" && (
-            <div className="mb-3 rounded-[10px] border border-pos-border bg-pos-wash px-4 py-2.5 text-sm font-medium text-pos">
-              Backup saved.
-            </div>
-          )}
-          {sp.backup === "error" && (
-            <div className="mb-3 rounded-[10px] border border-neg-border bg-neg-wash px-4 py-2.5 text-sm font-medium text-neg">
-              Backup failed - see the log below.
-            </div>
-          )}
-          <p className="mb-3 text-sm text-muted">
-            Every night at about 2 AM IST, every table is saved as one encrypted file in a private Vercel Blob store
-            (separate from the database), kept for {BACKUP_KEEP_DAYS} days. Vault document files are copied too. Files are
-            locked with your VAULT_ENC_KEY - keep a copy of that key in your password manager.
-          </p>
-          {!backupStorageReady && (
-            <p className="mb-3 rounded-lg border border-warn-border bg-warn-wash px-3 py-2 text-sm text-warn">
-              Not running yet: the private Blob store and CRON_SECRET still need adding in Vercel.
-            </p>
-          )}
-          {backupLog.length > 0 && (
-            <ul className="mb-3 divide-y divide-border rounded-lg border border-border text-sm">
-              {backupLog.map((b) => (
-                <li key={b.id} className="flex flex-wrap items-center gap-x-3 gap-y-0.5 px-3.5 py-2">
-                  <span className={b.status === "success" ? "text-pos" : b.status === "failure" ? "text-neg" : "text-muted"}>
-                    {b.status === "success" ? "✓" : b.status === "failure" ? "✗" : "…"}
-                  </span>
-                  <span className="font-medium">{formatIst(b.started_at)}</span>
-                  <span className="min-w-0 flex-1 truncate text-xs text-muted" title={b.detail ?? undefined}>
-                    {b.detail ?? "running"}
-                  </span>
-                </li>
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+      <SettingCard
+        emoji="🏷️"
+        title="Strategy tags"
+        help="Labels for your trades (like Breakout or Pullback), so you can see which setups work."
+        status={<StatusPill tone={strategyTags.length ? "ok" : "off"}>{strategyTags.length} tag{strategyTags.length === 1 ? "" : "s"}</StatusPill>}
+        color={COLORS.tags}
+        delay={90}
+      >
+        <StrategyTagsManager tags={strategyTags} />
+      </SettingCard>
+
+      <SettingCard
+        emoji="🧭"
+        title={`Unmapped symbols`}
+        help="Tickers from your alerts that don't have a price source yet."
+        status={unmapped.length === 0 ? <StatusPill tone="ok">All mapped</StatusPill> : <StatusPill tone="warn">{unmapped.length} unmapped</StatusPill>}
+        color={COLORS.symbols}
+        delay={120}
+      >
+        {unmapped.length === 0 ? (
+          <p className="text-sm text-muted">Nothing to do - every ticker seen so far has a price source.</p>
+        ) : (
+          <ul className="flex flex-col gap-1.5 text-sm">
+            {unmapped.map((s) => (
+              <li key={s.id} className="flex flex-wrap items-center gap-2.5">
+                <span className="rounded-full border border-border-strong bg-chip-neutral px-2.5 py-0.5 text-xs font-semibold text-muted">{s.market}</span>
+                <span className="font-medium">{s.tv_ticker}</span>
+                <span className="text-xs text-muted">({s.exchange}) - price unavailable until mapped</span>
+              </li>
+            ))}
+          </ul>
+        )}
+        <MoreInfo label="Why can't I edit these?">Editing a mapping (Kite/Yahoo symbol) is coming with the live-provider wiring.</MoreInfo>
+      </SettingCard>
+
+      </div>
+
+      <SettingCard
+        emoji="🧺"
+        title="Sector stock lists (India)"
+        help="Which stocks belong to each sector - used for the Sectors page's traded-value column. Refresh monthly."
+        status={<StatusPill tone={sectorsWithStocks === indiaSectors.length ? "ok" : "warn"}>{sectorsWithStocks}/{indiaSectors.length} sectors</StatusPill>}
+        color={COLORS.sectors}
+        delay={150}
+      >
+        {uploaded && (
+          <Notice tone="ok">
+            Saved {uploaded.count} stock{uploaded.count === 1 ? "" : "s"} for {uploaded.sector}.
+          </Notice>
+        )}
+        <form action="/api/sectors/constituents" method="POST" encType="multipart/form-data" className="flex flex-wrap items-end gap-2.5">
+          <input type="hidden" name="market" value="IN" />
+          <div className="min-w-0">
+            <label className="mb-1 block text-xs text-muted" htmlFor="sector-select">
+              Sector
+            </label>
+            <select id="sector-select" name="sector" required className={`${inputCls} max-w-full`}>
+              {indiaSectors.map((s) => (
+                <option key={s.id} value={s.display_name}>
+                  {s.display_name} {constituentCounts[s.display_name] ? `(${constituentCounts[s.display_name]})` : ""}
+                </option>
               ))}
-            </ul>
-          )}
-          {isOwner && (
-            <div className="flex flex-col gap-3">
-              <div className="flex flex-wrap gap-2.5">
-                <form action="/api/admin/backup/run" method="POST">
-                  <button
-                    type="submit"
-                    disabled={!backupStorageReady}
-                    className="min-h-[40px] rounded-lg border border-gold bg-gold px-3.5 text-sm font-semibold text-bg hover:bg-gold-hover disabled:opacity-60"
-                  >
-                    Back up now
-                  </button>
-                </form>
-                <a
-                  href="/api/admin/backup/export"
-                  className="flex min-h-[40px] items-center rounded-lg border border-border-strong bg-panel-alt px-3.5 text-sm font-medium hover:bg-panel"
-                >
-                  Download everything (.json)
+            </select>
+          </div>
+          <div className="min-w-0">
+            <label className="mb-1 block text-xs text-muted" htmlFor="csv-file">
+              CSV (one ticker per line)
+            </label>
+            <input id="csv-file" type="file" name="file" accept=".csv,text/csv,text/plain" required className={fileCls} />
+          </div>
+          <button type="submit" className={goldBtn}>
+            Upload
+          </button>
+        </form>
+        <p className="mt-2 text-xs text-muted">Replaces that sector&apos;s whole list.</p>
+
+        <Suspense fallback={<div className="mt-4 border-t border-border pt-4 text-xs text-muted">Checking sector symbols…</div>}>
+          <UnresolvedSectorSymbols email={session.email} q={sp.q} resolveStatus={sp.resolve} />
+        </Suspense>
+      </SettingCard>
+
+      <SettingCard
+        emoji="📥"
+        title="Import every sector at once"
+        help="One TradingView stock-screener export, split across all India sectors automatically."
+        badge={<StatusPill tone="off">Approximate</StatusPill>}
+        color={COLORS.directory}
+        delay={180}
+      >
+        {stockImportResult && !stockImportResult.ok && <Notice tone="bad">Import failed - check the server logs. Safe to try again.</Notice>}
+        {stockImportResult?.ok && (
+          <Notice tone="ok">
+            Populated {stockImportResult.sectorsPopulated} sector{stockImportResult.sectorsPopulated === 1 ? "" : "s"} with {stockImportResult.stocksImported} stocks
+            (from {stockImportResult.stocksParsed} rows in the file). {stockImportResult.unmapped} stock{stockImportResult.unmapped === 1 ? "" : "s"} had no
+            recognizable sector and were skipped.
+          </Notice>
+        )}
+        {!isOwner ? (
+          <p className="text-xs text-muted">Only the account owner can run this import.</p>
+        ) : (
+          <form action="/api/admin/sector-constituents-import" method="POST" encType="multipart/form-data" className="flex flex-wrap items-end gap-2.5">
+            <label htmlFor="directory-file" className="sr-only">
+              TradingView CSV
+            </label>
+            <input id="directory-file" type="file" name="file" accept=".csv,text/csv,text/plain" required className={fileCls} />
+            <button type="submit" className={goldBtn}>
+              Import
+            </button>
+          </form>
+        )}
+        <MoreInfo>
+          The file needs Symbol, Description and Sector columns. This is a best-effort mapping from TradingView&apos;s own
+          broad sector categories to these 28 NSE-index sectors - not official index membership, which this app has no
+          data source for - and it replaces each touched sector&apos;s whole list, same as the single-sector upload.
+        </MoreInfo>
+      </SettingCard>
+    </>
+  );
+
+  /* ─────────────────────────── Backups & data ─────────────────────────── */
+  const maintenance = (
+    <>
+      <TabHero
+        kicker="Backups & data"
+        title={backupsHealthy ? "Your data is backed up every night" : backupStorageReady ? "Backups are ready" : "Backups aren't running yet"}
+        art={<SafeArt running={backupStorageReady} />}
+      >
+        A locked copy of everything is saved each night, away from the database. You can also download your data any
+        time.
+      </TabHero>
+
+      <SettingCard
+        emoji="🗄️"
+        title="Nightly backups"
+        help={`About 2 AM IST every night, every table is saved as one encrypted file, kept for ${BACKUP_KEEP_DAYS} days. Vault documents are copied too.`}
+        status={
+          lastBackup?.status === "success" ? (
+            <StatusPill tone="ok">Last backup OK</StatusPill>
+          ) : lastBackup?.status === "failure" ? (
+            <StatusPill tone="bad">Last backup failed</StatusPill>
+          ) : !backupStorageReady ? (
+            <StatusPill tone="off">Not set up</StatusPill>
+          ) : undefined
+        }
+        color={COLORS.backups}
+      >
+        {sp.backup === "ok" && <Notice tone="ok">Backup saved.</Notice>}
+        {sp.backup === "error" && <Notice tone="bad">Backup failed - see the log below.</Notice>}
+        {!backupStorageReady && <Notice tone="warn">Not running yet: the private Blob store and CRON_SECRET still need adding in Vercel.</Notice>}
+        {backupLog.length > 0 && (
+          <ul className="mb-3 divide-y divide-border rounded-xl border border-border text-sm">
+            {backupLog.map((b) => (
+              <li key={b.id} className="flex flex-wrap items-center gap-x-3 gap-y-0.5 px-3.5 py-2">
+                <span className={b.status === "success" ? "text-pos" : b.status === "failure" ? "text-neg" : "text-muted"}>
+                  {b.status === "success" ? "✓" : b.status === "failure" ? "✗" : "…"}
+                </span>
+                <span className="font-medium">{formatIst(b.started_at)}</span>
+                <span className="min-w-0 flex-1 truncate text-xs text-muted" title={b.detail ?? undefined}>
+                  {b.detail ?? "running"}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+        {isOwner && (
+          <div className="flex flex-col gap-3">
+            <div className="flex flex-wrap gap-2.5">
+              <form action="/api/admin/backup/run" method="POST">
+                <button type="submit" disabled={!backupStorageReady} className={goldBtn}>
+                  Back up now
+                </button>
+              </form>
+              <a href="/api/admin/backup/export" className={plainBtn}>
+                Download everything (.json)
+              </a>
+            </div>
+            {storedBackups.length > 0 && (
+              <details className="set-more text-sm">
+                <summary className="inline-flex min-h-[32px] items-center gap-1.5 text-muted">
+                  <span className="set-more-arrow" aria-hidden="true">
+                    ▸
+                  </span>
+                  Saved backup files ({storedBackups.length})
+                </summary>
+                <ul className="mt-2 flex flex-wrap gap-2">
+                  {storedBackups.map((f) => {
+                    const date = f.pathname.replace(/^.*\//, "").replace(/\.mjb$/, "");
+                    return (
+                      <li key={f.pathname}>
+                        <a href={`/api/admin/backup/file?date=${date}`} className="inline-block rounded-md border border-border-strong bg-panel-alt px-2.5 py-1 font-mono text-xs hover:bg-panel">
+                          {date} · {Math.max(1, Math.round(f.size / 1024))} KB
+                        </a>
+                      </li>
+                    );
+                  })}
+                </ul>
+                <p className="mt-2 text-xs text-muted">
+                  Encrypted. Open one with <code>scripts/decrypt-backup.mjs</code>; put rows back with <code>scripts/restore-backup.mjs</code> (dry run unless
+                  you add --yes, never deletes).
+                </p>
+              </details>
+            )}
+          </div>
+        )}
+        <MoreInfo label="Keep your key safe">
+          Backups live in a private Vercel Blob store, separate from the database, and are locked with your VAULT_ENC_KEY.
+          Keep a copy of that key in your password manager - without it the files can&apos;t be opened.
+        </MoreInfo>
+      </SettingCard>
+
+      <SettingCard emoji="📊" title="Download your data" help="Open your alerts, trades or sector history in Excel." color={COLORS.downloads} delay={60}>
+        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+          {[
+            { key: "alerts", label: "Alerts", emoji: "🔔" },
+            { key: "trades", label: "My trades", emoji: "📈" },
+            { key: "sector-snapshots", label: "Sector snapshots", emoji: "🧭" },
+          ].map((d) => (
+            <div key={d.key} className="rounded-xl border border-border bg-panel-alt/70 p-3.5">
+              <div className="flex items-center gap-2 text-sm font-semibold">
+                <span aria-hidden="true">{d.emoji}</span>
+                {d.label}
+              </div>
+              <div className="mt-2.5 flex gap-2">
+                <a href={`/api/export/${d.key}?format=xlsx`} className="flex min-h-[40px] flex-1 items-center justify-center rounded-lg border border-gold-border bg-gold-wash px-2 text-xs font-semibold text-gold-light hover:bg-gold-wash-strong">
+                  Excel
+                </a>
+                <a href={`/api/export/${d.key}?format=csv`} className="flex min-h-[40px] flex-1 items-center justify-center rounded-lg border border-border-strong bg-panel px-2 text-xs font-medium hover:bg-panel-alt">
+                  CSV
                 </a>
               </div>
-              {storedBackups.length > 0 && (
-                <details className="text-sm">
-                  <summary className="cursor-pointer text-muted">
-                    Saved backup files ({storedBackups.length})
-                  </summary>
-                  <ul className="mt-2 flex flex-wrap gap-2">
-                    {storedBackups.map((f) => {
-                      const date = f.pathname.replace(/^.*\//, "").replace(/\.mjb$/, "");
-                      return (
-                        <li key={f.pathname}>
-                          <a
-                            href={`/api/admin/backup/file?date=${date}`}
-                            className="inline-block rounded-md border border-border-strong bg-panel-alt px-2.5 py-1 font-mono text-xs hover:bg-panel"
-                          >
-                            {date} · {Math.max(1, Math.round(f.size / 1024))} KB
-                          </a>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                  <p className="mt-2 text-xs text-muted">
-                    Encrypted. Open one with <code>scripts/decrypt-backup.mjs</code>; put rows back with{" "}
-                    <code>scripts/restore-backup.mjs</code> (dry run unless you add --yes, never deletes).
-                  </p>
-                </details>
-              )}
             </div>
-          )}
-        </SettingRow>
-      </CategorySection>
+          ))}
+        </div>
+      </SettingCard>
+
+      <SettingCard
+        emoji="⏪"
+        title="2-year sector history"
+        help="Fills in two years of weekly sector history so the trend numbers work before your own alerts have run that long. Safe to re-run."
+        color={COLORS.backfill}
+        delay={90}
+      >
+        {backfillResult && !backfillResult.ok && <Notice tone="bad">Backfill failed - check the server logs. Safe to try again.</Notice>}
+        {backfillResult?.ok && (
+          <Notice tone="ok">
+            {backfillResult.market}: backfilled {backfillResult.sectorsStored} sector{backfillResult.sectorsStored === 1 ? "" : "s"}, {backfillResult.weeksStored} weeks total.
+            {Boolean(backfillResult.sectorsUnresolved) && <> {backfillResult.sectorsUnresolved} sector(s) have no resolved symbol yet (see Trading data).</>}
+            {Boolean(backfillResult.sectorsNoData) && <> {backfillResult.sectorsNoData} sector(s) returned no price data - try again later.</>}
+          </Notice>
+        )}
+        {!isOwner ? (
+          <p className="text-xs text-muted">Only the account owner can run the backfill.</p>
+        ) : (
+          <div className="flex flex-wrap gap-2.5">
+            <form action="/api/admin/sector-backfill" method="POST">
+              <input type="hidden" name="market" value="IN" />
+              <button type="submit" className={goldBtn}>
+                🇮🇳 Backfill India sectors
+              </button>
+            </form>
+            <form action="/api/admin/sector-backfill" method="POST">
+              <input type="hidden" name="market" value="US" />
+              <button type="submit" className={goldBtn}>
+                🇺🇸 Backfill US sectors
+              </button>
+            </form>
+          </div>
+        )}
+        <MoreInfo>
+          Fetches 2 years of weekly index history (plus a 52-week warm-up for Mansfield RS) from Kite/Yahoo for every
+          sector with a resolved index symbol, and stores it as source=&quot;backfill&quot; so Δ4/Δ13/Δ26/Δ52 trend numbers
+          have real history (BRIEF.md §7.2). Never overwrites a week that already came from a real alert.
+        </MoreInfo>
+      </SettingCard>
+    </>
+  );
+
+  return (
+    <>
+      <DataFreshnessStrip {...freshness} />
+      <PageHeader title="Settings" subtitle="How My Journey looks, stays safe and gets its data - in plain words" />
+      <SettingsTabs fallback={fallbackTab(sp)} panels={{ overview, general, security, trading, maintenance }} />
     </>
   );
 }

@@ -12,7 +12,7 @@ const DOT: Record<Tone, string> = { ok: "bg-pos", warn: "bg-gold", bad: "bg-neg"
 const TEXT: Record<Tone, string> = { ok: "text-pos", warn: "text-gold-light", bad: "text-neg" };
 
 /** Status-page style health strip (think Vercel / Stripe status) at the top of Settings. */
-export function SystemStatus({ items }: { items: StatusItem[] }) {
+export function SystemStatus({ items, compact = false }: { items: StatusItem[]; compact?: boolean }) {
   const worst: Tone = items.some((i) => i.tone === "bad") ? "bad" : items.some((i) => i.tone === "warn") ? "warn" : "ok";
   const headline = worst === "ok" ? "All systems normal" : worst === "warn" ? "Running, a few things need a look" : "Needs attention";
   return (
@@ -24,7 +24,7 @@ export function SystemStatus({ items }: { items: StatusItem[] }) {
         </span>
         <h2 className={`text-sm font-semibold ${TEXT[worst]}`}>{headline}</h2>
       </div>
-      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+      <div className={`grid grid-cols-1 gap-2.5 sm:grid-cols-2 ${compact ? "" : "lg:grid-cols-4"}`}>
         {items.map((i) => (
           <a key={i.label} href={i.href} className="rounded-xl border border-border bg-panel-alt/60 px-3.5 py-3 transition-colors hover:border-gold-border">
             <div className="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted">

@@ -6,6 +6,7 @@ import { useMarketRegimes } from "@/lib/use-regime";
 import type { NavLayout } from "@/lib/db/schema-types";
 import { MobileDock } from "./mobile/MobileDock";
 import { PrivacyToggle } from "./PrivacyToggle";
+import { applyTheme, currentTheme } from "@/lib/theme-client";
 import { CommandPalette } from "./search/CommandPalette";
 import { NavSections } from "./sidebar/NavSections";
 import { NavLink } from "./sidebar/NavLink";
@@ -269,31 +270,9 @@ export function Sidebar({ siteName, email, navLayout }: SidebarProps) {
 }
 
 function ThemeToggleButton({ compact }: { compact: boolean }) {
-  const [theme, setTheme] = useState<"dark" | "light">("dark");
-
-  useEffect(() => {
-    // One-time sync from the <html data-theme> the root layout already set
-    // server-side - can't be a lazy initializer without a hydration mismatch.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setTheme((document.documentElement.getAttribute("data-theme") as "dark" | "light") ?? "dark");
-  }, []);
-
   function toggle() {
-    const next = theme === "dark" ? "light" : "dark";
-    setTheme(next);
-    document.documentElement.setAttribute("data-theme", next);
-    try {
-      document.cookie = `mj_theme=${next}; path=/; max-age=31536000; samesite=lax`;
-    } catch {
-      // ignore
-    }
-    fetch("/api/settings/theme", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ theme: next }),
-    }).catch(() => {
-      // best-effort; the cookie + DOM update already give instant feedback
-    });
+    // Read the live attribute so a change made on the Settings page is respected.
+    applyTheme(currentTheme() === "dark" ? "light" : "dark");
   }
 
   return (

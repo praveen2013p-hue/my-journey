@@ -3544,3 +3544,14 @@ Praveen: "I want the app should be working superfast." Follows PR 48 (Tokyo regi
 - **Sidebar**: drag-and-drop editor (dnd-kit) loads after the page is up (`components/sidebar/NavSections.tsx` shows identical static markup first). About 17 KB (gzip) less JavaScript before every page can respond.
 - **Page transition** shortened from ~520 ms to ~310 ms (same fade-and-rise). Clicks are ignored while a transition runs, so the old length made every page change feel slower.
 - Considered and **not done**: client router cache (`staleTimes.dynamic`) and hover prefetch, because a page revisited within the cache window could show figures from before an edit made on another page.
+
+## 2026-12-12 - Settings redesign (tabs, cartoons, plain-language cards)
+
+Praveen: "Compared to all the section, setting section does not seems so good. Work on that section."
+
+- **Five tabs** in the NPS / Mutual Funds / Net Worth style (nps.css tab pill, URL hash keeps the tab): Overview, You & look (`#general`), Security (`#security`), Trading data (`#trading`, old `#market-data` still opens it), Backups & data (`#maintenance`). Old links (`/settings#security` from the recovery-code login, backup and vault-encryption redirects) keep working. When there is no hash, a result in the query string picks the tab (`?backup=ok` opens Backups, `?zerodha=` opens Trading data, and so on) so the message is seen.
+- **Overview** = control-room cartoon, four jump cards with a status pill each, a 5-step safety checklist (own password, two-step on, vault encrypted, nightly backups OK, at most 5 signed-in devices) and the existing system-status strip.
+- **One card per setting**: emoji badge, one plain sentence, a status pill, the controls; long print moved into "How this works" fold-outs. Cartoons per tab (palette, shield with a ring that fills to the safety score, satellite dish, safe with files dropping in). Plain SVG + settings.css, every animation behind prefers-reduced-motion: no-preference, all aria-hidden.
+- **New "Look & feel" card**: theme (Dark/Light), hide money amounts (same switch as the sidebar eye), and an Animations row that reports the device's reduce-motion setting. Theme switching moved to `lib/theme-client.ts` so the sidebar button and this card stay in step.
+- Small fixes on the way: `?error=` and `?uploaded=` results now show a message (they were silently ignored); site name / birth year saves return to the You & look tab.
+- No database change; every form posts to the same routes as before.
