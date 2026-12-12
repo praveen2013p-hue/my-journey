@@ -12,20 +12,17 @@ import type {
   PersonalNoteWithBook,
 } from "@/lib/personal-space-data";
 import type { YearInReviewData } from "@/lib/year-in-review-data";
-import { AddBookModal } from "./AddBookModal";
-import { AddNoteModal } from "./AddNoteModal";
 import { CategorySummary, HomeSummary } from "./HomeSummary";
 import { HabitsView } from "./HabitsView";
 import { HomeView } from "./HomeView";
 import { DreamView } from "./DreamView";
 import { FinancialPlanView } from "./FinancialPlanView";
 import { JournalView } from "./JournalView";
-import { LibraryView } from "./LibraryView";
+import { BooksLibrary } from "./BooksLibrary";
 import { TravelView } from "./TravelView";
 import { LifeCategoryView } from "./LifeCategoryView";
 import { PersonalSpaceMasthead } from "./PersonalSpaceMasthead";
 import { PersonalMemoriesPanel } from "./PersonalMemoriesPanel";
-import { PersonalSpaceView } from "./PersonalSpaceView";
 import { YearInReviewView } from "./YearInReviewView";
 
 export type PersonalSpaceTab =
@@ -89,7 +86,6 @@ export function PersonalSpaceTabs({
   currentNetWorth: number | null;
 }) {
   const [tab, setTab] = useState<PersonalSpaceTab>("home");
-  const [booksView, setBooksView] = useState<"shelves" | "notes">("shelves");
   const searchParams = useSearchParams();
 
   const genreOptions = useMemo(
@@ -246,48 +242,12 @@ export function PersonalSpaceTabs({
       )}
 
       {tab === "books" && (
-        <>
-          <div className="flex flex-wrap items-center justify-between gap-2.5">
-            <div className="flex gap-1 rounded-full border border-border-strong bg-panel p-1">
-              {(
-                [
-                  ["shelves", "📚 Library shelves"],
-                  ["notes", "✎ Notes & highlights"],
-                ] as const
-              ).map(([key, label]) => (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => setBooksView(key)}
-                  className={`rounded-full px-4 py-1.5 text-sm font-medium transition-colors ${
-                    booksView === key
-                      ? "bg-gold text-bg"
-                      : "text-muted hover:text-text"
-                  }`}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-            <div className="flex gap-2.5">
-              <AddBookModal genreOptions={genreOptions} />
-              <AddNoteModal books={books} strategyTagNames={strategyTagNames} />
-            </div>
-          </div>
-          {booksView === "shelves" ? (
-            <LibraryView
-              books={books}
-              notes={notes}
-              strategyTagNames={strategyTagNames}
-            />
-          ) : (
-            <PersonalSpaceView
-              books={books}
-              notes={notes}
-              strategyTagNames={strategyTagNames}
-            />
-          )}
-        </>
+        <BooksLibrary
+          books={books}
+          notes={notes}
+          strategyTagNames={strategyTagNames}
+          genreOptions={genreOptions}
+        />
       )}
 
       {tab === "year_in_review" && <YearInReviewView data={yearInReview} />}

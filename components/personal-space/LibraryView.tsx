@@ -151,14 +151,17 @@ function ClothCover({ book, compact }: { book: BookRow; compact?: boolean }) {
 }
 
 /** The real cover when the book has one, else a generated cloth cover. */
-function BookCover({
+export function BookCover({
   book,
   className = "",
   compact = false,
+  hiRes = false,
 }: {
   book: BookRow;
   className?: string;
   compact?: boolean;
+  /** Small cloth lettering but the large cover image (library grid tiles). */
+  hiRes?: boolean;
 }) {
   const [failed, setFailed] = useState<string | null>(null);
   const url = book.cover_url && failed !== book.cover_url ? book.cover_url : null;
@@ -167,7 +170,7 @@ function BookCover({
       {url ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img
-          src={compact ? url : largeCoverUrl(url)}
+          src={compact && !hiRes ? url : largeCoverUrl(url)}
           alt={`Cover of ${book.title}`}
           loading="lazy"
           referrerPolicy="no-referrer"
@@ -340,34 +343,7 @@ function Shelves({
   );
 }
 
-function LibraryStats({ books }: { books: BookRow[] }) {
-  const year = new Date().getFullYear();
-  const finished = books.filter((b) => b.status === "finished");
-  const finishedThisYear = finished.filter((b) => readYear(b.finished_at) === year);
-  const pagesRead = finished.reduce((s, b) => s + (b.total_pages ?? 0), 0);
-  const rated = books.filter((b) => b.rating);
-  const avgRating = rated.length ? rated.reduce((s, b) => s + (b.rating ?? 0), 0) / rated.length : null;
-
-  const tiles: Array<[string, string]> = [
-    ["Volumes", String(books.length)],
-    ["Reading now", String(books.filter((b) => b.status === "reading").length)],
-    [`Finished in ${year}`, String(finishedThisYear.length)],
-    ["Pages read", pagesRead ? pagesRead.toLocaleString("en-IN") : "—"],
-    ["Avg rating", avgRating ? `${avgRating.toFixed(1)} ★` : "—"],
-  ];
-  return (
-    <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-5">
-      {tiles.map(([label, value]) => (
-        <div key={label} className="rounded-xl border border-border bg-panel px-4 py-3">
-          <p className="text-[11px] uppercase tracking-wider text-muted">{label}</p>
-          <p className="mt-0.5 font-serif text-2xl font-semibold">{value}</p>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-function BookDetail({
+export function BookDetail({
   book,
   notes,
   strategyTagNames,
@@ -376,14 +352,19 @@ function BookDetail({
   book: BookRow;
   notes: PersonalNoteWithBook[];
   strategyTagNames: string[];
-  onClose: () => void;
+  /** Shown as "Put back" when given; left out inside the detail sheet, which has its own close button. */
+  onClose?: () => void;
 }) {
   const pct =
     book.total_pages && book.current_page != null
       ? Math.min(100, Math.round((book.current_page / book.total_pages) * 100))
       : null;
   return (
-    <section className="mj-fade-in grid grid-cols-1 gap-5 rounded-2xl border border-border bg-panel p-5 md:grid-cols-[200px_1fr]">
+    <section
+      className={`mj-fade-in grid grid-cols-1 gap-5 md:grid-cols-[200px_1fr] ${
+        onClose ? "rounded-2xl border border-border bg-panel p-5" : "pb-5"
+      }`}
+    >
       <div className="mx-auto w-40 md:w-full">
         <BookCover book={book} />
       </div>
@@ -397,6 +378,7 @@ function BookDetail({
             <h3 className="font-serif text-3xl font-semibold leading-tight">{book.title}</h3>
             {book.author && <p className="text-sm text-muted">by {book.author}</p>}
           </div>
+          {onClose && (
           <button
             type="button"
             onClick={onClose}
@@ -405,6 +387,7 @@ function BookDetail({
           >
             ✕ Put back
           </button>
+          )}
         </div>
         {pct != null && book.status === "reading" && (
           <div>
@@ -429,21 +412,24 @@ function BookDetail({
   );
 }
 
-/** Books tab's library: books stand as spines on wooden shelves, grouped like a real library case. */
+/**
+ * The "Shelves" view of the Books library: books stand on wooden shelves,
+ * grouped like a real library case (covers face-out, spines, or the original
+ * classic shelves). Opening a book is handled by the parent (detail sheet).
+ */
 export function LibraryView({
   books,
-  notes,
-  strategyTagNames,
+  query,
+  selectedId,
+  onOpen,
 }: {
   books: BookRow[];
-  notes: PersonalNoteWithBook[];
-  strategyTagNames: string[];
+  query: string;
+  selectedId: string | null;
+  onOpen: (id: string) => void;
 }) {
   const [grouping, setGrouping] = useState<ShelfGrouping>("status");
   const [display, setDisplay] = useState<ShelfDisplay>("covers");
-  const [query, setQuery] = useState("");
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  const detailRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     try {
@@ -475,35 +461,20 @@ export function LibraryView({
     }
   }
 
-  function open(id: string) {
-    setSelectedId((cur) => (cur === id ? null : id));
-    requestAnimationFrame(() =>
-      detailRef.current?.scrollIntoView({
-        behavior: "smooth",
-        block: "nearest",
-      }),
-    );
-  }
-
-  const selected = books.find((b) => b.id === selectedId) ?? null;
-  const notesForSelected = selected ? notes.filter((n) => n.book_id === selected.id) : [];
-
   if (books.length === 0) {
-    return <EmptyState>Your library is empty. Add a book and it takes its place on the shelf.</EmptyState>;
+    return <EmptyState>Nothing on these shelves yet.</EmptyState>;
   }
 
   return (
     <div className="flex flex-col gap-4">
-      <LibraryStats books={books} />
-
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-1 rounded-full border border-border-strong bg-panel p-1 text-sm">
-          <span className="px-2 text-xs text-muted">Arrange by</span>
+        <div className="ps-scroll-row flex items-center gap-1 rounded-full border border-border-strong bg-panel p-1 text-sm">
+          <span className="shrink-0 px-2 text-xs text-muted">Arrange by</span>
           {(
             [
               ["status", "Reading status"],
               ["year", "Year read"],
-              ["genre", "Genre"],
+              ["genre", "Collection"],
               ["author", "Author"],
             ] as Array<[ShelfGrouping, string]>
           ).map(([key, label]) => (
@@ -511,7 +482,7 @@ export function LibraryView({
               key={key}
               type="button"
               onClick={() => chooseGrouping(key)}
-              className={`rounded-full px-3 py-1 font-medium transition-colors ${
+              className={`shrink-0 rounded-full px-3 py-1 font-medium transition-colors ${
                 grouping === key ? "bg-gold text-bg" : "text-muted hover:text-text"
               }`}
             >
@@ -519,62 +490,40 @@ export function LibraryView({
             </button>
           ))}
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center gap-1 rounded-full border border-border-strong bg-panel p-1 text-sm">
-            {(
-              [
-                ["covers", "Covers"],
-                ["spines", "Spines"],
-                ["classic", "Classic"],
-              ] as Array<[ShelfDisplay, string]>
-            ).map(([key, label]) => (
-              <button
-                key={key}
-                type="button"
-                onClick={() => chooseDisplay(key)}
-                className={`rounded-full px-3 py-1 font-medium transition-colors ${
-                  display === key ? "bg-gold text-bg" : "text-muted hover:text-text"
-                }`}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-          <input
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Find a book on the shelves…"
-            className="min-h-[38px] w-full rounded-full border border-border-strong bg-field px-4 text-sm text-text sm:w-64"
-          />
+        <div className="flex items-center gap-1 rounded-full border border-border-strong bg-panel p-1 text-sm">
+          {(
+            [
+              ["covers", "Covers"],
+              ["spines", "Spines"],
+              ["classic", "Classic"],
+            ] as Array<[ShelfDisplay, string]>
+          ).map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              onClick={() => chooseDisplay(key)}
+              className={`rounded-full px-3 py-1 font-medium transition-colors ${
+                display === key ? "bg-gold text-bg" : "text-muted hover:text-text"
+              }`}
+            >
+              {label}
+            </button>
+          ))}
         </div>
       </div>
 
-      <FindCovers books={books} />
-
       {grouping === "year" && <YearStrip books={books} />}
 
-      <Shelves books={books} grouping={grouping} display={display} query={query} selectedId={selectedId} onOpen={open} />
+      <Shelves books={books} grouping={grouping} display={display} query={query} selectedId={selectedId} onOpen={onOpen} />
       <p className="-mt-1 text-center text-xs text-muted">
         Tap a book to take it off the shelf. A red ribbon marks what you&apos;re reading now.
       </p>
-
-      <div ref={detailRef}>
-        {selected && (
-          <BookDetail
-            book={selected}
-            notes={notesForSelected}
-            strategyTagNames={strategyTagNames}
-            onClose={() => setSelectedId(null)}
-          />
-        )}
-      </div>
     </div>
   );
 }
 
 /** Books finished per year as a small bar chart; the busiest year is gold. */
-function YearStrip({ books }: { books: BookRow[] }) {
+export function YearStrip({ books }: { books: BookRow[] }) {
   const years = booksPerYear(books);
   const undated = books.filter((b) => b.status === "finished" && readYear(b.finished_at) == null).length;
   if (!years.length) {
@@ -708,7 +657,7 @@ function readSkipped(): Set<string> {
   }
 }
 
-function FindCovers({ books }: { books: BookRow[] }) {
+export function FindCovers({ books }: { books: BookRow[] }) {
   const router = useRouter();
   // Books already searched with no luck, or waved away with "Not now", don't keep the banner up.
   const [skipped, setSkipped] = useState<Set<string> | null>(null);
