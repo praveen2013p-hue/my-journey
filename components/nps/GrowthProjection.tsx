@@ -101,16 +101,16 @@ export function GrowthProjection({ base, entries }: { base: PlanBase; entries: N
           <svg viewBox={`0 0 ${W} ${H}`} className="mt-4 h-[180px] w-full" preserveAspectRatio="none" aria-hidden="true">
             <defs>
               <linearGradient id="nps-proj" x1="0" x2="0" y1="0" y2="1">
-                <stop offset="0%" stopColor="#5fae69" stopOpacity="0.45" />
-                <stop offset="100%" stopColor="#5fae69" stopOpacity="0.02" />
+                <stop offset="0%" stopColor="var(--chart-grow)" stopOpacity="0.45" />
+                <stop offset="100%" stopColor="var(--chart-grow)" stopOpacity="0.02" />
               </linearGradient>
             </defs>
             <polygon className="nps-grow-in" points={`0,${H} ${line} ${W},${H}`} fill="url(#nps-proj)" />
-            <polyline points={line} fill="none" stroke="#5fae69" strokeWidth="2.5" vectorEffect="non-scaling-stroke" />
-            <polyline points={putLine} fill="none" stroke="#a3a39e" strokeWidth="1.2" strokeDasharray="5 4" vectorEffect="non-scaling-stroke" />
+            <polyline points={line} fill="none" stroke="var(--chart-grow)" strokeWidth="2.5" vectorEffect="non-scaling-stroke" />
+            <polyline points={putLine} fill="none" stroke="var(--color-muted)" strokeWidth="1.2" strokeDasharray="5 4" vectorEffect="non-scaling-stroke" />
             {milestones.map((ms) => {
               const x = (ms.year / Math.max(1, m.yearsToExit)) * W;
-              return <line key={ms.amount} x1={x} x2={x} y1={0} y2={H} stroke="#c9a24a" strokeOpacity="0.5" strokeDasharray="2 4" vectorEffect="non-scaling-stroke" />;
+              return <line key={ms.amount} x1={x} x2={x} y1={0} y2={H} stroke="var(--color-gold)" strokeOpacity="0.5" strokeDasharray="2 4" vectorEffect="non-scaling-stroke" />;
             })}
           </svg>
           <div className="mt-1 flex justify-between text-[10px] text-muted">
@@ -118,7 +118,7 @@ export function GrowthProjection({ base, entries }: { base: PlanBase; entries: N
             <span>Age {m.exitAge}</span>
           </div>
           <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-muted">
-            <span className="flex items-center gap-1.5"><span className="h-2 w-4 rounded-sm bg-[#5fae69]" /> NPS value</span>
+            <span className="flex items-center gap-1.5"><span className="h-2 w-4 rounded-sm bg-[var(--chart-grow)]" /> NPS value</span>
             <span className="flex items-center gap-1.5"><span className="w-4 border-t border-dashed border-muted" /> Money put in only</span>
             <span className="flex items-center gap-1.5"><span className="h-3 border-l border-dashed border-gold" /> Milestone</span>
           </div>

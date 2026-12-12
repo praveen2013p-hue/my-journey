@@ -8,6 +8,7 @@ import {
   type IChartApi,
 } from "lightweight-charts";
 import { useEffect, useRef } from "react";
+import { cssVar, useLookVersion } from "@/lib/chart-colors";
 import { sma } from "@/lib/weinstein";
 
 export interface WeeklyChartBar {
@@ -25,41 +26,48 @@ export function WeeklyChart({
 }) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const chartRef = useRef<IChartApi | null>(null);
+  const lookVersion = useLookVersion();
 
   useEffect(() => {
     if (!containerRef.current) return;
+    const muted = cssVar("--color-muted", "#A3A39E");
+    const rule = cssVar("--color-border", "#2E3138");
+    const text = cssVar("--color-text", "#E8E6E1");
+    const stage = cssVar("--color-stage1", "#E6CF5C");
+    const vol = cssVar("--color-border-strong", "#3A3E46");
+    const warn = cssVar("--color-warn", "#E8923A");
 
     const chart = createChart(containerRef.current, {
       height: 220,
       layout: {
         background: { type: ColorType.Solid, color: "transparent" },
-        textColor: "#A3A39E",
+        textColor: muted,
         fontSize: 11,
       },
       grid: {
         vertLines: { visible: false },
-        horzLines: { color: "#2E3138" },
+        horzLines: { color: rule },
       },
-      rightPriceScale: { borderColor: "#2E3138" },
-      timeScale: { borderColor: "#2E3138" },
+      rightPriceScale: { borderColor: rule },
+      timeScale: { borderColor: rule },
       crosshair: { mode: 0 },
     });
     chartRef.current = chart;
 
     const priceSeries = chart.addSeries(LineSeries, {
-      color: "#E8E6E1",
+      color: text,
       lineWidth: 2,
       priceLineVisible: false,
       lastValueVisible: true,
     });
     const maSeries = chart.addSeries(LineSeries, {
-      color: "#E6CF5C",
+      color: stage,
       lineWidth: 1,
       priceLineVisible: false,
       lastValueVisible: false,
     });
     const volumeSeries = chart.addSeries(HistogramSeries, {
-      color: "#3A3E46",
+      color: vol,
       priceFormat: { type: "volume" },
       priceScaleId: "volume",
     });
@@ -76,13 +84,13 @@ export function WeeklyChart({
         .filter((d): d is { time: string; value: number } => d.value !== null),
     );
     volumeSeries.setData(
-      bars.map((b) => ({ time: b.weekEnding, value: b.volume, color: "#3A3E46" })),
+      bars.map((b) => ({ time: b.weekEnding, value: b.volume, color: vol })),
     );
 
     if (breakoutLevel !== null) {
       priceSeries.createPriceLine({
         price: breakoutLevel,
-        color: "#E8923A",
+        color: warn,
         lineWidth: 1,
         lineStyle: 2, // dashed
         axisLabelVisible: true,
@@ -104,7 +112,7 @@ export function WeeklyChart({
       chart.remove();
       chartRef.current = null;
     };
-  }, [bars, breakoutLevel]);
+  }, [bars, breakoutLevel, lookVersion]);
 
   return (
     <div>

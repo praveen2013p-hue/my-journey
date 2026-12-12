@@ -1,26 +1,24 @@
 "use client";
 
 import { useEffect } from "react";
-import type { Theme } from "@/lib/db/schema-types";
+import type { LookId } from "@/lib/looks";
+import { stampLook } from "@/lib/theme-client";
 
 /**
- * Reconciles <html data-theme> with the signed-in user's saved preference
- * (lib/db/settings.ts) - e.g. after signing in on a new device where the
- * `mj_theme` cookie doesn't match the DB yet. A plain effect, not a raw
- * `<script>` tag: Next 16's dev overlay flags inline scripts inside React
- * components ("never executed when rendering on the client"), and a
- * client component also actually re-runs this on every client-side
- * navigation, where a once-per-request script tag wouldn't.
+ * Reconciles <html data-theme / data-look> with the signed-in user's saved
+ * look (lib/db/settings.ts) - e.g. after signing in on a new device where the
+ * cookies don't match the DB yet. A plain effect, not a raw `<script>` tag:
+ * Next 16's dev overlay flags inline scripts inside React components, and a
+ * client component also re-runs this on client-side navigation.
  */
-export function SyncThemeFromSettings({ theme }: { theme: Theme }) {
+export function SyncThemeFromSettings({ look }: { look: LookId }) {
   useEffect(() => {
     try {
-      document.documentElement.setAttribute("data-theme", theme);
-      document.cookie = `mj_theme=${theme}; path=/; max-age=31536000; samesite=lax`;
+      stampLook(look);
     } catch {
       // ignore - worst case the root layout's cookie-based guess stands.
     }
-  }, [theme]);
+  }, [look]);
 
   return null;
 }

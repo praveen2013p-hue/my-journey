@@ -293,7 +293,7 @@ export default async function SettingsPage({
       tab: "general",
       emoji: "🎨",
       title: "You & look",
-      text: `Theme, privacy, site name, ${renamedCount ? `${renamedCount} renamed page${renamedCount === 1 ? "" : "s"}` : "page names"}, login quotes.`,
+      text: `Site look, privacy, site name, ${renamedCount ? `${renamedCount} renamed page${renamedCount === 1 ? "" : "s"}` : "page names"}, login quotes.`,
       tone: "ok",
       pill: `${activeQuotes} quotes`,
       color: COLORS.look,
@@ -382,7 +382,7 @@ export default async function SettingsPage({
       </TabHero>
       {errorNote?.tab === "general" && <Notice tone="bad">{errorNote.text}</Notice>}
 
-      <SettingCard emoji="🖌️" title="Look & feel" help="Theme, hiding amounts, and animations." color={COLORS.look}>
+      <SettingCard emoji="🖌️" title="Look & feel" help="Full-site look, hiding amounts, and animations." color={COLORS.look}>
         <LookAndFeel />
       </SettingCard>
 

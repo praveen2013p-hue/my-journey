@@ -4,6 +4,7 @@ import { AreaSeries, ColorType, createChart, LineSeries, type IChartApi, type Ti
 import { compactInr } from "@/lib/format-compact-inr";
 import { onPrivacyChange, privateFormatter } from "@/lib/privacy";
 import { useEffect, useRef } from "react";
+import { cssVar, useLookVersion, withAlpha } from "@/lib/chart-colors";
 
 export interface WealthGrowthPoint {
   /** "yyyy-mm-01" */
@@ -14,10 +15,6 @@ export interface WealthGrowthPoint {
   benchmark?: number | null;
 }
 
-function cssVar(name: string, fallback: string): string {
-  if (typeof window === "undefined") return fallback;
-  return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback;
-}
 
 /** Overview's "how my wealth is growing" chart - cumulative invested vs. actual portfolio value vs. the same cash flows in a Nifty 50 benchmark, over every month on record. */
 export function WealthGrowthChart({
@@ -30,6 +27,7 @@ export function WealthGrowthChart({
 }) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const chartRef = useRef<IChartApi | null>(null);
+  const lookVersion = useLookVersion();
 
   useEffect(() => {
     if (!containerRef.current) return;
@@ -37,6 +35,7 @@ export function WealthGrowthChart({
     const muted = cssVar("--color-muted", "#A3A39E");
     const line = cssVar("--color-row-border", "#2E3138");
     const gold = cssVar("--color-gold", "#C9A24A");
+    const bench = cssVar("--chart-bench", "#5B8DBE");
     const chart = createChart(containerRef.current, {
       height: 260,
       layout: {
@@ -63,19 +62,19 @@ export function WealthGrowthChart({
     const valueSeries = chart.addSeries(AreaSeries, {
       lineColor: gold,
       lineWidth: 2,
-      topColor: "rgba(201, 162, 74, 0.38)",
-      bottomColor: "rgba(201, 162, 74, 0.02)",
+      topColor: withAlpha(gold, 0.38),
+      bottomColor: withAlpha(gold, 0.02),
       priceLineVisible: false,
       lastValueVisible: true,
     });
     const investedSeries = chart.addSeries(LineSeries, {
-      color: "#A3A39E",
+      color: muted,
       lineWidth: 1,
       priceLineVisible: false,
       lastValueVisible: false,
     });
     const benchmarkSeries = chart.addSeries(LineSeries, {
-      color: "#5B8DBE",
+      color: bench,
       lineWidth: 1,
       lineStyle: 2, // dashed - visually distinct from the two solid lines
       priceLineVisible: false,
@@ -108,7 +107,7 @@ export function WealthGrowthChart({
       chart.remove();
       chartRef.current = null;
     };
-  }, [points]);
+  }, [points, lookVersion]);
 
   const hasBenchmark = points.some((p) => p.benchmark != null);
   return (
@@ -123,7 +122,7 @@ export function WealthGrowthChart({
         </span>
         {hasBenchmark && (
           <span className="flex items-center gap-1.5">
-            <span className="w-4 border-t border-dashed border-[#5B8DBE]" /> Same money in Nifty 50 (approx.)
+            <span className="w-4 border-t border-dashed border-[var(--chart-bench)]" /> Same money in Nifty 50 (approx.)
           </span>
         )}
       </div>

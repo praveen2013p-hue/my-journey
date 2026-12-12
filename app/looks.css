@@ -1,0 +1,257 @@
+/*
+ * Full-site looks (lib/looks.ts, Settings > You & look).
+ *
+ * Each look sits on a base mode (<html data-theme="dark|light">) and only
+ * re-points the design tokens from globals.css, so every page, card, table
+ * and chart follows without per-page work. On top of the tokens each look
+ * adds a quiet painted scene behind the pages (body::before), its own
+ * sidebar wash, and a small motif in every page hero.
+ *
+ * Classic Night / Classic Day are the original two themes and get nothing
+ * from this file.
+ */
+
+/* ───────────────────────── Emerald Forest (dark) ───────────────────────── */
+:root[data-look="forest"] {
+  /* Sky and ground of the page cartoons (Money city, MF snowball). */
+  --art-sky-top: #0f2a22;
+  --art-sky-bottom: #2f5444;
+  --art-ground: #10201a;
+
+  --color-bg: #0b1712;
+  --color-sidebar: #08120d;
+  --color-panel: #11211a;
+  --color-panel-alt: #0e1c15;
+  --color-field: #0a1611;
+  --color-border: #1f3a2c;
+  --color-border-strong: #2b4c3a;
+  --color-row-border: #183026;
+  --color-text: #edf4ea;
+  --color-muted: #a3b9a8;
+
+  --color-gold: #d9b45a;
+  --color-gold-light: #ebcf86;
+  --color-gold-hover: #f6e3ae;
+  --color-gold-wash: rgba(217, 180, 90, 0.12);
+  --color-gold-wash-strong: rgba(217, 180, 90, 0.18);
+  --color-gold-border: #7d6a32;
+
+  --color-pos: #5fd08f;
+  --color-pos-border: #2e7d55;
+  --color-pos-wash: rgba(95, 208, 143, 0.13);
+  --color-warn: #f0a35a;
+  --color-warn-border: #8a5a26;
+  --color-warn-wash: rgba(240, 163, 90, 0.12);
+  --color-neg: #f27a6e;
+  --color-neg-border: #8a3d36;
+  --color-neg-wash: rgba(242, 122, 110, 0.12);
+  --color-stage1: #e8d36a;
+  --color-stage1-border: #7a6e2a;
+  --color-stage1-wash: rgba(232, 211, 106, 0.1);
+  --color-chip-neutral: #16291f;
+
+  --metal-hi: #f8e7b0;
+  --metal-mid: #d9b45a;
+  --metal-lo: #9c7a2a;
+  --metal-ink: #13200f;
+  --chart-grow: #5fd08f;
+  --chart-blue: #7fc4d8;
+  --chart-band: #6fb7a0;
+  --chart-bench: #7fa8d8;
+
+  --scene: radial-gradient(60% 45% at 92% -8%, rgba(236, 207, 134, 0.16), transparent 70%),
+    radial-gradient(50% 40% at 10% 0%, rgba(95, 208, 143, 0.08), transparent 70%),
+    radial-gradient(80% 50% at 50% 115%, rgba(26, 77, 52, 0.55), transparent 70%);
+  --scene-art: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 260' preserveAspectRatio='none'%3E%3Cg fill='%23163a29' fill-opacity='.55'%3E%3Cpath d='M0 260V170l40-60 40 60 30-90 35 90 25-50 30 50 40-110 40 110 30-70 35 70 25-40 30 40 45-120 45 120 30-60 30 60 35-95 35 95 25-45 30 45 40-105 40 105 30-65 30 65 35-85 35 85 25-50 25 50 45-115 45 115 30-60 30 60 35-90 35 90 30-55 30 55 40-100 40 100 30-60 30 60 35-80 35 80 25-45 30 45 45-110 45 110 30-70 30 70 40-95 40 95V260z'/%3E%3C/g%3E%3Cg fill='%230f2b1e' fill-opacity='.8'%3E%3Cpath d='M0 260v-50l50-70 50 70 40-55 40 55 55-95 55 95 35-45 35 45 50-80 50 80 40-60 40 60 55-100 55 100 35-50 35 50 50-75 50 75 40-55 40 55 55-90 55 90 35-45 35 45 50-85 50 85 40-60 40 60 55-95 55 95 35-50 35 50 50-70 50 70V260z'/%3E%3C/g%3E%3Cg fill='%23ebcf86'%3E%3Ccircle cx='180' cy='120' r='2' opacity='.5'/%3E%3Ccircle cx='520' cy='70' r='1.6' opacity='.4'/%3E%3Ccircle cx='860' cy='110' r='2.2' opacity='.45'/%3E%3Ccircle cx='1210' cy='60' r='1.5' opacity='.4'/%3E%3Ccircle cx='1450' cy='130' r='2' opacity='.5'/%3E%3C/g%3E%3C/svg%3E");
+  --hero-motif: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 160'%3E%3Cg fill='none' stroke='%23d9b45a' stroke-width='1.4' stroke-linecap='round' opacity='.55'%3E%3Cpath d='M230 150C200 110 170 70 120 40'/%3E%3Cpath d='M196 106c-16-2-30 6-36 18 14 2 30-4 36-18zM172 78c-15-4-30 2-38 13 14 4 30 0 38-13zM146 56c-13-6-28-3-37 6 13 6 28 4 37-6zM205 120c4-15 0-30-10-38-4 14-1 30 10 38zM181 92c5-15 2-30-7-39-5 14-3 30 7 39zM156 66c6-14 4-29-4-38-6 13-5 29 4 38z' fill='%23d9b45a' fill-opacity='.12'/%3E%3C/g%3E%3Cg fill='%23ebcf86'%3E%3Ccircle cx='70' cy='40' r='7' fill-opacity='.18' stroke='%23ebcf86' stroke-opacity='.5'/%3E%3Ccircle cx='92' cy='70' r='5' fill-opacity='.14' stroke='%23ebcf86' stroke-opacity='.4'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+/* ───────────────────────── Golden Sunrise (light) ──────────────────────── */
+:root[data-look="sunrise"] {
+  /* Sky and ground of the page cartoons (Money city, MF snowball). */
+  --art-sky-top: #5b3a63;
+  --art-sky-bottom: #e7956a;
+  --art-ground: #3a2a3e;
+
+  --color-bg: #fff6ec;
+  --color-sidebar: #fffaf3;
+  --color-panel: #fffdf9;
+  --color-panel-alt: #fff1e1;
+  --color-field: #fffefb;
+  --color-border: #f0dcc3;
+  --color-border-strong: #e5c7a3;
+  --color-row-border: #f5e6d2;
+  --color-text: #2c1d13;
+  --color-muted: #7c6452;
+
+  --color-gold: #dc8a2f;
+  --color-gold-light: #b5611b;
+  --color-gold-hover: #964d10;
+  --color-gold-wash: rgba(220, 138, 47, 0.1);
+  --color-gold-wash-strong: rgba(220, 138, 47, 0.17);
+  --color-gold-border: #e8ad6c;
+
+  --color-pos: #2b8b52;
+  --color-pos-border: #6dbb8b;
+  --color-pos-wash: rgba(43, 139, 82, 0.1);
+  --color-warn: #c0670f;
+  --color-warn-border: #e2a462;
+  --color-warn-wash: rgba(192, 103, 15, 0.1);
+  --color-neg: #c9443f;
+  --color-neg-border: #e59a93;
+  --color-neg-wash: rgba(201, 68, 63, 0.09);
+  --color-stage1: #9a7d10;
+  --color-stage1-border: #d6bd5e;
+  --color-stage1-wash: rgba(154, 125, 16, 0.1);
+  --color-chip-neutral: #fbeada;
+
+  --metal-hi: #ffe2a8;
+  --metal-mid: #f0a043;
+  --metal-lo: #d06a24;
+  --metal-ink: #3a1d06;
+  --chart-grow: #2f9a5c;
+  --chart-blue: #3f86c4;
+  --chart-band: #e8956b;
+  --chart-bench: #4f7fb8;
+
+  --scene: radial-gradient(42% 38% at 88% -4%, rgba(255, 196, 110, 0.55), transparent 70%),
+    radial-gradient(30% 26% at 88% -4%, rgba(255, 236, 190, 0.8), transparent 70%),
+    radial-gradient(55% 40% at 0% 0%, rgba(255, 170, 150, 0.22), transparent 70%),
+    linear-gradient(180deg, #ffeedd 0%, #fff6ec 38%, #fff6ec 100%);
+  --scene-art: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 260' preserveAspectRatio='none'%3E%3Cpath d='M0 260V150c160-60 320-70 480-30s300 40 460-10 320-60 660 10v140z' fill='%23ffd9b0' fill-opacity='.6'/%3E%3Cpath d='M0 260v-70c200-50 380-40 560 0s360 30 540-10 340-40 500 0v80z' fill='%23f7c08e' fill-opacity='.45'/%3E%3Cpath d='M0 260v-30c260-30 520-20 800 0s560 10 800-10v40z' fill='%23cfd9a0' fill-opacity='.45'/%3E%3Cg fill='none' stroke='%23b5611b' stroke-opacity='.35' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M1150 70q8-8 16 0q8-8 16 0'/%3E%3Cpath d='M1205 50q6-6 12 0q6-6 12 0'/%3E%3Cpath d='M1105 95q5-5 10 0q5-5 10 0'/%3E%3C/g%3E%3C/svg%3E");
+  --hero-motif: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 160'%3E%3Cdefs%3E%3CradialGradient id='s' cx='.5' cy='.5' r='.5'%3E%3Cstop offset='0' stop-color='%23ffd27a'/%3E%3Cstop offset='1' stop-color='%23f0a043' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx='190' cy='150' r='80' fill='url(%23s)' opacity='.55'/%3E%3Ccircle cx='190' cy='150' r='34' fill='%23f6b55a' fill-opacity='.35'/%3E%3Cg stroke='%23dc8a2f' stroke-opacity='.45' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M190 96V74M152 112l-14-14M228 112l14-14M136 146h-20M244 146h20M166 101l-8-18M214 101l8-18'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+/* ───────────────────────── Moonlit Garden (dark) ───────────────────────── */
+:root[data-look="moonlit"] {
+  /* Sky and ground of the page cartoons (Money city, MF snowball). */
+  --art-sky-top: #141a46;
+  --art-sky-bottom: #383b72;
+  --art-ground: #171a36;
+
+  --color-bg: #0c1022;
+  --color-sidebar: #090c1a;
+  --color-panel: #141a31;
+  --color-panel-alt: #10152a;
+  --color-field: #0c1022;
+  --color-border: #252d4e;
+  --color-border-strong: #333c63;
+  --color-row-border: #1d2442;
+  --color-text: #eceaf6;
+  --color-muted: #a6aac6;
+
+  --color-gold: #e6cd8a;
+  --color-gold-light: #f1dca2;
+  --color-gold-hover: #f8eac2;
+  --color-gold-wash: rgba(230, 205, 138, 0.11);
+  --color-gold-wash-strong: rgba(230, 205, 138, 0.17);
+  --color-gold-border: #7c6e45;
+
+  --color-pos: #6fe0b8;
+  --color-pos-border: #2f7d68;
+  --color-pos-wash: rgba(111, 224, 184, 0.12);
+  --color-warn: #f2a66a;
+  --color-warn-border: #8a5a30;
+  --color-warn-wash: rgba(242, 166, 106, 0.12);
+  --color-neg: #f47d8c;
+  --color-neg-border: #8a3a4a;
+  --color-neg-wash: rgba(244, 125, 140, 0.12);
+  --color-stage1: #e9d77a;
+  --color-stage1-border: #7a6e2a;
+  --color-stage1-wash: rgba(233, 215, 122, 0.1);
+  --color-chip-neutral: #1a2140;
+
+  --metal-hi: #fbf0cf;
+  --metal-mid: #e6cd8a;
+  --metal-lo: #b49a58;
+  --metal-ink: #141832;
+  --chart-grow: #6fe0b8;
+  --chart-blue: #8fb4ff;
+  --chart-band: #a59bff;
+  --chart-bench: #8fb4ff;
+
+  --scene: radial-gradient(18% 22% at 86% 6%, rgba(251, 240, 207, 0.22), transparent 70%),
+    radial-gradient(45% 40% at 86% 6%, rgba(143, 180, 255, 0.12), transparent 70%),
+    radial-gradient(70% 45% at 20% 110%, rgba(111, 224, 184, 0.1), transparent 70%),
+    linear-gradient(180deg, #0f1430 0%, #0c1022 45%);
+  --scene-art: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 260' preserveAspectRatio='none'%3E%3Cg fill='%23122a2c' fill-opacity='.85'%3E%3Cpath d='M0 260v-40c40-30 70-90 90-150 10 60 30 110 70 140 30-50 50-110 60-170 15 70 40 130 80 170 25-40 45-80 55-130 15 50 35 90 70 120 30-60 50-120 60-180 15 80 45 140 90 180 20-40 40-70 50-110 15 40 35 70 65 95 30-50 55-110 65-160 15 60 40 110 80 150 25-30 45-70 55-120 15 50 40 90 75 115 30-55 50-115 60-175 15 70 45 130 85 170 25-35 45-70 55-110 15 45 35 80 70 105 30-50 55-110 65-160 15 60 40 120 80 160 20-30 40-60 50-100 15 40 35 70 60 90V260z'/%3E%3C/g%3E%3Cg fill='%236fe0b8'%3E%3Ccircle cx='140' cy='150' r='2.2' opacity='.6'/%3E%3Ccircle cx='410' cy='120' r='1.8' opacity='.5'/%3E%3Ccircle cx='690' cy='160' r='2.4' opacity='.55'/%3E%3Ccircle cx='980' cy='110' r='1.6' opacity='.5'/%3E%3Ccircle cx='1260' cy='150' r='2.2' opacity='.6'/%3E%3Ccircle cx='1500' cy='125' r='1.8' opacity='.5'/%3E%3C/g%3E%3C/svg%3E");
+  --scene-stars: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='300'%3E%3Cg fill='%23fff'%3E%3Ccircle cx='30' cy='40' r='.9' opacity='.6'/%3E%3Ccircle cx='120' cy='18' r='.7' opacity='.45'/%3E%3Ccircle cx='210' cy='70' r='1.1' opacity='.55'/%3E%3Ccircle cx='300' cy='30' r='.8' opacity='.4'/%3E%3Ccircle cx='380' cy='90' r='.9' opacity='.5'/%3E%3Ccircle cx='70' cy='150' r='.7' opacity='.35'/%3E%3Ccircle cx='170' cy='200' r='1' opacity='.45'/%3E%3Ccircle cx='260' cy='160' r='.7' opacity='.35'/%3E%3Ccircle cx='350' cy='230' r='.9' opacity='.4'/%3E%3Ccircle cx='20' cy='270' r='.8' opacity='.35'/%3E%3C/g%3E%3C/svg%3E");
+  --hero-motif: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 160'%3E%3Cpath d='M196 22a38 38 0 1 0 30 60 32 32 0 1 1-30-60z' fill='%23e6cd8a' fill-opacity='.28' stroke='%23f1dca2' stroke-opacity='.55' stroke-width='1.2'/%3E%3Cg fill='%23f1dca2'%3E%3Cpath d='M130 30l2 6 6 2-6 2-2 6-2-6-6-2 6-2z' opacity='.6'/%3E%3Cpath d='M150 70l1.4 4 4 1.4-4 1.4-1.4 4-1.4-4-4-1.4 4-1.4z' opacity='.45'/%3E%3Ccircle cx='110' cy='60' r='1.3' opacity='.5'/%3E%3C/g%3E%3Cg fill='none' stroke='%236fe0b8' stroke-opacity='.4' stroke-width='1.3' stroke-linecap='round'%3E%3Cpath d='M240 160c-30-20-50-40-60-70'/%3E%3Cpath d='M200 128c-12 2-22-4-26-14 12-2 22 4 26 14zM188 106c-12 0-20-8-22-18 11 0 20 7 22 18z' fill='%236fe0b8' fill-opacity='.1'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+/* ───────────────────────── Shared look layers ──────────────────────────── */
+
+/* Painted scene behind every page: sky glow + a silhouette along the bottom. */
+:root[data-look="forest"] body,
+:root[data-look="sunrise"] body,
+:root[data-look="moonlit"] body {
+  isolation: isolate;
+}
+:root[data-look="forest"] body::before,
+:root[data-look="sunrise"] body::before,
+:root[data-look="moonlit"] body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  /* Own compositor layer: painted once, never repainted on scroll. */
+  will-change: transform;
+  transform: translateZ(0);
+  /* Shorthand per layer: --scene holds several gradients, and a separate
+     background-size list would cycle over them. */
+  background:
+    var(--scene-art) bottom center / 100% clamp(140px, 26vh, 260px) no-repeat,
+    var(--scene-stars, linear-gradient(transparent, transparent)) top left / 420px 300px repeat,
+    var(--scene);
+}
+
+/* Cards float a touch above the scene so it never fights the numbers. */
+:root[data-look="forest"] .mj-wealth-card,
+:root[data-look="moonlit"] .mj-wealth-card {
+  box-shadow: 0 18px 40px -30px rgb(0 0 0 / 0.8);
+}
+:root[data-look="sunrise"] .mj-wealth-card,
+:root[data-look="sunrise"] .mj-page-hero {
+  box-shadow: 0 1px 0 rgb(255 255 255 / 0.7) inset, 0 18px 40px -30px rgb(180 100 30 / 0.35);
+}
+
+/* Each look's motif in the corner of every page hero. */
+:root[data-look="forest"] .mj-page-hero::before,
+:root[data-look="sunrise"] .mj-page-hero::before,
+:root[data-look="moonlit"] .mj-page-hero::before {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: min(300px, 45%);
+  height: 100%;
+  pointer-events: none;
+  background: var(--hero-motif) no-repeat right bottom / contain;
+}
+
+/* Sidebar: a wash of each look's light. */
+:root[data-look="forest"] .mj-sidebar {
+  background:
+    radial-gradient(120% 30% at 0% 0%, rgba(217, 180, 90, 0.16), transparent 60%),
+    radial-gradient(140% 40% at 50% 105%, rgba(46, 125, 85, 0.28), transparent 70%),
+    linear-gradient(180deg, #0c1c14 0%, var(--color-sidebar) 45%);
+}
+:root[data-look="sunrise"] .mj-sidebar {
+  background:
+    radial-gradient(120% 30% at 0% 0%, rgba(255, 196, 110, 0.4), transparent 60%),
+    radial-gradient(140% 40% at 50% 105%, rgba(255, 170, 150, 0.22), transparent 70%),
+    linear-gradient(180deg, #fff1df 0%, var(--color-sidebar) 40%);
+}
+:root[data-look="moonlit"] .mj-sidebar {
+  background:
+    radial-gradient(120% 30% at 0% 0%, rgba(230, 205, 138, 0.13), transparent 60%),
+    radial-gradient(140% 40% at 50% 105%, rgba(111, 224, 184, 0.12), transparent 70%),
+    var(--scene-stars) top left / 420px 300px repeat,
+    linear-gradient(180deg, #10163a 0%, var(--color-sidebar) 45%);
+}
+
+/* Phone top bar and dock pick up the same tint. */
+:root[data-look="forest"] .mj-topbar { background: color-mix(in srgb, #0c1c14 82%, transparent); }
+:root[data-look="sunrise"] .mj-topbar { background: color-mix(in srgb, #fff1df 85%, transparent); }
+:root[data-look="moonlit"] .mj-topbar { background: color-mix(in srgb, #10163a 82%, transparent); }

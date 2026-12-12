@@ -10,6 +10,7 @@ import { greetingNameForEmail } from "@/lib/auth/login-credentials";
 import { listActiveQuotes } from "@/lib/db/quotes";
 import { istClockNow, WELCOME_COOKIE, welcomeOpenStateNow, wordsForDate } from "@/lib/inspiration/daily";
 import { QUOTE_SEED } from "@/lib/quotes-seed";
+import { resolveLook } from "@/lib/looks";
 import { getAppSettings, getUserSettings, resolveNavLayout } from "@/lib/db/settings";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
@@ -29,7 +30,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   return (
     <LabelsProvider labels={navLayout.labels ?? {}}>
       <div className="flex min-h-screen w-full flex-col md:flex-row">
-        <SyncThemeFromSettings theme={userSettings.theme} />
+        <SyncThemeFromSettings look={resolveLook(navLayout.look, userSettings.theme)} />
         <WelcomeQuote initial={welcome} quotes={quotes} name={greetingNameForEmail(session.email)} todaysWords={todaysWords} />
         <Sidebar siteName={appSettings.site_name} email={session.email} navLayout={navLayout} />
         <PullToRefresh />
