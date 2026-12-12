@@ -58,7 +58,7 @@ export async function UnresolvedSectorSymbols({
               <> Where a likely Kite match was found, click it to confirm - no typing needed.</>
             )}
           </p>
-          <div className="flex flex-col gap-1.5">
+          <div className="flex flex-wrap gap-1.5">
             {unresolvedSectors.map((s) => {
               const candidates = s.market === "IN" ? (suggestionsBySector.get(s.display_name) ?? []) : [];
               return (

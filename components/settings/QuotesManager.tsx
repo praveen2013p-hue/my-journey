@@ -44,11 +44,7 @@ export function QuotesManager({ quotes }: { quotes: QuoteRow[] }) {
   }
 
   return (
-    <div className="p-5">
-      <h3 className="mb-3.5 text-sm font-semibold text-text">
-        Login page quotes ({quotes.filter((q) => q.active).length} active)
-      </h3>
-
+    <div>
       <form onSubmit={handleAdd} className="mb-4 flex flex-wrap items-end gap-2.5">
         <div className="flex-1" style={{ minWidth: 220 }}>
           <label htmlFor="quote-text" className="mb-1 block text-xs text-muted">

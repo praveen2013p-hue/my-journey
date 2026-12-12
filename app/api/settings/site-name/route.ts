@@ -15,5 +15,5 @@ export async function POST(request: Request): Promise<NextResponse> {
   }
 
   await updateSiteName(siteName.slice(0, 60));
-  return NextResponse.redirect(new URL("/settings", request.url), { status: 303 });
+  return NextResponse.redirect(new URL("/settings#general", request.url), { status: 303 });
 }
