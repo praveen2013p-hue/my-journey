@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { LifeEntryRow } from "@/lib/db/schema-types";
 import { destinationGradient } from "@/lib/personal-space/travel";
 import {
@@ -12,6 +12,7 @@ import {
   displayPath,
   folderNameProblem,
   folderOf,
+  inFolder,
   isWithin,
   joinPath,
   leafName,
@@ -138,28 +139,30 @@ function plural(n: number, word: string): string {
  * place right there, make a sub-folder, rename, move or delete it.
  */
 export function BucketFolders({
-  places,
   entries,
+  kindOf,
   allPaths,
   active,
-  unit,
+  createRequest,
   onSelect,
   onSavedChange,
   onAddTrip,
   onAddPlace,
 }: {
-  /** The current tab's places/trips (counts and collages). */
-  places: LifeEntryRow[];
-  /** Every travel entry, so rename/move/delete re-files all tabs. */
+  /** Every travel entry (trips and places, all tabs). */
   entries: LifeEntryRow[];
+  /** Planned trip, bucket-list place, or a trip already taken. */
+  kindOf: (e: LifeEntryRow) => EntryKind;
   allPaths: string[];
   active: string | null;
-  unit: "place" | "trip";
+  /** Bumped by the page's "Make a destination folder" button. */
+  createRequest: number;
   onSelect: (folder: string | null) => void;
   onSavedChange: (fn: (cur: string[]) => string[]) => void;
   onAddTrip: (folder: string | null) => void;
   onAddPlace: (folder: string | null) => void;
 }) {
+  const places = entries;
   const router = useRouter();
   const [mode, setMode] = useState<"idle" | "create" | "rename" | "move">(
     "idle",
@@ -167,14 +170,31 @@ export function BucketFolders({
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // The hero button asks for the create form at the top level.
+  useEffect(() => {
+    if (createRequest > 0) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setMode("create");
+      setDraft("");
+      setError(null);
+    }
+  }, [createRequest]);
 
-  const isUnsorted = active === UNSORTED;
-  const parent = isUnsorted ? null : active;
-  const tiles = isUnsorted ? [] : childFolders(places, allPaths, parent);
+  const parent = active;
+  const tiles = childFolders(places, allPaths, parent).filter(
+    (f) => f.path !== UNSORTED,
+  );
   const siblingNames = (of: string | null) =>
     childFolders([], allPaths, of).map((f) => f.name);
-  const crumbs = isUnsorted ? [] : pathParts(active);
-  const here = parent ? inCount(places, parent) : places.length;
+  const crumbs = pathParts(active);
+  const inside = parent ? places.filter((e) => isWithin(folderOf(e), parent)) : [];
+  const counts = countKinds(inside, kindOf);
+  const budget = inside
+    .filter((e) => kindOf(e) !== "past")
+    .reduce((sum, e) => sum + (e.cost ?? 0), 0);
+  const nextTrip = inside
+    .filter((e) => kindOf(e) === "trip" && e.start_date)
+    .sort((a, b) => (a.start_date ?? "").localeCompare(b.start_date ?? ""))[0];
   const subCount = parent
     ? allPaths.filter(
         (p) =>
@@ -284,7 +304,6 @@ export function BucketFolders({
     "ps-folder-tile group relative flex w-40 shrink-0 flex-col overflow-hidden rounded-2xl border text-left transition";
   const pill =
     "rounded-full border border-border-strong px-3.5 py-1.5 text-sm font-medium hover:bg-bg disabled:opacity-60";
-  const unitWord = unit === "trip" ? "trip" : "place";
 
   return (
     <div className="flex flex-col gap-3">
@@ -301,16 +320,8 @@ export function BucketFolders({
           }}
           className={`rounded-full px-2.5 py-1 ${active == null ? "bg-gold/15 font-semibold text-gold-light" : "text-muted hover:text-text"}`}
         >
-          ✦ All {unit === "trip" ? "trips" : "places"}
+          🧭 All destinations
         </button>
-        {isUnsorted && (
-          <>
-            <span className="text-muted">›</span>
-            <span className="rounded-full bg-gold/15 px-2.5 py-1 font-semibold text-gold-light">
-              🗂 {UNSORTED}
-            </span>
-          </>
-        )}
         {crumbs.map((seg, i) => {
           const path = crumbs.slice(0, i + 1).join("/");
           const last = i === crumbs.length - 1;
@@ -342,8 +353,7 @@ export function BucketFolders({
                 {folderIcon(parent)} {leafName(parent)}
               </span>
               <span className="mt-0.5 block font-sans text-sm font-normal text-muted sm:ml-2 sm:mt-0 sm:inline">
-                {plural(here, unitWord)}
-                {subCount ? ` · ${plural(subCount, "folder")}` : ""}
+                {kindSummary(counts, subCount) || "Empty so far: start planning below"}
               </span>
             </h3>
             <button
@@ -361,6 +371,30 @@ export function BucketFolders({
               ✦ Add a place here
             </button>
           </div>
+          {inside.length > 0 && (
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              {[
+                ["Trips planned", String(counts.trip)],
+                ["Places to see", String(counts.place)],
+                ["Budget", budget ? `₹${Math.round(budget).toLocaleString("en-IN")}` : "—"],
+                [
+                  "Next trip",
+                  nextTrip?.start_date
+                    ? new Date(`${nextTrip.start_date}T00:00:00`).toLocaleDateString("en-IN", {
+                        day: "numeric",
+                        month: "short",
+                        year: "numeric",
+                      })
+                    : "Not set",
+                ],
+              ].map(([k, v]) => (
+                <div key={k} className="rounded-xl border border-border bg-bg/60 px-3 py-2">
+                  <p className="text-[10px] uppercase tracking-wider text-muted">{k}</p>
+                  <p className="mt-0.5 text-sm font-semibold">{v}</p>
+                </div>
+              ))}
+            </div>
+          )}
           {mode === "rename" ? (
             <form
               onSubmit={(e) => {
@@ -458,8 +492,29 @@ export function BucketFolders({
         </div>
       )}
 
+      {/* No destinations yet: one big, clear starting point. */}
+      {parent == null && tiles.length === 0 && mode !== "create" && (
+        <button
+          type="button"
+          onClick={() => {
+            setMode("create");
+            setDraft("");
+            setError(null);
+          }}
+          className="ps-folder-tile flex flex-col items-center gap-2 rounded-2xl border border-dashed border-gold-border bg-panel/60 px-6 py-10 text-center hover:border-gold"
+        >
+          <span className="text-4xl" aria-hidden="true">🗺️</span>
+          <span className="font-serif text-2xl font-semibold">Make a destination folder</span>
+          <span className="max-w-md text-sm text-muted">
+            One folder per destination (India, Europe, Trek…). Inside it, plan
+            trips day by day, collect places, links and budget, and add more
+            folders (India › Kerala › Munnar).
+          </span>
+        </button>
+      )}
+
       {/* Folder tiles one level down */}
-      {!isUnsorted && (
+      {(parent != null || tiles.length > 0 || mode === "create") && (
         <div className="ps-folder-strip -mx-1 flex gap-3 overflow-x-auto px-1 pb-2">
           {tiles.map((f) => (
             <button
@@ -479,14 +534,10 @@ export function BucketFolders({
                   {folderIcon(f.name)} {f.name}
                 </p>
                 <p className="truncate text-xs text-muted">
-                  {f.count || f.subfolders
-                    ? [
-                        f.count ? plural(f.count, unitWord) : null,
-                        f.subfolders ? plural(f.subfolders, "folder") : null,
-                      ]
-                        .filter(Boolean)
-                        .join(" · ")
-                    : "Empty"}
+                  {kindSummary(
+                    countKinds(inFolder(places, f.path), kindOf),
+                    f.subfolders,
+                  ) || "Empty"}
                 </p>
               </div>
             </button>
@@ -503,7 +554,7 @@ export function BucketFolders({
                 autoFocus
                 value={draft}
                 onChange={(e) => setDraft(e.target.value)}
-                placeholder={parent ? `Folder in ${leafName(parent)}` : "Folder name"}
+                placeholder={parent ? `Folder in ${leafName(parent)}` : "Destination, e.g. India"}
                 aria-label="New folder name"
                 className="min-h-[36px] w-full rounded-lg border border-border-strong bg-field px-2 text-sm"
               />
@@ -534,8 +585,8 @@ export function BucketFolders({
               className={`${tile} items-center justify-center gap-1 border-dashed border-border-strong bg-panel/50 py-6 text-muted hover:border-gold hover:text-text`}
             >
               <span className="text-3xl leading-none">＋</span>
-              <span className="text-sm font-semibold">
-                {parent ? "New folder inside" : "New folder"}
+              <span className="px-2 text-center text-sm font-semibold">
+                {parent ? "New folder inside" : "Make a destination folder"}
               </span>
             </button>
           )}
@@ -560,6 +611,25 @@ export function BucketFolders({
       {error && <p className="text-sm text-neg">{error}</p>}
     </div>
   );
+}
+
+export type EntryKind = "trip" | "place" | "past";
+
+function countKinds(list: LifeEntryRow[], kindOf: (e: LifeEntryRow) => EntryKind) {
+  const c = { trip: 0, place: 0, past: 0 };
+  for (const e of list) c[kindOf(e)]++;
+  return c;
+}
+
+function kindSummary(c: Record<EntryKind, number>, folders: number): string {
+  return [
+    c.trip ? plural(c.trip, "trip") : null,
+    c.place ? plural(c.place, "place") : null,
+    c.past ? `${c.past} visited` : null,
+    folders ? plural(folders, "folder") : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
 }
 
 function inCount(list: LifeEntryRow[], path: string): number {
