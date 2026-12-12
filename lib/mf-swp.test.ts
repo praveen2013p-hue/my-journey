@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { monteCarlo, perpetualSwp, requiredSipForSwp, runPlan, type PlanInput } from "./mf-swp";
+import { monteCarlo, perpetualSwp, requiredSipForSwp, runPlan, swpCalculator, type PlanInput } from "./mf-swp";
 
 const base: PlanInput = { corpus: 1e7, sip: 0, sipStepUpPct: 0, growYears: 0, swpMonthly: 50000, swpStepUpPct: 0, swpYears: 30, returnPct: 10, swpReturnPct: 10 };
 
@@ -44,5 +44,52 @@ describe("monteCarlo", () => {
     const big = monteCarlo({ ...base, swpMonthly: 120000 }, 16, 200);
     expect(big.successPct).toBeLessThan(a.successPct);
     expect(a.bands[0].p50).toBeCloseTo(1e7, 0);
+  });
+});
+
+describe("swpCalculator (Withdrawal tab)", () => {
+  const input = { corpus: 1e7, monthly: 50000, returnPct: 10, years: 20, inflationPct: 6, stepUp: false };
+
+  it("matches runPlan for a flat withdrawal", () => {
+    const r = swpCalculator(input);
+    const p = runPlan({ ...base, swpYears: 20 });
+    expect(r.endValue).toBeCloseTo(p.endValue, 6);
+    expect(r.totalWithdrawn).toBeCloseTo(50000 * 240, 6);
+    expect(r.rows).toHaveLength(20);
+  });
+
+  it("final value in today's money divides by (1 + inflation)^years", () => {
+    const r = swpCalculator(input);
+    expect(r.finalToday).toBeCloseTo(r.endValue / Math.pow(1.06, 20), 6);
+    expect(r.rows[0].closingToday).toBeCloseTo(r.rows[0].closing / 1.06, 6);
+  });
+
+  it("a flat ₹50k in year 20 buys what ₹50k / 1.06^19 buys today", () => {
+    const r = swpCalculator(input);
+    expect(r.lastMonthly).toBe(50000);
+    expect(r.lastMonthlyToday).toBeCloseTo(50000 / Math.pow(1.06, 19), 4);
+    expect(r.totalWithdrawnToday).toBeLessThan(r.totalWithdrawn);
+  });
+
+  it("inflation step-up keeps the withdrawal's buying power flat", () => {
+    const r = swpCalculator({ ...input, stepUp: true });
+    expect(r.lastMonthly).toBeCloseTo(50000 * Math.pow(1.06, 19), 4);
+    expect(r.lastMonthlyToday).toBeCloseTo(50000, 4);
+    expect(r.totalWithdrawnToday).toBeCloseTo(50000 * 240, 2);
+    expect(r.endValue).toBeLessThan(swpCalculator(input).endValue);
+  });
+
+  it("zero inflation means today's money equals the plain number", () => {
+    const r = swpCalculator({ ...input, inflationPct: 0 });
+    expect(r.finalToday).toBeCloseTo(r.endValue, 6);
+    expect(r.totalWithdrawnToday).toBeCloseTo(r.totalWithdrawn, 6);
+  });
+
+  it("when the money runs out, the last monthly is from the last year paid", () => {
+    const r = swpCalculator({ ...input, corpus: 1e6, returnPct: 0, years: 5 });
+    expect(r.depletedAfterMonths).toBe(20);
+    expect(r.endValue).toBeCloseTo(0, 6);
+    expect(r.lastMonthly).toBe(50000);
+    expect(r.lastMonthlyToday).toBeCloseTo(50000 / 1.06, 4);
   });
 });

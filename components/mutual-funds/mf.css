@@ -19,6 +19,29 @@
   color: var(--color-gold-light);
 }
 
+/* Withdrawal tab: "From a portfolio | Plain calculator" toggle */
+.mf-seg {
+  display: inline-flex;
+  padding: 3px;
+  gap: 2px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 999px;
+  background: var(--color-panel-alt);
+}
+.mf-seg > button {
+  border-radius: 999px;
+  padding: 6px 12px;
+  min-height: 34px;
+  font-size: 13px;
+  color: var(--color-muted);
+  transition: background-color 0.2s, color 0.2s;
+}
+.mf-seg > button[aria-pressed="true"] {
+  background: var(--color-gold-wash);
+  color: var(--color-gold-light);
+  box-shadow: inset 0 0 0 1px var(--color-gold-border);
+}
+
 .mf-bar { height: 8px; border-radius: 999px; background: var(--color-panel-alt); overflow: hidden; }
 .mf-bar > span { display: block; height: 100%; border-radius: 999px; transform-origin: 0 50%; }
 
