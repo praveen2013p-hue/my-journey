@@ -1,17 +1,30 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
 import { Chip } from "@/components/Chip";
 import { EmptyState } from "@/components/EmptyState";
-import { buildTradeLog } from "@/lib/capital-ledger";
+import "@/components/nps/nps.css";
+import "./trades.css";
+import { buildTradeLog, splitTradeLog } from "@/lib/capital-ledger";
 import type { Market, TradeExecutionRow } from "@/lib/db/schema-types";
 import type { ClosedLot, OpenLot, UnmatchedSell } from "@/lib/fifo";
+import { daysBetween } from "@/lib/trade-stats";
 import { colorForSigned, formatMoney, formatPct } from "@/lib/format-money";
 import { InlineSellForm } from "./InlineSellForm";
 
-/** Status | Symbol | Buy date | Buy price | Sell date | Sell price | Qty | Fees | Return | Days | (actions) */
-const COLUMN_COUNT = 11;
+/** Column counts per tab - used for full-width rows (forms, details). */
+const OPEN_COLS = 8; // Symbol | Bought | Buy price | Qty held | Invested | Fees | Days held | actions
+const COMPLETED_COLS = 10; // Symbol | Bought | Buy price | Sold | Sell price | Qty | Fees | Return | Days | actions
+const FIX_COLS = 6; // Symbol | Sold | Sell price | Qty not matched | Fees | actions
+
+type TabId = "open" | "completed" | "fix";
+
+const TH = "whitespace-nowrap px-3 py-2.5 font-semibold";
+const TD = "whitespace-nowrap px-3 py-2.5";
+/** Symbol column stays put while the rest of the row scrolls sideways on a phone. */
+const STICKY = "sticky left-0 z-[1] bg-panel";
+const BTN = "rounded-md border border-border-strong bg-panel-alt px-2 py-1 text-xs font-medium hover:bg-panel";
 
 function fmtQty(value: number): string {
   return value.toLocaleString("en-US", { maximumFractionDigits: 4 });
@@ -138,6 +151,16 @@ function EditExecutionForm({ execution, onDone }: { execution: TradeExecutionRow
   );
 }
 
+function Stat({ label, value, tone, hint }: { label: string; value: ReactNode; tone?: string; hint?: string }) {
+  return (
+    <div className="min-w-0 rounded-lg border border-border bg-panel-alt px-2.5 py-2 sm:px-3">
+      <div className="truncate text-[10px] font-semibold uppercase tracking-wider text-muted">{label}</div>
+      <div className={`mt-0.5 break-words text-sm font-semibold tabular-nums sm:text-base ${tone ?? "text-text"}`}>{value}</div>
+      {hint && <div className="truncate text-[11px] text-muted">{hint}</div>}
+    </div>
+  );
+}
+
 export function TradeExecutionsTable({
   market,
   executions,
@@ -155,6 +178,7 @@ export function TradeExecutionsTable({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [sellingId, setSellingId] = useState<string | null>(null);
   const [detailsKey, setDetailsKey] = useState<string | null>(null);
+  const [chosenTab, setChosenTab] = useState<TabId | null>(null);
 
   async function handleDelete(id: string) {
     if (!confirm("Delete this execution? FIFO matching will be recomputed without it. This can't be undone.")) return;
@@ -162,237 +186,369 @@ export function TradeExecutionsTable({
     router.refresh();
   }
 
-  /**
-   * One raw execution's row(s) - used both for a buy still holding open
-   * quantity (with a Sell action) and for a completed trade's expanded
-   * Details (its underlying buy/sell, without one - selling further
-   * against an already fully-closed buy makes no sense).
-   */
-  function executionRows(execution: TradeExecutionRow, { withSell }: { withSell: boolean }) {
-    const isBuy = execution.side === "buy";
-    // A still-open buy (withSell: true - that's exactly the case where there's
-    // remaining qty to close) reads as "Trade Open," not "Buy" - "Buy" is a
-    // historical execution side, meaningful once a trade has actually closed
-    // (shown inside a Completed row's Details, withSell: false there). Its own
-    // gold chip (same "active/highlighted" accent as Breakouts' "New") keeps
-    // it visually distinct from both green Completed and red Unmatched.
-    const isOpen = isBuy && withSell;
-    const statusLabel = isOpen ? "Trade Open" : isBuy ? "Buy" : "Sell";
-    const statusVariant = isOpen ? "gold" : isBuy ? "green" : "red";
-    const out = [
-      <tr key={execution.id} className="border-b border-border/60">
-        <td className="whitespace-nowrap px-3 py-2.5">
-          <Chip variant={statusVariant}>{statusLabel}</Chip>
-        </td>
-        <td className="whitespace-nowrap px-3 py-2.5 font-semibold">{execution.symbol}</td>
-        <td className="whitespace-nowrap px-3 py-2.5">{isBuy ? execution.date : "—"}</td>
-        <td className="whitespace-nowrap px-3 py-2.5 text-right">
-          {isBuy ? formatMoney(market, execution.price) : "—"}
-        </td>
-        <td className="whitespace-nowrap px-3 py-2.5">{!isBuy ? execution.date : "—"}</td>
-        <td className="whitespace-nowrap px-3 py-2.5 text-right">
-          {!isBuy ? formatMoney(market, execution.price) : "—"}
-        </td>
-        <td className="whitespace-nowrap px-3 py-2.5 text-right">{fmtQty(execution.qty)}</td>
-        <td className="whitespace-nowrap px-3 py-2.5 text-right text-muted">
-          {execution.fees > 0 ? formatMoney(market, execution.fees) : "—"}
-        </td>
-        <td className="whitespace-nowrap px-3 py-2.5 text-right text-muted">—</td>
-        <td className="whitespace-nowrap px-3 py-2.5 text-right text-muted">—</td>
-        <td className="whitespace-nowrap px-3 py-2.5 text-right">
-          <div className="flex justify-end gap-2">
-            {withSell && (
-              <button
-                type="button"
-                onClick={() => {
-                  setEditingId(null);
-                  setSellingId(sellingId === execution.id ? null : execution.id);
-                }}
-                className="rounded-md border border-border-strong bg-panel-alt px-2 py-1 text-xs font-medium hover:bg-panel"
-              >
-                Sell
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={() => {
-                setSellingId(null);
-                setEditingId(editingId === execution.id ? null : execution.id);
-              }}
-              className="rounded-md border border-border-strong bg-panel-alt px-2 py-1 text-xs font-medium hover:bg-panel"
-            >
-              Edit
-            </button>
-            <button
-              type="button"
-              onClick={() => handleDelete(execution.id)}
-              className="rounded-md border border-border-strong bg-panel-alt px-2 py-1 text-xs font-medium text-neg hover:bg-panel"
-            >
-              Delete
-            </button>
-          </div>
-        </td>
-      </tr>,
-    ];
-    if (editingId === execution.id) {
-      out.push(
-        <tr key={`${execution.id}-edit`} className="border-b border-border/60">
-          <td colSpan={COLUMN_COUNT} className="px-3 py-2.5">
-            <EditExecutionForm execution={execution} onDone={() => setEditingId(null)} />
-          </td>
-        </tr>,
-      );
-    }
-    if (withSell && sellingId === execution.id) {
-      out.push(
-        <tr key={`${execution.id}-sell`} className="border-b border-border/60">
-          <td colSpan={COLUMN_COUNT} className="px-3 py-2.5">
-            <InlineSellForm
-              market={market}
-              symbol={execution.symbol}
-              defaultQty={execution.qty}
-              onDone={() => setSellingId(null)}
-            />
-          </td>
-        </tr>,
-      );
-    }
-    return out;
-  }
-
   if (executions.length === 0) {
     return <EmptyState>No trades logged yet. Add your first buy above.</EmptyState>;
   }
 
   const executionsById = new Map(executions.map((e) => [e.id, e]));
-  const rows = buildTradeLog(executions, closedLots, openLots, unmatchedSells);
+  const tabs = splitTradeLog(buildTradeLog(executions, closedLots, openLots, unmatchedSells));
+  const today = new Date().toISOString().slice(0, 10);
 
-  return (
-    <div className="overflow-x-auto rounded-xl border border-border bg-panel">
-      <table className="w-full border-collapse">
-        <thead>
-          <tr className="border-b border-border text-xs text-muted">
-            <th className="whitespace-nowrap px-3 py-2.5 text-left font-semibold">Status</th>
-            <th className="whitespace-nowrap px-3 py-2.5 text-left font-semibold">Symbol</th>
-            <th className="whitespace-nowrap px-3 py-2.5 text-left font-semibold">Buy date</th>
-            <th className="whitespace-nowrap px-3 py-2.5 text-right font-semibold">Buy price</th>
-            <th className="whitespace-nowrap px-3 py-2.5 text-left font-semibold">Sell date</th>
-            <th className="whitespace-nowrap px-3 py-2.5 text-right font-semibold">Sell price</th>
-            <th className="whitespace-nowrap px-3 py-2.5 text-right font-semibold">Qty</th>
-            <th className="whitespace-nowrap px-3 py-2.5 text-right font-semibold">Fees</th>
-            <th className="whitespace-nowrap px-3 py-2.5 text-right font-semibold">Return</th>
-            <th className="whitespace-nowrap px-3 py-2.5 text-right font-semibold">Days</th>
-            <th className="whitespace-nowrap px-3 py-2.5" />
-          </tr>
-        </thead>
-        <tbody>
-          {rows.flatMap((row) => {
-            if (row.kind === "completed") {
-              const lot = row.closedLot;
-              const key = `${lot.buyExecutionId}:${lot.sellExecutionId}:${lot.qty}:${lot.sellDate}`;
-              const expanded = detailsKey === key;
-              const buyExecution = executionsById.get(lot.buyExecutionId);
-              const sellExecution = executionsById.get(lot.sellExecutionId);
+  const tabList: Array<{ id: TabId; label: string; short: string; emoji: string; count: number }> = [
+    { id: "open", label: "Open positions", short: "Open", emoji: "📂", count: tabs.open.length },
+    { id: "completed", label: "Completed trades", short: "Completed", emoji: "✅", count: tabs.completed.length },
+    ...(tabs.unmatched.length > 0
+      ? [{ id: "fix" as const, label: "Needs a fix", short: "Fix", emoji: "⚠️", count: tabs.unmatched.length }]
+      : []),
+  ];
+  // Default: Open if anything is still held, else Completed. A chosen tab that
+  // disappears (the last unmatched sell got fixed) falls back the same way.
+  const fallback: TabId = tabs.open.length > 0 || tabs.completed.length === 0 ? "open" : "completed";
+  const active: TabId = chosenTab && tabList.some((t) => t.id === chosenTab) ? chosenTab : fallback;
+  const activeIndex = tabList.findIndex((t) => t.id === active);
 
-              const summaryRow = (
-                <tr key={key} className="border-b border-border/60">
-                  <td className="whitespace-nowrap px-3 py-2.5">
-                    <Chip variant="green">Completed</Chip>
-                  </td>
-                  <td className="whitespace-nowrap px-3 py-2.5 font-semibold">{lot.symbol}</td>
-                  <td className="whitespace-nowrap px-3 py-2.5">{lot.buyDate}</td>
-                  <td className="whitespace-nowrap px-3 py-2.5 text-right">{formatMoney(market, lot.buyPrice)}</td>
-                  <td className="whitespace-nowrap px-3 py-2.5">{lot.sellDate}</td>
-                  <td className="whitespace-nowrap px-3 py-2.5 text-right">{formatMoney(market, lot.sellPrice)}</td>
-                  <td className="whitespace-nowrap px-3 py-2.5 text-right">{fmtQty(lot.qty)}</td>
-                  <td className="whitespace-nowrap px-3 py-2.5 text-right text-muted">
-                    {lot.fees > 0 ? formatMoney(market, lot.fees) : "—"}
-                  </td>
-                  <td className={`whitespace-nowrap px-3 py-2.5 text-right ${colorForSigned(lot.pnlAbs)}`}>
-                    {formatMoney(market, lot.pnlAbs)} <span className="text-xs">({formatPct(lot.pnlPct)})</span>
-                  </td>
-                  <td className="whitespace-nowrap px-3 py-2.5 text-right">{lot.holdingDays}</td>
-                  <td className="whitespace-nowrap px-3 py-2.5 text-right">
-                    <button
-                      type="button"
-                      onClick={() => setDetailsKey(expanded ? null : key)}
-                      className="rounded-md border border-border-strong bg-panel-alt px-2 py-1 text-xs font-medium hover:bg-panel"
-                    >
-                      {expanded ? "Hide" : "Details"}
-                    </button>
-                  </td>
-                </tr>
-              );
+  function choose(id: TabId) {
+    setChosenTab(id);
+    setEditingId(null);
+    setSellingId(null);
+    setDetailsKey(null);
+  }
 
-              if (!expanded) return [summaryRow];
-              return [
-                summaryRow,
-                ...(buyExecution ? executionRows(buyExecution, { withSell: false }) : []),
-                ...(sellExecution ? executionRows(sellExecution, { withSell: false }) : []),
-              ];
-            }
+  function onTabKey(e: React.KeyboardEvent, i: number) {
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    e.preventDefault();
+    const next = (i + (e.key === "ArrowRight" ? 1 : tabList.length - 1)) % tabList.length;
+    choose(tabList[next].id);
+    document.getElementById(`trades-tab-${tabList[next].id}`)?.focus();
+  }
 
-            if (row.kind === "open") {
-              return executionRows(row.execution, { withSell: true });
-            }
+  function editRow(execution: TradeExecutionRow, cols: number) {
+    return (
+      <tr key={`${execution.id}-edit`} className="border-b border-border/60">
+        <td colSpan={cols} className="px-3 py-2.5">
+          <EditExecutionForm execution={execution} onDone={() => setEditingId(null)} />
+        </td>
+      </tr>
+    );
+  }
 
-            // row.kind === "unmatched_sell"
-            const rowsOut = [
-              <tr key={row.execution.id} className="border-b border-border/60">
-                <td className="whitespace-nowrap px-3 py-2.5">
-                  <Chip variant="red">Unmatched</Chip>
+  function editDeleteButtons(execution: TradeExecutionRow) {
+    return (
+      <>
+        <button
+          type="button"
+          onClick={() => {
+            setSellingId(null);
+            setEditingId(editingId === execution.id ? null : execution.id);
+          }}
+          className={BTN}
+        >
+          Edit
+        </button>
+        <button type="button" onClick={() => handleDelete(execution.id)} className={`${BTN} text-neg`}>
+          Delete
+        </button>
+      </>
+    );
+  }
+
+  /** A completed trade's underlying buy or sell, shown under Details. */
+  function underlyingLine(execution: TradeExecutionRow) {
+    const isBuy = execution.side === "buy";
+    return (
+      <div key={execution.id} className="flex flex-col gap-2">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm">
+          <Chip variant={isBuy ? "green" : "red"}>{isBuy ? "Buy" : "Sell"}</Chip>
+          <span className="text-muted">{execution.date}</span>
+          <span className="tabular-nums">
+            {fmtQty(execution.qty)} @ {formatMoney(market, execution.price)}
+          </span>
+          {execution.fees > 0 && (
+            <span className="text-xs text-muted">fees {formatMoney(market, execution.fees)}</span>
+          )}
+          <span className="ml-auto flex gap-2">{editDeleteButtons(execution)}</span>
+        </div>
+        {editingId === execution.id && <EditExecutionForm execution={execution} onDone={() => setEditingId(null)} />}
+      </div>
+    );
+  }
+
+  const openTable = (
+    <table className="w-full border-collapse">
+      <thead>
+        <tr className="border-b border-border text-xs text-muted">
+          <th className={`${TH} ${STICKY} text-left`}>Symbol</th>
+          <th className={`${TH} text-left`}>Bought on</th>
+          <th className={`${TH} text-right`}>Buy price</th>
+          <th className={`${TH} text-right`}>Qty held</th>
+          <th className={`${TH} text-right`}>Invested</th>
+          <th className={`${TH} text-right`}>Fees</th>
+          <th className={`${TH} text-right`}>Days held</th>
+          <th className={TH} />
+        </tr>
+      </thead>
+      <tbody>
+        {tabs.open.flatMap(({ execution, remainingQty }) => {
+          const partSold = remainingQty < execution.qty;
+          const out = [
+            <tr key={execution.id} className="border-b border-border/60">
+              <td className={`${TD} ${STICKY} font-semibold`}>
+                <span className="inline-flex items-center gap-2">
+                  <span className="h-2 w-2 shrink-0 rounded-full bg-gold" aria-hidden="true" />
+                  {execution.symbol}
+                </span>
+              </td>
+              <td className={TD}>{execution.date}</td>
+              <td className={`${TD} text-right`}>{formatMoney(market, execution.price)}</td>
+              <td className={`${TD} text-right tabular-nums`}>
+                {fmtQty(remainingQty)}
+                {partSold && <span className="ml-1 text-xs text-muted">of {fmtQty(execution.qty)}</span>}
+              </td>
+              <td className={`${TD} text-right`}>{formatMoney(market, remainingQty * execution.price)}</td>
+              <td className={`${TD} text-right text-muted`}>
+                {execution.fees > 0 ? formatMoney(market, execution.fees) : "—"}
+              </td>
+              <td className={`${TD} text-right`}>{daysBetween(execution.date, today)}</td>
+              <td className={`${TD} text-right`}>
+                <div className="flex justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingId(null);
+                      setSellingId(sellingId === execution.id ? null : execution.id);
+                    }}
+                    className={`${BTN} border-gold-border text-gold-light`}
+                  >
+                    Sell
+                  </button>
+                  {editDeleteButtons(execution)}
+                </div>
+              </td>
+            </tr>,
+          ];
+          if (editingId === execution.id) out.push(editRow(execution, OPEN_COLS));
+          if (sellingId === execution.id) {
+            out.push(
+              <tr key={`${execution.id}-sell`} className="border-b border-border/60">
+                <td colSpan={OPEN_COLS} className="px-3 py-2.5">
+                  <InlineSellForm
+                    market={market}
+                    symbol={execution.symbol}
+                    defaultQty={remainingQty}
+                    onDone={() => setSellingId(null)}
+                  />
                 </td>
-                <td className="whitespace-nowrap px-3 py-2.5 font-semibold">{row.execution.symbol}</td>
-                <td className="whitespace-nowrap px-3 py-2.5 text-muted">—</td>
-                <td className="whitespace-nowrap px-3 py-2.5 text-right text-muted">—</td>
-                <td className="whitespace-nowrap px-3 py-2.5">{row.execution.date}</td>
-                <td className="whitespace-nowrap px-3 py-2.5 text-right">
-                  {formatMoney(market, row.execution.price)}
-                </td>
-                <td className="whitespace-nowrap px-3 py-2.5 text-right">{fmtQty(row.unmatchedQty)}</td>
-                <td className="whitespace-nowrap px-3 py-2.5 text-right text-muted">
-                  {row.execution.fees > 0 ? formatMoney(market, row.execution.fees) : "—"}
-                </td>
-                <td className="whitespace-nowrap px-3 py-2.5 text-right text-muted">—</td>
-                <td className="whitespace-nowrap px-3 py-2.5 text-right text-muted">—</td>
-                <td className="whitespace-nowrap px-3 py-2.5 text-right">
-                  <div className="flex justify-end gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setEditingId(editingId === row.execution.id ? null : row.execution.id)}
-                      className="rounded-md border border-border-strong bg-panel-alt px-2 py-1 text-xs font-medium hover:bg-panel"
-                    >
-                      Edit
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleDelete(row.execution.id)}
-                      className="rounded-md border border-border-strong bg-panel-alt px-2 py-1 text-xs font-medium text-neg hover:bg-panel"
-                    >
-                      Delete
-                    </button>
+              </tr>,
+            );
+          }
+          return out;
+        })}
+      </tbody>
+    </table>
+  );
+
+  const completedTable = (
+    <table className="w-full border-collapse">
+      <thead>
+        <tr className="border-b border-border text-xs text-muted">
+          <th className={`${TH} ${STICKY} text-left`}>Symbol</th>
+          <th className={`${TH} text-left`}>Bought on</th>
+          <th className={`${TH} text-right`}>Buy price</th>
+          <th className={`${TH} text-left`}>Sold on</th>
+          <th className={`${TH} text-right`}>Sell price</th>
+          <th className={`${TH} text-right`}>Qty</th>
+          <th className={`${TH} text-right`}>Fees</th>
+          <th className={`${TH} text-right`}>Return</th>
+          <th className={`${TH} text-right`}>Days</th>
+          <th className={TH} />
+        </tr>
+      </thead>
+      <tbody>
+        {tabs.completed.flatMap(({ closedLot: lot }) => {
+          const key = `${lot.buyExecutionId}:${lot.sellExecutionId}:${lot.qty}:${lot.sellDate}`;
+          const expanded = detailsKey === key;
+          const buyExecution = executionsById.get(lot.buyExecutionId);
+          const sellExecution = executionsById.get(lot.sellExecutionId);
+          const out = [
+            <tr key={key} className="border-b border-border/60">
+              <td className={`${TD} ${STICKY} font-semibold`}>
+                <span className="inline-flex items-center gap-2">
+                  <span
+                    className={`h-2 w-2 shrink-0 rounded-full ${lot.pnlAbs >= 0 ? "bg-pos" : "bg-neg"}`}
+                    aria-hidden="true"
+                  />
+                  {lot.symbol}
+                </span>
+              </td>
+              <td className={TD}>{lot.buyDate}</td>
+              <td className={`${TD} text-right`}>{formatMoney(market, lot.buyPrice)}</td>
+              <td className={TD}>{lot.sellDate}</td>
+              <td className={`${TD} text-right`}>{formatMoney(market, lot.sellPrice)}</td>
+              <td className={`${TD} text-right tabular-nums`}>{fmtQty(lot.qty)}</td>
+              <td className={`${TD} text-right text-muted`}>{lot.fees > 0 ? formatMoney(market, lot.fees) : "—"}</td>
+              <td className={`${TD} text-right ${colorForSigned(lot.pnlAbs)}`}>
+                {formatMoney(market, lot.pnlAbs)} <span className="text-xs">({formatPct(lot.pnlPct)})</span>
+              </td>
+              <td className={`${TD} text-right`}>{lot.holdingDays}</td>
+              <td className={`${TD} text-right`}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditingId(null);
+                    setDetailsKey(expanded ? null : key);
+                  }}
+                  className={BTN}
+                >
+                  {expanded ? "Hide" : "Details"}
+                </button>
+              </td>
+            </tr>,
+          ];
+          if (expanded) {
+            out.push(
+              <tr key={`${key}-details`} className="border-b border-border/60 bg-panel-alt/40">
+                <td colSpan={COMPLETED_COLS} className="px-3 py-3">
+                  <div className="flex max-w-3xl flex-col gap-3">
+                    {buyExecution && underlyingLine(buyExecution)}
+                    {sellExecution && underlyingLine(sellExecution)}
                   </div>
                 </td>
               </tr>,
-            ];
-            if (editingId === row.execution.id) {
-              rowsOut.push(
-                <tr key={`${row.execution.id}-edit`} className="border-b border-border/60">
-                  <td colSpan={COLUMN_COUNT} className="px-3 py-2.5">
-                    <EditExecutionForm execution={row.execution} onDone={() => setEditingId(null)} />
-                  </td>
-                </tr>,
-              );
-            }
-            return rowsOut;
-          })}
-        </tbody>
-      </table>
-      <p className="px-3 py-2.5 text-xs text-muted">
-        A fully-closed trade shows once, as Completed, with the return you made and how many days you held it -
-        click Details to edit or delete the underlying buy/sell. An Unmatched sell means more was sold than was
-        ever bought - check for a missing or wrong buy entry.
-      </p>
+            );
+          }
+          return out;
+        })}
+      </tbody>
+    </table>
+  );
+
+  const fixTable = (
+    <table className="w-full border-collapse">
+      <thead>
+        <tr className="border-b border-border text-xs text-muted">
+          <th className={`${TH} ${STICKY} text-left`}>Symbol</th>
+          <th className={`${TH} text-left`}>Sold on</th>
+          <th className={`${TH} text-right`}>Sell price</th>
+          <th className={`${TH} text-right`}>Qty not matched</th>
+          <th className={`${TH} text-right`}>Fees</th>
+          <th className={TH} />
+        </tr>
+      </thead>
+      <tbody>
+        {tabs.unmatched.flatMap(({ execution, unmatchedQty }) => {
+          const out = [
+            <tr key={execution.id} className="border-b border-border/60">
+              <td className={`${TD} ${STICKY} font-semibold`}>{execution.symbol}</td>
+              <td className={TD}>{execution.date}</td>
+              <td className={`${TD} text-right`}>{formatMoney(market, execution.price)}</td>
+              <td className={`${TD} text-right tabular-nums`}>{fmtQty(unmatchedQty)}</td>
+              <td className={`${TD} text-right text-muted`}>
+                {execution.fees > 0 ? formatMoney(market, execution.fees) : "—"}
+              </td>
+              <td className={`${TD} text-right`}>
+                <div className="flex justify-end gap-2">{editDeleteButtons(execution)}</div>
+              </td>
+            </tr>,
+          ];
+          if (editingId === execution.id) out.push(editRow(execution, FIX_COLS));
+          return out;
+        })}
+      </tbody>
+    </table>
+  );
+
+  const { openSummary: os, completedSummary: cs } = tabs;
+
+  return (
+    <div className="flex flex-col gap-3">
+      <div
+        role="tablist"
+        aria-label="Trades"
+        className="nps-tabs"
+        style={{ "--nps-tab-count": tabList.length, "--nps-tab-index": activeIndex } as CSSProperties}
+      >
+        <span className="nps-tab-pill" aria-hidden="true" />
+        {tabList.map((t, i) => (
+          <button
+            key={t.id}
+            role="tab"
+            id={`trades-tab-${t.id}`}
+            aria-selected={active === t.id}
+            aria-controls={`trades-panel-${t.id}`}
+            tabIndex={active === t.id ? 0 : -1}
+            onClick={() => choose(t.id)}
+            onKeyDown={(e) => onTabKey(e, i)}
+            className="nps-tab trades-tab"
+          >
+            <span className="nps-tab-emoji" aria-hidden="true">
+              {t.emoji}
+            </span>
+            <span className="truncate">
+              <span className="sm:hidden">{t.short}</span>
+              <span className="max-sm:hidden">{t.label}</span>
+            </span>
+            <span className="rounded-full border border-border-strong bg-panel px-1.5 text-[11px] tabular-nums text-muted">
+              {t.count}
+            </span>
+          </button>
+        ))}
+      </div>
+
+      <div role="tabpanel" id={`trades-panel-${active}`} aria-labelledby={`trades-tab-${active}`} className="nps-panel flex flex-col gap-3" key={active}>
+        {active === "open" && (
+          <div className="grid grid-cols-3 gap-2">
+            <Stat label="Positions" value={os.positions} hint={`${os.symbols} stock${os.symbols === 1 ? "" : "s"}`} />
+            <Stat label="Invested" value={formatMoney(market, os.invested)} hint="at buy price" />
+            <Stat
+              label="Oldest"
+              value={
+                tabs.open.length
+                  ? `${Math.max(...tabs.open.map((r) => daysBetween(r.execution.date, today)))} d`
+                  : "—"
+              }
+              hint="days since buy"
+            />
+          </div>
+        )}
+        {active === "completed" && (
+          <div className="grid grid-cols-3 gap-2">
+            <Stat
+              label="Realised"
+              value={formatMoney(market, cs.realisedPnl)}
+              tone={colorForSigned(cs.realisedPnl)}
+              hint={`${cs.trades} trade${cs.trades === 1 ? "" : "s"}`}
+            />
+            <Stat
+              label="Win rate"
+              value={cs.winRatePct === null ? "—" : `${Math.round(cs.winRatePct)}%`}
+              tone={cs.winRatePct === null ? undefined : cs.winRatePct >= 50 ? "text-pos" : "text-warn"}
+              hint={`${cs.wins} won · ${cs.trades - cs.wins} lost`}
+            />
+            <Stat label="Avg hold" value={cs.avgDays === null ? "—" : `${cs.avgDays} d`} hint="days per trade" />
+          </div>
+        )}
+
+        {(active === "open" && tabs.open.length === 0) || (active === "completed" && tabs.completed.length === 0) ? (
+          <EmptyState>
+            {active === "open"
+              ? "Nothing open right now - every buy has been sold. Your closed trades are in Completed trades."
+              : "No completed trades yet. Once you sell a position it moves here with its return."}
+          </EmptyState>
+        ) : (
+          <div className="overflow-x-auto rounded-xl border border-border bg-panel">
+            {active === "open" ? openTable : active === "completed" ? completedTable : fixTable}
+          </div>
+        )}
+
+        <p className="px-1 text-xs text-muted">
+          {active === "open" &&
+            "Buys you still hold. If you sold part of a buy, only what's left shows here (\"of\" = the original qty); the sold part is in Completed trades. Sells match your oldest buy first (FIFO)."}
+          {active === "completed" &&
+            "Fully closed trades with the return you made and how many days you held them. Tap Details to edit or delete the underlying buy and sell."}
+          {active === "fix" &&
+            "More was sold than was ever bought for these - check for a missing or wrong buy entry, then fix or delete the sell."}
+        </p>
+      </div>
     </div>
   );
 }

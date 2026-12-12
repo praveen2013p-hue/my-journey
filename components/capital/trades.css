@@ -1,0 +1,10 @@
+/* Trades log tabs (Open positions / Completed trades). Reuses nps.css tabs;
+   on phones keep emoji, label and count on one line (nps.css stacks them). */
+@media (max-width: 639px) {
+  .nps-tab.trades-tab {
+    flex-direction: row;
+    gap: 6px;
+    min-height: 48px;
+    font-size: 13px;
+  }
+}
