@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { CashFlowRow, TradeExecutionRow } from "./db/schema-types";
 import {
   buildTradeLog,
+  splitTradeLog,
   computeCashBalance,
   computeEquity,
   computeMonthlyRealizedPnl,
@@ -381,3 +382,35 @@ function openLotAsPosition() {
     unrealizedPnlPct: null as number | null,
   };
 }
+
+describe("splitTradeLog", () => {
+  it("puts a part-sold buy's remainder in Open and its sold part in Completed, with correct totals", () => {
+    const buy = execution({ side: "buy", qty: 10, price: 100, date: "2026-01-01", symbol: "AAPL" });
+    const buy2 = execution({ side: "buy", qty: 5, price: 50, date: "2026-01-02", symbol: "MSFT" });
+    const sell = execution({ side: "sell", qty: 4, date: "2026-01-10" });
+    const oversold = execution({ side: "sell", qty: 3, date: "2026-01-12", symbol: "TSLA" });
+    const lotWin = closedLot({ buyExecutionId: buy.id, sellExecutionId: sell.id, qty: 4, pnlAbs: 80, holdingDays: 9 });
+    const lotLoss = closedLot({ buyExecutionId: buy.id, sellExecutionId: sell.id, qty: 1, pnlAbs: -20, holdingDays: 3 });
+    const rows = buildTradeLog(
+      [buy, buy2, sell, oversold],
+      [lotWin, lotLoss],
+      [
+        openLot({ buyExecutionId: buy.id, qty: 6, buyDate: "2026-01-01" }),
+        openLot({ buyExecutionId: buy2.id, qty: 5, buyDate: "2026-01-02" }),
+      ],
+      [unmatchedSell({ sellExecutionId: oversold.id, qty: 3 })],
+    );
+    const tabs = splitTradeLog(rows);
+    expect(tabs.open.map((r) => r.remainingQty).sort()).toEqual([5, 6]);
+    expect(tabs.completed).toHaveLength(2);
+    expect(tabs.unmatched).toHaveLength(1);
+    expect(tabs.openSummary).toEqual({ positions: 2, symbols: 2, invested: 850 });
+    expect(tabs.completedSummary).toEqual({ trades: 2, realisedPnl: 60, wins: 1, winRatePct: 50, avgDays: 6 });
+  });
+
+  it("empty log gives empty tabs and no win rate", () => {
+    const tabs = splitTradeLog([]);
+    expect(tabs.completedSummary.winRatePct).toBeNull();
+    expect(tabs.openSummary.invested).toBe(0);
+  });
+});

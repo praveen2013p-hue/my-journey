@@ -269,3 +269,50 @@ export function buildTradeLog(
   }
   return rows.sort((a, b) => (rowDate(a) < rowDate(b) ? 1 : rowDate(a) > rowDate(b) ? -1 : 0));
 }
+
+export interface TradeLogTabs {
+  open: Array<Extract<TradeLogRow, { kind: "open" }>>;
+  completed: Array<Extract<TradeLogRow, { kind: "completed" }>>;
+  unmatched: Array<Extract<TradeLogRow, { kind: "unmatched_sell" }>>;
+  openSummary: { positions: number; symbols: number; invested: number };
+  completedSummary: { trades: number; realisedPnl: number; wins: number; winRatePct: number | null; avgDays: number | null };
+}
+
+/**
+ * Splits the Trades log into its tabs (direct ask: "separate tab to see
+ * completed trade and not closed position trade"). Open = buys with quantity
+ * still held (FIFO remainder, so a part-sold buy is in Open for what's left
+ * and in Completed for what was sold); Completed = closed FIFO lots. Totals
+ * here use the same closed lots as the Capital overview's realised P&L.
+ */
+export function splitTradeLog(rows: TradeLogRow[]): TradeLogTabs {
+  const open: TradeLogTabs["open"] = [];
+  const completed: TradeLogTabs["completed"] = [];
+  const unmatched: TradeLogTabs["unmatched"] = [];
+  for (const row of rows) {
+    if (row.kind === "open") open.push(row);
+    else if (row.kind === "completed") completed.push(row);
+    else unmatched.push(row);
+  }
+  const invested = open.reduce((s, r) => s + r.remainingQty * r.execution.price, 0);
+  const realisedPnl = completed.reduce((s, r) => s + r.closedLot.pnlAbs, 0);
+  const wins = completed.filter((r) => r.closedLot.pnlAbs > 0).length;
+  const totalDays = completed.reduce((s, r) => s + r.closedLot.holdingDays, 0);
+  return {
+    open,
+    completed,
+    unmatched,
+    openSummary: {
+      positions: open.length,
+      symbols: new Set(open.map((r) => r.execution.symbol)).size,
+      invested: Math.round(invested * 100) / 100,
+    },
+    completedSummary: {
+      trades: completed.length,
+      realisedPnl: Math.round(realisedPnl * 100) / 100,
+      wins,
+      winRatePct: completed.length ? (wins / completed.length) * 100 : null,
+      avgDays: completed.length ? Math.round(totalDays / completed.length) : null,
+    },
+  };
+}
