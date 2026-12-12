@@ -20,11 +20,16 @@ import {
 import { compressImageToDataUrl } from "./LifeCategoryView";
 import { SavedLinksEditor } from "./SavedLinks";
 import { TripPlanTimeline, TripPlanner } from "./TripPlanner";
-import { BucketFolders, FolderSelect, moveToFolder } from "./BucketFolders";
+import {
+  BucketFolders,
+  FolderSelect,
+  moveToFolder,
+  type EntryKind,
+} from "./BucketFolders";
 import {
   allFolderPaths,
   canonicalPath,
-  displayPath,
+  leafName,
   folderOf,
   inFolder,
   isWithin,
@@ -804,6 +809,111 @@ function TripDetail({
   );
 }
 
+/**
+ * A destination folder opened: everything for that place in one page,
+ * trips being planned (day-by-day planner, budget, links), places to see
+ * someday, and trips already taken there. Sub-folders show on each card.
+ */
+function DestinationPlan({
+  folder,
+  trips,
+  places,
+  past,
+  today,
+  subLabel,
+  onOpen,
+  onAddTrip,
+  onAddPlace,
+}: {
+  folder: string;
+  trips: LifeEntryRow[];
+  places: LifeEntryRow[];
+  past: LifeEntryRow[];
+  today: string;
+  subLabel: (e: LifeEntryRow) => string | null;
+  onOpen: (id: string) => void;
+  onAddTrip: () => void;
+  onAddPlace: () => void;
+}) {
+  const name = leafName(folder);
+  const grid = "grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3";
+  const cards = (list: LifeEntryRow[]) => (
+    <div className={grid}>
+      {list.map((trip) => (
+        <TripCard
+          key={trip.id}
+          trip={trip}
+          today={today}
+          folderLabel={subLabel(trip)}
+          onOpen={() => onOpen(trip.id)}
+        />
+      ))}
+    </div>
+  );
+  const heading = (title: string, n: number, action?: React.ReactNode) => (
+    <div className="mb-3 flex flex-wrap items-center gap-3">
+      <h3 className="font-serif text-2xl font-semibold">{title}</h3>
+      <span className="text-sm text-muted">{n}</span>
+      <span className="h-px flex-1 bg-border" />
+      {action}
+    </div>
+  );
+  const addBtn = (label: string, onClick: () => void) => (
+    <button
+      type="button"
+      onClick={onClick}
+      className="rounded-full border border-border-strong px-3.5 py-1.5 text-sm font-medium hover:border-gold hover:bg-panel"
+    >
+      {label}
+    </button>
+  );
+  return (
+    <div className="mj-fade-in flex flex-col gap-7">
+      <section>
+        {heading("✈︎ Trips planned", trips.length, trips.length > 0 && addBtn("+ Plan another", onAddTrip))}
+        {trips.length ? (
+          cards(trips)
+        ) : (
+          <button
+            type="button"
+            onClick={onAddTrip}
+            className="flex w-full flex-col items-center gap-1.5 rounded-2xl border border-dashed border-gold-border bg-panel/60 px-6 py-8 text-center hover:border-gold"
+          >
+            <span className="font-serif text-xl font-semibold">Plan a trip to {name}</span>
+            <span className="max-w-md text-sm text-muted">
+              Dates, day-by-day plan (trains, flights, stays, timings), budget
+              that adds itself up, packing notes and links.
+            </span>
+          </button>
+        )}
+      </section>
+      <section>
+        {heading("✦ Places to see", places.length, places.length > 0 && addBtn("+ Add a place", onAddPlace))}
+        {places.length ? (
+          cards(places)
+        ) : (
+          <button
+            type="button"
+            onClick={onAddPlace}
+            className="flex w-full flex-col items-center gap-1.5 rounded-2xl border border-dashed border-border-strong bg-panel/40 px-6 py-6 text-center hover:border-gold"
+          >
+            <span className="font-semibold">Add a place you want to see in {name}</span>
+            <span className="text-sm text-muted">
+              No dates needed. Turn it into a trip when you&apos;re ready.
+            </span>
+          </button>
+        )}
+      </section>
+      {past.length > 0 && (
+        <section>
+          {heading("✓ Been there", past.length)}
+          {cards(past)}
+        </section>
+      )}
+    </div>
+  );
+}
+
 export function TravelView({ entries }: { entries: LifeEntryRow[] }) {
   const [today, setToday] = useState("");
   const [section, setSection] = useState<Section>("upcoming");
@@ -886,25 +996,20 @@ export function TravelView({ entries }: { entries: LifeEntryRow[] }) {
     () => allFolderPaths(entries, savedFolders),
     [entries, savedFolders],
   );
-  const foldered = section !== "past";
   const shownFolder =
-    !foldered || activeFolder == null
-      ? null
-      : activeFolder === UNSORTED
-        ? grouped[section].some((e) => !folderOf(e))
-          ? UNSORTED
-          : null
-        : folderPaths.some((p) => p === activeFolder)
-          ? activeFolder
-          : null;
+    activeFolder != null && folderPaths.some((p) => p === activeFolder)
+      ? activeFolder
+      : null;
+  const [createRequest, setCreateRequest] = useState(0);
+  const kindOf = (e: LifeEntryRow): EntryKind => {
+    const p = tripPhase(e, t);
+    return p === "bucket" ? "place" : p === "past" ? "past" : "trip";
+  };
 
-  const list =
-    foldered && shownFolder
-      ? inFolder(grouped[section], shownFolder)
-      : grouped[section];
-  // Inside a folder, cards from deeper sub-folders say where they sit.
+  const list = grouped[section];
+  // Inside a destination, cards from deeper sub-folders say where they sit.
   const subLabel = (trip: LifeEntryRow): string | null => {
-    if (!shownFolder || shownFolder === UNSORTED) return null;
+    if (!shownFolder) return null;
     const f = folderOf(trip);
     if (!f || !isWithin(f, shownFolder)) return null;
     const rest = pathParts(f).slice(pathParts(shownFolder).length);
@@ -912,7 +1017,7 @@ export function TravelView({ entries }: { entries: LifeEntryRow[] }) {
   };
   const addInFolder = (bucket: boolean, folder: string | null) => {
     setForm({ id: null, bucket, folder: folder === UNSORTED ? null : folder });
-    setSection(bucket ? "bucket" : "upcoming");
+    if (!folder) setSection(bucket ? "bucket" : "upcoming");
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
@@ -957,18 +1062,31 @@ export function TravelView({ entries }: { entries: LifeEntryRow[] }) {
           <button
             type="button"
             onClick={() => {
-              setForm({ id: null, bucket: false });
-              setSection("upcoming");
+              setActiveFolder(null);
+              setCreateRequest((n) => n + 1);
+              document
+                .getElementById("travel-destinations")
+                ?.scrollIntoView({ behavior: "smooth", block: "start" });
             }}
             className="min-h-[42px] rounded-full bg-[#e3c173] px-5 text-sm font-semibold text-[#2a1d05] shadow-lg hover:bg-[#f1d898]"
+          >
+            📁 Make a destination folder
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setForm({ id: null, bucket: false, folder: shownFolder });
+              if (!shownFolder) setSection("upcoming");
+            }}
+            className="min-h-[42px] rounded-full border border-white/40 bg-white/10 px-5 text-sm font-semibold text-white backdrop-blur hover:bg-white/20"
           >
             + Plan a trip
           </button>
           <button
             type="button"
             onClick={() => {
-              setForm({ id: null, bucket: true });
-              setSection("bucket");
+              setForm({ id: null, bucket: true, folder: shownFolder });
+              if (!shownFolder) setSection("bucket");
             }}
             className="min-h-[42px] rounded-full border border-white/40 bg-white/10 px-5 text-sm font-semibold text-white backdrop-blur hover:bg-white/20"
           >
@@ -996,17 +1114,47 @@ export function TravelView({ entries }: { entries: LifeEntryRow[] }) {
           trip={editing}
           bucket={form.bucket}
           folders={folderPaths}
-          defaultFolder={
-            form.folder !== undefined
-              ? form.folder
-              : shownFolder === UNSORTED
-                ? null
-                : shownFolder
-          }
+          defaultFolder={form.folder !== undefined ? form.folder : shownFolder}
           onClose={() => setForm(null)}
         />
       )}
 
+      <section id="travel-destinations" className="flex scroll-mt-24 flex-col gap-3">
+        <div className="flex items-baseline justify-between gap-3">
+          <h3 className="font-serif text-2xl font-semibold">My destinations</h3>
+          <span className="hidden text-xs text-muted sm:inline">
+            Plan everything for a place inside its folder
+          </span>
+        </div>
+        <BucketFolders
+          entries={entries}
+          kindOf={kindOf}
+          allPaths={folderPaths}
+          active={shownFolder}
+          createRequest={createRequest}
+          onSelect={(f) =>
+            setActiveFolder(f == null ? null : canonicalPath(f, folderPaths))
+          }
+          onSavedChange={updateSaved}
+          onAddTrip={(f) => addInFolder(false, f)}
+          onAddPlace={(f) => addInFolder(true, f)}
+        />
+      </section>
+
+      {shownFolder ? (
+        <DestinationPlan
+          folder={shownFolder}
+          trips={inFolder(grouped.upcoming, shownFolder)}
+          places={inFolder(grouped.bucket, shownFolder)}
+          past={inFolder(grouped.past, shownFolder)}
+          today={t}
+          subLabel={subLabel}
+          onOpen={setOpenId}
+          onAddTrip={() => addInFolder(false, shownFolder)}
+          onAddPlace={() => addInFolder(true, shownFolder)}
+        />
+      ) : (
+      <>
       <div className="flex gap-1 self-start rounded-full border border-border-strong bg-panel p-1">
         {tabs.map(([key, label, n]) => (
           <button
@@ -1020,36 +1168,13 @@ export function TravelView({ entries }: { entries: LifeEntryRow[] }) {
         ))}
       </div>
 
-      {foldered &&
-        (grouped[section].length > 0 || folderPaths.length > 0) && (
-          <BucketFolders
-            places={grouped[section]}
-            entries={entries}
-            allPaths={folderPaths}
-            active={shownFolder}
-            unit={section === "bucket" ? "place" : "trip"}
-            onSelect={(f) =>
-              setActiveFolder(
-                f == null || f === UNSORTED ? f : canonicalPath(f, folderPaths),
-              )
-            }
-            onSavedChange={updateSaved}
-            onAddTrip={(f) => addInFolder(false, f)}
-            onAddPlace={(f) => addInFolder(true, f)}
-          />
-        )}
-
       {list.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-border bg-panel/60 px-6 py-12 text-center">
           <p className="font-serif text-2xl">
             {section === "upcoming"
-              ? shownFolder
-                ? `No trips planned in ${displayPath(shownFolder)} yet.`
-                : "No trips on the calendar."
+              ? "No trips on the calendar."
               : section === "bucket"
-                ? shownFolder
-                  ? `Nothing in ${displayPath(shownFolder)} yet.`
-                  : "Your bucket list is empty."
+                ? "Your bucket list is empty."
                 : "No past trips yet."}
           </p>
           <p className="mt-1 text-sm text-muted">
@@ -1059,7 +1184,7 @@ export function TravelView({ entries }: { entries: LifeEntryRow[] }) {
           </p>
           <button
             type="button"
-            onClick={() => addInFolder(section === "bucket", shownFolder)}
+            onClick={() => addInFolder(section === "bucket", null)}
             className="mt-4 min-h-[40px] rounded-full border border-gold bg-gold px-5 text-sm font-semibold text-bg hover:bg-gold-hover"
           >
             {section === "bucket"
@@ -1103,6 +1228,9 @@ export function TravelView({ entries }: { entries: LifeEntryRow[] }) {
             />
           ))}
         </div>
+      )}
+
+      </>
       )}
 
       {open && (
