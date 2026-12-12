@@ -26,20 +26,22 @@ describe("buildTradeScorecard", () => {
   it("is empty-safe", () => {
     const s = buildTradeScorecard([]);
     expect(s.trades).toBe(0);
-    expect(s.winRatePct).toBeNull();
+    expect(s.avgReturnPct).toBeNull();
+    expect(s.avgHoldDays).toBeNull();
     expect(s.profitFactor).toBeNull();
     expect(s.streak).toBe(0);
     expect(s.curve).toEqual([]);
   });
 
-  it("computes win rate, averages, profit factor and the equity curve in sell-date order", () => {
+  it("computes average return and days held, averages, profit factor and the equity curve in sell-date order", () => {
     const s = buildTradeScorecard([
       lot("2026-03-01", -50, -5, 3),
       lot("2026-01-01", 200, 20, 10),
       lot("2026-02-01", 100, 10, 6),
     ]);
     expect(s.trades).toBe(3);
-    expect(s.winRatePct).toBeCloseTo(66.67, 1);
+    expect(s.avgReturnPct).toBeCloseTo(8.33, 2);
+    expect(s.avgHoldDays).toBeCloseTo(6.33, 2);
     expect(s.avgWinPct).toBe(15);
     expect(s.avgLossPct).toBe(-5);
     expect(s.profitFactor).toBe(6);
