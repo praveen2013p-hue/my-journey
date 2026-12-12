@@ -832,3 +832,29 @@ p { text-wrap: pretty; }
 @media (prefers-reduced-motion: reduce) {
   .mj-bar-grow { animation: none; }
 }
+
+/* Form sheets (components/mobile/FormSheet.tsx). The sheet covers only the
+   part of the screen you can see: with the phone keyboard open that is the
+   area above it (set from visualViewport), so every field can be scrolled to. */
+.mj-sheet {
+  top: var(--mj-sheet-top, 0px);
+  height: var(--mj-sheet-h, 100dvh);
+  -webkit-overflow-scrolling: touch;
+}
+.mj-sheet-panel {
+  animation: mj-sheet-in 0.28s var(--mj-ease-out) both;
+}
+@keyframes mj-sheet-in {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mj-sheet-panel { animation: none; }
+}
+
+/* iPhone Safari zooms the whole page in when you tap a field whose text is
+   under 16px (ours are 14px), which left forms stuck half-zoomed. 16px on
+   touch phones stops that. */
+@media (pointer: coarse) and (max-width: 767px) {
+  input, select, textarea { font-size: 16px; }
+}
