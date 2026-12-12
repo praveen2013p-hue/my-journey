@@ -7,9 +7,19 @@ import { destinationGradient } from "@/lib/personal-space/travel";
 import {
   FOLDER_SUGGESTIONS,
   UNSORTED,
+  childFolders,
   cleanFolderName,
+  displayPath,
   folderNameProblem,
-  inFolder,
+  folderOf,
+  isWithin,
+  joinPath,
+  leafName,
+  moveTargets,
+  parentOf,
+  pathParts,
+  rebasePath,
+  samePath,
   type BucketFolder,
 } from "@/lib/personal-space/bucket-folders";
 
@@ -17,18 +27,22 @@ const FOLDER_ICONS: Record<string, string> = {
   india: "🇮🇳",
   europe: "🏰",
   adventure: "🪂",
+  trek: "🥾",
+  treks: "🥾",
   trekking: "🥾",
   beaches: "🏖",
   beach: "🏖",
   mountains: "🏔",
+  himalaya: "🏔",
+  himalayas: "🏔",
   unsorted: "🗂",
 };
 
-function folderIcon(name: string): string {
-  return FOLDER_ICONS[name.toLowerCase()] ?? "📁";
+export function folderIcon(name: string): string {
+  return FOLDER_ICONS[leafName(name).toLowerCase()] ?? "📁";
 }
 
-async function setFolder(ids: string[], folder: string | null): Promise<void> {
+async function patchFolder(ids: string[], folder: string | null) {
   const results = await Promise.all(
     ids.map((id) =>
       fetch(`/api/life-entries/${id}`, {
@@ -42,7 +56,31 @@ async function setFolder(ids: string[], folder: string | null): Promise<void> {
 }
 
 export async function moveToFolder(id: string, folder: string | null) {
-  await setFolder([id], folder);
+  await patchFolder([id], folder);
+}
+
+/**
+ * Re-file every entry inside folder `from` so it sits under `to` instead
+ * (rename / move), or one level up when `to` is null (delete). Entries
+ * deeper inside keep their sub-folders.
+ */
+async function rebaseEntries(
+  entries: LifeEntryRow[],
+  from: string,
+  to: string | null,
+) {
+  const byTarget = new Map<string, string[]>();
+  for (const e of entries) {
+    const cur = folderOf(e);
+    if (!isWithin(cur, from)) continue;
+    const next = rebasePath(cur!, from, to) ?? "";
+    byTarget.set(next, [...(byTarget.get(next) ?? []), e.id]);
+  }
+  await Promise.all(
+    [...byTarget.entries()].map(([target, ids]) =>
+      patchFolder(ids, target || null),
+    ),
+  );
 }
 
 function Collage({ folder }: { folder: BucketFolder }) {
@@ -51,7 +89,7 @@ function Collage({ folder }: { folder: BucketFolder }) {
     return (
       <div
         className="flex h-full w-full items-center justify-center text-5xl"
-        style={{ background: destinationGradient(folder.name) }}
+        style={{ background: destinationGradient(folder.path) }}
       >
         <span aria-hidden="true" className="opacity-80">
           {folderIcon(folder.name)}
@@ -88,230 +126,248 @@ function Collage({ folder }: { folder: BucketFolder }) {
   );
 }
 
+function plural(n: number, word: string): string {
+  return `${n} ${word}${n === 1 ? "" : "s"}`;
+}
+
 /**
- * The folder shelf above the bucket list: "All" plus one tile per folder
- * (photo collage, name, count), and a "+ New folder" tile. The open
- * folder gets a header with Rename and Delete folder.
+ * Nested folder browser shown above the bucket list and the upcoming
+ * trips. A breadcrumb (All › India › Kerala) shows where you are; tiles
+ * are the folders one level down plus "+ New folder" (made inside the
+ * open folder). The open folder has a header to plan a trip or add a
+ * place right there, make a sub-folder, rename, move or delete it.
  */
 export function BucketFolders({
   places,
-  folders,
+  entries,
+  allPaths,
   active,
+  unit,
   onSelect,
-  onCreate,
-  onRenamed,
-  onDeleted,
+  onSavedChange,
+  onAddTrip,
+  onAddPlace,
 }: {
+  /** The current tab's places/trips (counts and collages). */
   places: LifeEntryRow[];
-  folders: BucketFolder[];
+  /** Every travel entry, so rename/move/delete re-files all tabs. */
+  entries: LifeEntryRow[];
+  allPaths: string[];
   active: string | null;
+  unit: "place" | "trip";
   onSelect: (folder: string | null) => void;
-  onCreate: (name: string) => void;
-  onRenamed: (from: string, to: string) => void;
-  onDeleted: (name: string) => void;
+  onSavedChange: (fn: (cur: string[]) => string[]) => void;
+  onAddTrip: (folder: string | null) => void;
+  onAddPlace: (folder: string | null) => void;
 }) {
   const router = useRouter();
-  const [creating, setCreating] = useState(false);
+  const [mode, setMode] = useState<"idle" | "create" | "rename" | "move">(
+    "idle",
+  );
   const [draft, setDraft] = useState("");
-  const [renaming, setRenaming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const names = folders.filter((f) => f.name !== UNSORTED).map((f) => f.name);
-  const current = folders.find((f) => f.name === active) ?? null;
-  const unusedSuggestions = FOLDER_SUGGESTIONS.filter(
-    (s) => !names.some((n) => n.toLowerCase() === s.toLowerCase()),
-  );
 
-  function create(raw: string) {
-    const problem = folderNameProblem(raw, names);
-    if (problem) {
-      setError(problem);
-      return;
-    }
-    const name = cleanFolderName(raw);
-    onCreate(name);
-    onSelect(name);
-    setCreating(false);
+  const isUnsorted = active === UNSORTED;
+  const parent = isUnsorted ? null : active;
+  const tiles = isUnsorted ? [] : childFolders(places, allPaths, parent);
+  const siblingNames = (of: string | null) =>
+    childFolders([], allPaths, of).map((f) => f.name);
+  const crumbs = isUnsorted ? [] : pathParts(active);
+  const here = parent ? inCount(places, parent) : places.length;
+  const subCount = parent
+    ? allPaths.filter(
+        (p) =>
+          pathParts(p).length === pathParts(parent).length + 1 &&
+          isWithin(p, parent),
+      ).length
+    : 0;
+  const topLevel = parent == null;
+  const unusedSuggestions = topLevel
+    ? FOLDER_SUGGESTIONS.filter(
+        (s) => !siblingNames(null).some((n) => n.toLowerCase() === s.toLowerCase()),
+      )
+    : [];
+
+  function reset() {
+    setMode("idle");
     setDraft("");
     setError(null);
   }
 
-  async function rename() {
-    if (!current) return;
-    const problem = folderNameProblem(draft, names, current.name);
+  function create(raw: string) {
+    const problem = folderNameProblem(raw, siblingNames(parent), undefined, topLevel);
     if (problem) {
       setError(problem);
       return;
     }
-    const to = cleanFolderName(draft);
+    const path = joinPath(parent, cleanFolderName(raw));
+    onSavedChange((cur) => [...cur, path]);
+    onSelect(path);
+    reset();
+  }
+
+  async function rebase(from: string, to: string | null, savedFn: (cur: string[]) => string[]) {
     setBusy(true);
     setError(null);
     try {
-      await setFolder(
-        inFolder(places, current.name).map((p) => p.id),
-        to,
-      );
-      onRenamed(current.name, to);
-      onSelect(to);
-      setRenaming(false);
+      await rebaseEntries(entries, from, to);
+      onSavedChange(savedFn);
+      onSelect(to ?? parentOf(from));
+      reset();
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Couldn't rename.");
+      setError(err instanceof Error ? err.message : "Something went wrong.");
     } finally {
       setBusy(false);
     }
   }
 
-  async function removeFolder() {
-    if (!current) return;
-    const n = current.count;
-    const msg = n
-      ? `Delete the folder "${current.name}"? Its ${n} place${n === 1 ? "" : "s"} stay on your bucket list, under ${UNSORTED}.`
-      : `Delete the empty folder "${current.name}"?`;
-    if (!confirm(msg)) return;
-    setBusy(true);
-    try {
-      await setFolder(
-        inFolder(places, current.name).map((p) => p.id),
-        null,
-      );
-      onDeleted(current.name);
-      onSelect(null);
-      router.refresh();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Couldn't delete.");
-    } finally {
-      setBusy(false);
+  function rename() {
+    if (!parent) return;
+    const up = parentOf(parent);
+    const problem = folderNameProblem(draft, siblingNames(up), leafName(parent), up == null);
+    if (problem) {
+      setError(problem);
+      return;
     }
+    const to = joinPath(up, cleanFolderName(draft));
+    rebase(parent, to, (cur) => [
+      ...cur
+        .map((s) => rebasePath(s, parent, to))
+        .filter((s): s is string => Boolean(s)),
+      to,
+    ]);
+  }
+
+  function move(target: string) {
+    if (!parent) return;
+    const into = target === "" ? null : target;
+    const name = leafName(parent);
+    if (samePath(into, parentOf(parent))) {
+      reset();
+      return;
+    }
+    const problem = folderNameProblem(name, siblingNames(into), undefined, into == null);
+    if (problem) {
+      setError(`Can't move: ${problem.toLowerCase()}`);
+      return;
+    }
+    const to = joinPath(into, name);
+    rebase(parent, to, (cur) => [
+      ...cur
+        .map((s) => rebasePath(s, parent, to))
+        .filter((s): s is string => Boolean(s)),
+      to,
+    ]);
+  }
+
+  function removeFolder() {
+    if (!parent) return;
+    const n = inCount(entries, parent);
+    const up = parentOf(parent);
+    const where = up ? displayPath(up) : "the top level";
+    const msg =
+      n || subCount
+        ? `Delete the folder "${leafName(parent)}"? Nothing is deleted with it: its ${plural(n, "place")}${subCount ? ` and ${plural(subCount, "folder")}` : ""} move up to ${where}.`
+        : `Delete the empty folder "${leafName(parent)}"?`;
+    if (!confirm(msg)) return;
+    rebase(parent, null, (cur) =>
+      cur
+        .filter((s) => !samePath(s, parent))
+        .map((s) => rebasePath(s, parent, null))
+        .filter((s): s is string => Boolean(s)),
+    );
   }
 
   const tile =
     "ps-folder-tile group relative flex w-40 shrink-0 flex-col overflow-hidden rounded-2xl border text-left transition";
+  const pill =
+    "rounded-full border border-border-strong px-3.5 py-1.5 text-sm font-medium hover:bg-bg disabled:opacity-60";
+  const unitWord = unit === "trip" ? "trip" : "place";
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="ps-folder-strip -mx-1 flex gap-3 overflow-x-auto px-1 pb-2">
+      {/* Breadcrumb */}
+      <nav
+        aria-label="Folder path"
+        className="flex flex-wrap items-center gap-1 text-sm"
+      >
         <button
           type="button"
-          onClick={() => onSelect(null)}
-          className={`${tile} ${active == null ? "border-gold ring-2 ring-gold/40" : "border-border"}`}
+          onClick={() => {
+            onSelect(null);
+            reset();
+          }}
+          className={`rounded-full px-2.5 py-1 ${active == null ? "bg-gold/15 font-semibold text-gold-light" : "text-muted hover:text-text"}`}
         >
-          <div className="h-24 w-full">
-            <Collage
-              folder={{
-                name: "All",
-                count: places.length,
-                covers: places.slice(0, 4),
-              }}
-            />
-          </div>
-          <div className="bg-panel px-3 py-2">
-            <p className="text-sm font-semibold">✦ All places</p>
-            <p className="text-xs text-muted">{places.length} on the list</p>
-          </div>
+          ✦ All {unit === "trip" ? "trips" : "places"}
         </button>
-        {folders.map((f) => (
-          <button
-            key={f.name}
-            type="button"
-            onClick={() => {
-              onSelect(f.name);
-              setRenaming(false);
-              setError(null);
-            }}
-            className={`${tile} ${active === f.name ? "border-gold ring-2 ring-gold/40" : "border-border"}`}
-          >
-            <div className="h-24 w-full">
-              <Collage folder={f} />
-            </div>
-            <div className="bg-panel px-3 py-2">
-              <p className="truncate text-sm font-semibold">
-                {folderIcon(f.name)} {f.name}
-              </p>
-              <p className="text-xs text-muted">
-                {f.count
-                  ? `${f.count} place${f.count === 1 ? "" : "s"}`
-                  : "Empty"}
-              </p>
-            </div>
-          </button>
-        ))}
-        {creating ? (
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              create(draft);
-            }}
-            className={`${tile} justify-center gap-2 border-dashed border-gold-border bg-panel p-3`}
-          >
-            <input
-              autoFocus
-              value={draft}
-              onChange={(e) => setDraft(e.target.value)}
-              placeholder="Folder name"
-              aria-label="New folder name"
-              className="min-h-[36px] w-full rounded-lg border border-border-strong bg-field px-2 text-sm"
-            />
-            <div className="flex gap-1.5">
-              <button
-                type="submit"
-                className="flex-1 rounded-full bg-gold px-2 py-1 text-xs font-semibold text-bg"
-              >
-                Create
-              </button>
+        {isUnsorted && (
+          <>
+            <span className="text-muted">›</span>
+            <span className="rounded-full bg-gold/15 px-2.5 py-1 font-semibold text-gold-light">
+              🗂 {UNSORTED}
+            </span>
+          </>
+        )}
+        {crumbs.map((seg, i) => {
+          const path = crumbs.slice(0, i + 1).join("/");
+          const last = i === crumbs.length - 1;
+          return (
+            <span key={path} className="flex items-center gap-1">
+              <span className="text-muted">›</span>
               <button
                 type="button"
                 onClick={() => {
-                  setCreating(false);
-                  setError(null);
+                  onSelect(path);
+                  reset();
                 }}
-                className="rounded-full px-2 py-1 text-xs text-muted hover:text-text"
+                aria-current={last ? "page" : undefined}
+                className={`max-w-[11rem] truncate rounded-full px-2.5 py-1 ${last ? "bg-gold/15 font-semibold text-gold-light" : "text-muted hover:text-text"}`}
               >
-                Cancel
+                {folderIcon(seg)} {seg}
               </button>
-            </div>
-          </form>
-        ) : (
-          <button
-            type="button"
-            onClick={() => {
-              setCreating(true);
-              setDraft("");
-              setRenaming(false);
-            }}
-            className={`${tile} items-center justify-center gap-1 border-dashed border-border-strong bg-panel/50 py-6 text-muted hover:border-gold hover:text-text`}
-          >
-            <span className="text-3xl leading-none">＋</span>
-            <span className="text-sm font-semibold">New folder</span>
-          </button>
-        )}
-      </div>
+            </span>
+          );
+        })}
+      </nav>
 
-      {creating && unusedSuggestions.length > 0 && (
-        <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted">
-          Quick add:
-          {unusedSuggestions.map((s) => (
+      {/* Open folder header */}
+      {parent && (
+        <div className="mj-fade-in flex flex-col gap-3 rounded-2xl border border-border bg-panel px-4 py-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <h3 className="min-w-0 basis-full font-serif text-2xl font-semibold sm:basis-auto sm:flex-1">
+              <span className="break-words">
+                {folderIcon(parent)} {leafName(parent)}
+              </span>
+              <span className="mt-0.5 block font-sans text-sm font-normal text-muted sm:ml-2 sm:mt-0 sm:inline">
+                {plural(here, unitWord)}
+                {subCount ? ` · ${plural(subCount, "folder")}` : ""}
+              </span>
+            </h3>
             <button
-              key={s}
               type="button"
-              onClick={() => create(s)}
-              className="rounded-full border border-border-strong px-2.5 py-1 hover:border-gold hover:text-text"
+              onClick={() => onAddTrip(parent)}
+              className="flex-1 whitespace-nowrap rounded-full sm:flex-none border border-gold bg-gold px-3.5 py-1.5 text-sm font-semibold text-bg hover:bg-gold-hover"
             >
-              {folderIcon(s)} {s}
+              + Plan a trip here
             </button>
-          ))}
-        </div>
-      )}
-
-      {current && current.name !== UNSORTED && (
-        <div className="mj-fade-in flex flex-wrap items-center gap-2 rounded-2xl border border-border bg-panel px-4 py-3">
-          {renaming ? (
+            <button
+              type="button"
+              onClick={() => onAddPlace(parent)}
+              className={`${pill} flex-1 whitespace-nowrap sm:flex-none`}
+            >
+              ✦ Add a place here
+            </button>
+          </div>
+          {mode === "rename" ? (
             <form
               onSubmit={(e) => {
                 e.preventDefault();
                 rename();
               }}
-              className="flex flex-1 flex-wrap items-center gap-2"
+              className="flex flex-wrap items-center gap-2"
             >
               <input
                 autoFocus
@@ -327,47 +383,178 @@ export function BucketFolders({
               >
                 {busy ? "Saving…" : "Save name"}
               </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setRenaming(false);
-                  setError(null);
-                }}
-                className="text-sm text-muted hover:text-text"
-              >
+              <button type="button" onClick={reset} className="text-sm text-muted hover:text-text">
                 Cancel
               </button>
             </form>
+          ) : mode === "move" ? (
+            <div className="flex flex-wrap items-center gap-2 text-sm">
+              <span className="text-muted">Move into</span>
+              <select
+                autoFocus
+                defaultValue={parentOf(parent) ?? ""}
+                disabled={busy}
+                onChange={(e) => move(e.target.value)}
+                aria-label="Move folder into"
+                className="min-h-[38px] min-w-[180px] flex-1 rounded-lg border border-border-strong bg-field px-3 text-sm"
+              >
+                <option value="">Top level</option>
+                {moveTargets(allPaths, parent).map((p) => (
+                  <option key={p} value={p}>
+                    {"  ".repeat(pathParts(p).length - 1)}
+                    {folderIcon(p)} {leafName(p)}
+                  </option>
+                ))}
+              </select>
+              {busy && <span className="text-xs text-muted">Moving…</span>}
+              <button type="button" onClick={reset} className="text-sm text-muted hover:text-text">
+                Cancel
+              </button>
+            </div>
           ) : (
-            <>
-              <h3 className="flex-1 font-serif text-2xl font-semibold">
-                {folderIcon(current.name)} {current.name}
-                <span className="ml-2 text-sm font-normal text-muted">
-                  {current.count} place{current.count === 1 ? "" : "s"}
-                </span>
-              </h3>
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={() => {
-                  setDraft(current.name);
-                  setRenaming(true);
-                  setCreating(false);
+                  setMode("create");
+                  setDraft("");
                   setError(null);
                 }}
-                className="rounded-full border border-border-strong px-3.5 py-1.5 text-sm font-medium hover:bg-bg"
+                className={pill}
+              >
+                📁 New folder inside
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setDraft(leafName(parent));
+                  setMode("rename");
+                  setError(null);
+                }}
+                className={pill}
               >
                 ✎ Rename
               </button>
               <button
                 type="button"
+                onClick={() => {
+                  setMode("move");
+                  setError(null);
+                }}
+                className={pill}
+              >
+                ↗ Move
+              </button>
+              <button
+                type="button"
                 disabled={busy}
                 onClick={removeFolder}
-                className="rounded-full border border-border-strong px-3.5 py-1.5 text-sm font-medium text-neg hover:bg-bg disabled:opacity-60"
+                className={`${pill} text-neg`}
               >
                 Delete folder
               </button>
-            </>
+            </div>
           )}
+        </div>
+      )}
+
+      {/* Folder tiles one level down */}
+      {!isUnsorted && (
+        <div className="ps-folder-strip -mx-1 flex gap-3 overflow-x-auto px-1 pb-2">
+          {tiles.map((f) => (
+            <button
+              key={f.path}
+              type="button"
+              onClick={() => {
+                onSelect(f.path);
+                reset();
+              }}
+              className={`${tile} border-border`}
+            >
+              <div className="h-24 w-full">
+                <Collage folder={f} />
+              </div>
+              <div className="bg-panel px-3 py-2">
+                <p className="truncate text-sm font-semibold">
+                  {folderIcon(f.name)} {f.name}
+                </p>
+                <p className="truncate text-xs text-muted">
+                  {f.count || f.subfolders
+                    ? [
+                        f.count ? plural(f.count, unitWord) : null,
+                        f.subfolders ? plural(f.subfolders, "folder") : null,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")
+                    : "Empty"}
+                </p>
+              </div>
+            </button>
+          ))}
+          {mode === "create" ? (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                create(draft);
+              }}
+              className={`${tile} justify-center gap-2 border-dashed border-gold-border bg-panel p-3`}
+            >
+              <input
+                autoFocus
+                value={draft}
+                onChange={(e) => setDraft(e.target.value)}
+                placeholder={parent ? `Folder in ${leafName(parent)}` : "Folder name"}
+                aria-label="New folder name"
+                className="min-h-[36px] w-full rounded-lg border border-border-strong bg-field px-2 text-sm"
+              />
+              <div className="flex gap-1.5">
+                <button
+                  type="submit"
+                  className="flex-1 rounded-full bg-gold px-2 py-1 text-xs font-semibold text-bg"
+                >
+                  Create
+                </button>
+                <button
+                  type="button"
+                  onClick={reset}
+                  className="rounded-full px-2 py-1 text-xs text-muted hover:text-text"
+                >
+                  Cancel
+                </button>
+              </div>
+            </form>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                setMode("create");
+                setDraft("");
+                setError(null);
+              }}
+              className={`${tile} items-center justify-center gap-1 border-dashed border-border-strong bg-panel/50 py-6 text-muted hover:border-gold hover:text-text`}
+            >
+              <span className="text-3xl leading-none">＋</span>
+              <span className="text-sm font-semibold">
+                {parent ? "New folder inside" : "New folder"}
+              </span>
+            </button>
+          )}
+        </div>
+      )}
+
+      {mode === "create" && unusedSuggestions.length > 0 && (
+        <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted">
+          Quick add:
+          {unusedSuggestions.map((s) => (
+            <button
+              key={s}
+              type="button"
+              onClick={() => create(s)}
+              className="rounded-full border border-border-strong px-2.5 py-1 hover:border-gold hover:text-text"
+            >
+              {folderIcon(s)} {s}
+            </button>
+          ))}
         </div>
       )}
       {error && <p className="text-sm text-neg">{error}</p>}
@@ -375,29 +562,39 @@ export function BucketFolders({
   );
 }
 
-/** Small select used in the trip form and the detail drawer. */
+function inCount(list: LifeEntryRow[], path: string): number {
+  return list.filter((e) => isWithin(folderOf(e), path)).length;
+}
+
+/** Folder picker used in the trip form and the detail drawer, nested. */
 export function FolderSelect({
   value,
-  names,
+  paths,
   onChange,
   className,
 }: {
   value: string | null;
-  names: string[];
+  paths: string[];
   onChange: (folder: string | null) => void;
   className?: string;
 }) {
-  const options = value && !names.includes(value) ? [value, ...names] : names;
+  const options =
+    value && !paths.some((p) => samePath(p, value))
+      ? [...paths, value].sort((a, b) => a.localeCompare(b))
+      : paths;
+  const selected = value ? (options.find((p) => samePath(p, value)) ?? value) : "";
   return (
     <select
-      value={value ?? ""}
+      value={selected}
       onChange={(e) => onChange(e.target.value || null)}
       className={className}
     >
       <option value="">{UNSORTED}</option>
-      {options.map((n) => (
-        <option key={n} value={n}>
-          {folderIcon(n)} {n}
+      {options.map((p) => (
+        <option key={p} value={p} title={displayPath(p)}>
+          {"   ".repeat(pathParts(p).length - 1)}
+          {pathParts(p).length > 1 ? "↳ " : ""}
+          {folderIcon(p)} {leafName(p)}
         </option>
       ))}
     </select>
