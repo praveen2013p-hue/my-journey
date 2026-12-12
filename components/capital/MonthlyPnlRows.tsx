@@ -9,16 +9,16 @@ export function MonthlyPnlRows({ market, months }: { market: Market; months: Mon
       <table className="w-full border-collapse">
         <thead>
           <tr className="border-b border-border text-xs text-muted">
-            <th className="whitespace-nowrap px-3 py-2.5 text-left font-semibold">Month</th>
-            <th className="whitespace-nowrap px-3 py-2.5 text-right font-semibold">Closed trades</th>
-            <th
+            <th scope="col" className="whitespace-nowrap px-3 py-2.5 text-left font-semibold">Month</th>
+            <th scope="col" className="whitespace-nowrap px-3 py-2.5 text-right font-semibold">Closed trades</th>
+            <th scope="col"
               className="whitespace-nowrap px-3 py-2.5 text-right font-semibold"
               title="Capital tied up in that month's closed trades (buy price x qty)"
             >
               Deployed capital
             </th>
-            <th className="whitespace-nowrap px-3 py-2.5 text-right font-semibold">Realized P&amp;L</th>
-            <th
+            <th scope="col" className="whitespace-nowrap px-3 py-2.5 text-right font-semibold">Realized P&amp;L</th>
+            <th scope="col"
               className="whitespace-nowrap px-3 py-2.5 text-right font-semibold"
               title="Realized P&L / deployed capital for that month"
             >

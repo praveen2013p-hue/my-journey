@@ -57,7 +57,7 @@ export function AddNoteForm({
       onSubmit={handleSubmit}
       className="flex flex-col gap-2.5 rounded-lg border border-border-strong bg-panel-alt p-3"
     >
-      <label className="text-[10px] text-muted">
+      <label className="text-[11px] text-muted">
         What did you learn?
         <textarea
           name="insight"
@@ -68,7 +68,7 @@ export function AddNoteForm({
         />
       </label>
       <div className="flex flex-wrap items-end gap-2">
-        <label className="text-[10px] text-muted">
+        <label className="text-[11px] text-muted">
           Page/chapter <span className="text-muted">(optional)</span>
           <input
             type="text"
@@ -77,7 +77,7 @@ export function AddNoteForm({
             className="mt-0.5 block min-h-[36px] w-32 rounded-md border border-border-strong bg-field px-2 text-sm text-text"
           />
         </label>
-        <label className="text-[10px] text-muted">
+        <label className="text-[11px] text-muted">
           Tag <span className="text-muted">(optional)</span>
           <input
             type="text"

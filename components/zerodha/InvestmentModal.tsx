@@ -221,13 +221,13 @@ export function InvestmentModal({ investment, trigger, market: addMarket = "IN" 
                     <table className="w-full text-sm">
                       <thead>
                         <tr className="text-xs text-muted">
-                          <th className="px-3 py-2 text-left font-medium">Year</th>
-                          <th className="px-2 py-2 text-right font-medium">Target %</th>
-                          <th className="px-2 py-2 text-right font-medium">Retain % of original</th>
-                          <th className="px-2 py-2 text-right font-medium">Actual earning {sym}</th>
-                          <th className="px-2 py-2 text-right font-medium">Target earning</th>
-                          <th className="px-2 py-2 text-right font-medium">Kept</th>
-                          <th className="px-3 py-2 text-right font-medium">Closing</th>
+                          <th scope="col" className="px-3 py-2 text-left font-medium">Year</th>
+                          <th scope="col" className="px-2 py-2 text-right font-medium">Target %</th>
+                          <th scope="col" className="px-2 py-2 text-right font-medium">Retain % of original</th>
+                          <th scope="col" className="px-2 py-2 text-right font-medium">Actual earning {sym}</th>
+                          <th scope="col" className="px-2 py-2 text-right font-medium">Target earning</th>
+                          <th scope="col" className="px-2 py-2 text-right font-medium">Kept</th>
+                          <th scope="col" className="px-3 py-2 text-right font-medium">Closing</th>
                         </tr>
                       </thead>
                       <tbody>

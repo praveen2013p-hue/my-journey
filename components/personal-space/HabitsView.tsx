@@ -7,6 +7,7 @@ import type { HabitWithStats } from "@/lib/personal-space-data";
 import { periodKeyFor } from "@/lib/habit-stats";
 import { addDaysIso } from "@/lib/personal-space/dates";
 import { buildHeatmap, weekdayRates } from "@/lib/personal-space/habit-heatmap";
+import { undoableDelete } from "@/lib/toast";
 
 /*
  * Habits, styled after the best habit trackers: a "today" ring, one-tap
@@ -81,7 +82,7 @@ function Heatmap({ keys, today, weeks, frequency, color, onToggle }: {
   });
   return (
     <div ref={scrollRef} className="overflow-x-auto pb-1">
-      <div className="relative ml-5 h-4 text-[10px] text-muted" style={{ width: weeks * 14 }}>
+      <div className="relative ml-5 h-4 text-[11px] text-muted" style={{ width: weeks * 14 }}>
         {months.map((m) => (
           <span key={m.col} className="absolute" style={{ left: m.col * 14 }}>
             {m.label}
@@ -89,7 +90,7 @@ function Heatmap({ keys, today, weeks, frequency, color, onToggle }: {
         ))}
       </div>
       <div className="flex gap-1.5">
-        <div className="grid grid-rows-7 gap-[3px] text-[9px] leading-[11px] text-muted">
+        <div className="grid grid-rows-7 gap-[3px] text-[11px] leading-[11px] text-muted">
           {WEEKDAYS.map((d, i) => (
             <span key={i}>{i % 2 === 0 ? d : ""}</span>
           ))}
@@ -130,7 +131,7 @@ function OverallHeatmap({ habits, done, today }: { habits: HabitWithStats[]; don
     <section className="rounded-2xl border border-border bg-panel p-5">
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
         <h3 className="font-serif text-xl font-semibold">Last 6 months</h3>
-        <div className="flex items-center gap-1.5 text-[10px] text-muted">
+        <div className="flex items-center gap-1.5 text-[11px] text-muted">
           Less
           {[0.12, 0.35, 0.6, 0.85, 1].map((o) => (
             <span key={o} className="h-[11px] w-[11px] rounded-[2.5px]" style={{ background: o === 0.12 ? "var(--color-chip-neutral)" : `rgba(61,190,122,${o})` }} />
@@ -292,7 +293,7 @@ function HabitRowCard({ item, keys, today, selected, onSelect, onToggle }: {
       </div>
       <div className={`w-14 shrink-0 text-right ${streak > 0 ? "" : "opacity-40"}`}>
         <p className="text-lg font-bold leading-none">🔥{streak}</p>
-        <p className="mt-0.5 text-[10px] text-muted">{habit.frequency === "daily" ? "days" : "weeks"}</p>
+        <p className="mt-0.5 text-[11px] text-muted">{habit.frequency === "daily" ? "days" : "weeks"}</p>
       </div>
     </div>
   );
@@ -312,7 +313,7 @@ function HabitDetail({ item, keys, today, onToggle, onClose }: {
   const total = [...keys].length;
 
   async function archive() {
-    if (!confirm(`Archive "${habit.name}"? Its history is kept, but it won't show here anymore.`)) return;
+    if (!(await undoableDelete(`Archiving "${habit.name}". History is kept`))) return;
     await fetch(`/api/habits/${habit.id}`, { method: "DELETE" });
     router.refresh();
     onClose();
@@ -339,7 +340,7 @@ function HabitDetail({ item, keys, today, onToggle, onClose }: {
           ["Check-ins (1y)", String(total)],
         ].map(([k, v]) => (
           <div key={k} className="rounded-xl bg-panel-alt px-3 py-2.5">
-            <p className="text-[10px] uppercase tracking-wider text-muted">{k}</p>
+            <p className="text-[11px] uppercase tracking-wider text-muted">{k}</p>
             <p className="mt-0.5 text-xl font-bold">{v}</p>
           </div>
         ))}
@@ -357,7 +358,7 @@ function HabitDetail({ item, keys, today, onToggle, onClose }: {
             {rates.map((r, i) => (
               <div key={i} className="flex flex-1 flex-col items-center gap-1">
                 <div className="w-full rounded-t-md" style={{ height: `${Math.max(4, r * 80)}px`, background: color, opacity: 0.35 + r * 0.65 }} title={`${Math.round(r * 100)}%`} />
-                <span className="text-[10px] text-muted">{WEEKDAYS[i]}</span>
+                <span className="text-[11px] text-muted">{WEEKDAYS[i]}</span>
               </div>
             ))}
           </div>
@@ -432,7 +433,7 @@ export function HabitsView({ habits }: { habits: HabitWithStats[] }) {
             {doneCount}
             <span className="text-base text-muted">/{habits.length}</span>
           </span>
-          <span className="text-[10px] uppercase tracking-wider text-muted">today</span>
+          <span className="text-[11px] uppercase tracking-wider text-muted">today</span>
         </Ring>
         <div className="flex flex-col gap-4">
           <div>

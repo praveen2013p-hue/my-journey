@@ -79,12 +79,12 @@ export function CombinedTable({ rows, thisYear, cur }: { rows: CombinedYearRow[]
         <table className="w-full min-w-[640px] text-sm">
           <thead>
             <tr className="border-b border-border">
-              <th className={`${th} text-left`}>Year</th>
-              <th className={`${th} text-right`}>Opening</th>
-              <th className={`${th} text-right`}>Earning</th>
-              <th className={`${th} text-right`}>Kept invested</th>
-              <th className={`${th} text-right`}>Taken out</th>
-              <th className={`${th} text-right`}>Closing</th>
+              <th scope="col" className={`${th} text-left`}>Year</th>
+              <th scope="col" className={`${th} text-right`}>Opening</th>
+              <th scope="col" className={`${th} text-right`}>Earning</th>
+              <th scope="col" className={`${th} text-right`}>Kept invested</th>
+              <th scope="col" className={`${th} text-right`}>Taken out</th>
+              <th scope="col" className={`${th} text-right`}>Closing</th>
             </tr>
           </thead>
           <tbody>
@@ -92,7 +92,7 @@ export function CombinedTable({ rows, thisYear, cur }: { rows: CombinedYearRow[]
               <tr key={r.year} className={`border-b border-border/50 ${r.year === thisYear ? "bg-gold-wash" : ""}`}>
                 <td className="px-3 py-2.5 text-left font-medium">
                   {r.year}
-                  {r.year === thisYear && <span className="ml-2 text-[10px] font-semibold uppercase tracking-wider text-gold-light">Now</span>}
+                  {r.year === thisYear && <span className="ml-2 text-[11px] font-semibold uppercase tracking-wider text-gold-light">Now</span>}
                 </td>
                 <td className={td}>{money(r.opening)}</td>
                 <td className={`${td} ${r.earning > 0 ? "text-pos" : r.earning < 0 ? "text-neg" : "text-muted"}`}>{money(r.earning)}</td>
@@ -177,16 +177,16 @@ export function InvestmentCard({
         <table className="w-full min-w-[820px] text-sm">
           <thead>
             <tr className="border-b border-border">
-              <th className={`${th} text-left`}>Year</th>
-              <th className={`${th} text-right`}>Opening</th>
-              <th className={`${th} text-right`}>Target</th>
-              <th className={`${th} text-right`}>Target earning</th>
-              <th className={`${th} text-right`}>Actual</th>
-              <th className={`${th} text-right`} title="Retain % of the original amount">Retain % of original</th>
-              <th className={`${th} text-right`}>Kept invested</th>
-              <th className={`${th} text-right`}>Taken out</th>
-              <th className={`${th} text-right`}>Closing</th>
-              <th className={`${th} text-center`}>vs target</th>
+              <th scope="col" className={`${th} text-left`}>Year</th>
+              <th scope="col" className={`${th} text-right`}>Opening</th>
+              <th scope="col" className={`${th} text-right`}>Target</th>
+              <th scope="col" className={`${th} text-right`}>Target earning</th>
+              <th scope="col" className={`${th} text-right`}>Actual</th>
+              <th scope="col" className={`${th} text-right`} title="Retain % of the original amount">Retain % of original</th>
+              <th scope="col" className={`${th} text-right`}>Kept invested</th>
+              <th scope="col" className={`${th} text-right`}>Taken out</th>
+              <th scope="col" className={`${th} text-right`}>Closing</th>
+              <th scope="col" className={`${th} text-center`}>vs target</th>
             </tr>
           </thead>
           <tbody>

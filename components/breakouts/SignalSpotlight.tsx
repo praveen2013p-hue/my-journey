@@ -70,7 +70,7 @@ export function SignalSpotlight({ rows, label }: { rows: BreakoutRow[]; label: s
               </span>
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <p className="text-[10px] font-semibold uppercase tracking-[0.24em] text-muted">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-muted">
                     {i === 0 ? "Top setup" : `#${i + 1} setup`} · {r.market}
                   </p>
                   <TradingViewLink exchange={r.exchange} ticker={r.ticker} className="mt-0.5 font-serif text-2xl" />
@@ -80,19 +80,19 @@ export function SignalSpotlight({ rows, label }: { rows: BreakoutRow[]; label: s
               </div>
               <dl className="mt-3 grid grid-cols-4 gap-2 border-t border-border pt-3 text-center">
                 <div>
-                  <dt className="text-[10px] uppercase text-muted">Grade</dt>
+                  <dt className="text-[11px] uppercase text-muted">Grade</dt>
                   <dd className={`mx-auto mt-0.5 w-fit rounded-full border px-2 text-xs font-bold ${GRADE_TONE[r.grade]}`}>{r.grade}</dd>
                 </div>
                 <div>
-                  <dt className="text-[10px] uppercase text-muted">Vol ×</dt>
+                  <dt className="text-[11px] uppercase text-muted">Vol ×</dt>
                   <dd className="mt-0.5 text-sm font-semibold tabular-nums">{r.volRatio != null ? r.volRatio.toFixed(1) : "—"}</dd>
                 </div>
                 <div>
-                  <dt className="text-[10px] uppercase text-muted">RS rtg</dt>
+                  <dt className="text-[11px] uppercase text-muted">RS rtg</dt>
                   <dd className="mt-0.5 text-sm font-semibold tabular-nums">{r.rsRating ?? "—"}</dd>
                 </div>
                 <div>
-                  <dt className="text-[10px] uppercase text-muted">vs level</dt>
+                  <dt className="text-[11px] uppercase text-muted">vs level</dt>
                   <dd className={`mt-0.5 text-sm font-semibold tabular-nums ${above == null ? "" : above > 5 ? "text-warn" : "text-pos"}`}>
                     {above == null ? "—" : `${above >= 0 ? "+" : ""}${above.toFixed(1)}%`}
                   </dd>

@@ -163,3 +163,38 @@ export async function verifySessionCookieValue(
     return null;
   }
 }
+
+/*
+ * Vault unlock (audit, Dec 2026): showing a full policy/account number needs
+ * a fresh check (two-step code, or password when two-step is off). Passing
+ * it sets this short cookie for 10 minutes, tied to this sign-in.
+ */
+export const VAULT_UNLOCK_COOKIE_NAME = "mj_vault_unlock";
+export const VAULT_UNLOCK_MAX_AGE = 10 * 60;
+
+export interface VaultUnlockPayload {
+  kind: "vault_unlock";
+  email: string;
+  sid?: string;
+  issuedAt: number;
+}
+
+export async function createVaultUnlockCookieValue(email: string, sid?: string): Promise<string> {
+  const payload: VaultUnlockPayload = { kind: "vault_unlock", email, sid, issuedAt: Date.now() };
+  return signPayload(payload);
+}
+
+/** Valid only for the same person and the same sign-in, and under 10 minutes old. */
+export async function verifyVaultUnlockCookieValue(
+  value: string | undefined | null,
+  expect: { email: string; sid?: string },
+  now = Date.now(),
+): Promise<boolean> {
+  const payload = await verifySignedPayload(value);
+  if (!payload || payload.kind !== "vault_unlock") return false;
+  if (typeof payload.email !== "string" || payload.email.toLowerCase() !== expect.email.toLowerCase()) return false;
+  if ((payload.sid ?? undefined) !== (expect.sid ?? undefined)) return false;
+  if (typeof payload.issuedAt !== "number") return false;
+  const age = now - payload.issuedAt;
+  return age >= -60_000 && age <= VAULT_UNLOCK_MAX_AGE * 1000;
+}

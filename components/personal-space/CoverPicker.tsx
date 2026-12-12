@@ -100,7 +100,7 @@ export function CoverPicker({
           className="ps-cover-pick ps-cover-pick-none"
           aria-label="No cover image"
         >
-          <span className="text-[10px] leading-tight">No cover</span>
+          <span className="text-[11px] leading-tight">No cover</span>
         </button>
         {customChosen && (
           <button

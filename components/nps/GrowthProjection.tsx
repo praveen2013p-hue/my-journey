@@ -113,7 +113,7 @@ export function GrowthProjection({ base, entries }: { base: PlanBase; entries: N
               return <line key={ms.amount} x1={x} x2={x} y1={0} y2={H} stroke="var(--color-gold)" strokeOpacity="0.5" strokeDasharray="2 4" vectorEffect="non-scaling-stroke" />;
             })}
           </svg>
-          <div className="mt-1 flex justify-between text-[10px] text-muted">
+          <div className="mt-1 flex justify-between text-[11px] text-muted">
             <span>Age {m.ageNow}</span>
             <span>Age {m.exitAge}</span>
           </div>

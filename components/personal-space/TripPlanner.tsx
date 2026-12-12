@@ -638,7 +638,7 @@ export function TripPlanTimeline({
       <ol className="relative ml-3 border-l-2 border-dashed border-gold-border">
         {plan.days.map((d, i) => (
           <li key={d.id} className="relative mb-6 pl-6 last:mb-0">
-            <span className="absolute -left-[11px] top-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-gold text-[10px] font-bold text-bg">
+            <span className="absolute -left-[11px] top-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-gold text-[11px] font-bold text-bg">
               {i + 1}
             </span>
             <div className="flex items-baseline justify-between gap-2">

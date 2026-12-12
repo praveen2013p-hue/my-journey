@@ -3,7 +3,7 @@
 import { NextResponse } from "next/server";
 import { getOptionalSession, type Session } from "./dal";
 import { clientIp } from "./issue-session";
-import { clearLoginFailures, loginRetryAfterSeconds, recordLoginFailure } from "./login-throttle";
+import { clearLoginFailuresShared, loginRetryAfterSecondsShared, recordLoginFailureShared } from "./login-throttle";
 
 export async function requireSession(): Promise<Session | NextResponse> {
   const session = await getOptionalSession();
@@ -27,12 +27,12 @@ export async function withCodeThrottle(
 ): Promise<NextResponse | null> {
   const ip = clientIp(request);
   const key = `two-step:${email}`;
-  const retryAfter = loginRetryAfterSeconds(ip, key);
+  const retryAfter = await loginRetryAfterSecondsShared(ip, key);
   if (retryAfter > 0) return NextResponse.json({ error: "too_many_attempts", retryAfter }, { status: 429 });
   if (!(await check())) {
-    recordLoginFailure(ip, key);
+    await recordLoginFailureShared(ip, key);
     return NextResponse.json({ error: "wrong_code" }, { status: 403 });
   }
-  clearLoginFailures(ip, key);
+  await clearLoginFailuresShared(ip, key);
   return null;
 }

@@ -36,14 +36,14 @@ function WatchlistPulse({ rows, changes }: { rows: WatchlistRow[]; changes: Map<
   return (
     <section className="mj-wealth-card grid gap-3 rounded-2xl border p-4 sm:grid-cols-2 sm:p-5 lg:grid-cols-4" aria-label="Watchlist pulse">
       <div>
-        <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted">Watching</div>
+        <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted">Watching</div>
         <div className="mt-1 text-2xl font-semibold tabular-nums tracking-tight">{rows.length}</div>
         <div className="text-[11px] text-muted">
           {rows.filter((r) => r.market === "IN").length} India · {rows.filter((r) => r.market === "US").length} US
         </div>
       </div>
       <div>
-        <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted">Today&apos;s breadth</div>
+        <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted">Today&apos;s breadth</div>
         {breadth === null ? (
           <div className="mt-2 text-xs text-muted">Waiting for live prices…</div>
         ) : (
@@ -58,7 +58,7 @@ function WatchlistPulse({ rows, changes }: { rows: WatchlistRow[]; changes: Map<
         )}
       </div>
       <div>
-        <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted">Top movers</div>
+        <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted">Top movers</div>
         {sorted.length ? (
           <ul className="mt-1.5 space-y-0.5 text-xs">
             <li className="flex justify-between gap-2"><span className="truncate">{sorted[0].r.ticker}</span><span className={sorted[0].chg >= 0 ? "text-pos" : "text-neg"}>{sorted[0].chg >= 0 ? "+" : ""}{sorted[0].chg.toFixed(2)}%</span></li>
@@ -71,7 +71,7 @@ function WatchlistPulse({ rows, changes }: { rows: WatchlistRow[]; changes: Map<
         )}
       </div>
       <div>
-        <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted">Sector mix</div>
+        <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted">Sector mix</div>
         <div className="mt-1.5 flex flex-wrap gap-1.5">
           {topSectors.length ? topSectors.map(([name, n]) => (
             <span key={name} className="rounded-full border border-gold-border bg-gold-wash px-2 py-0.5 text-[11px] text-gold-light">{name} · {n}</span>

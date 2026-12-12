@@ -139,7 +139,7 @@ export function Sidebar({ siteName, email, navLayout }: SidebarProps) {
           {!collapsed && (
             <span className="min-w-0">
               <span className="block truncate font-serif text-[22px] font-semibold leading-tight text-gold-light">{siteName}</span>
-              <span className="block text-[10px] font-medium uppercase tracking-[0.22em] text-muted">Private workspace</span>
+              <span className="block text-[11px] font-medium uppercase tracking-[0.22em] text-muted">Private workspace</span>
             </span>
           )}
         </span>
@@ -166,7 +166,7 @@ export function Sidebar({ siteName, email, navLayout }: SidebarProps) {
           </div>
         ) : (
           <>
-            <div className="mb-0.5 text-[10px] font-semibold uppercase tracking-[0.2em] text-muted/80">Market regime</div>
+            <div className="mb-0.5 text-[11px] font-semibold uppercase tracking-[0.2em] text-muted/80">Market regime</div>
             <div className="flex items-center justify-between gap-2">
               <span>🇮🇳 India</span>
               <span className="flex items-center gap-2 text-text">
@@ -207,7 +207,7 @@ export function Sidebar({ siteName, email, navLayout }: SidebarProps) {
           {!collapsed && (
             <span className="min-w-0">
               <span className="block truncate text-[13px] text-text">{email.split("@")[0]}</span>
-              <span className="block text-[10px] uppercase tracking-[0.18em] text-gold-light/80">Signed in</span>
+              <span className="block text-[11px] uppercase tracking-[0.18em] text-gold-light/80">Signed in</span>
             </span>
           )}
         </div>

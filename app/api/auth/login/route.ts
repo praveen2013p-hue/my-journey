@@ -13,7 +13,7 @@
 import { NextResponse } from "next/server";
 import { clientIp, issueSession } from "@/lib/auth/issue-session";
 import { verifyLoginCredentials } from "@/lib/auth/login-credentials";
-import { clearLoginFailures, loginRetryAfterSeconds, recordLoginFailure } from "@/lib/auth/login-throttle";
+import { clearLoginFailuresShared, loginRetryAfterSecondsShared, recordLoginFailureShared } from "@/lib/auth/login-throttle";
 import { createMfaPendingCookieValue, MFA_PENDING_COOKIE_NAME, MFA_PENDING_COOKIE_PATH, MFA_PENDING_MAX_AGE } from "@/lib/auth/session";
 import { isTwoStepRequired } from "@/lib/auth/two-step";
 
@@ -31,7 +31,7 @@ export async function POST(request: Request): Promise<NextResponse> {
 
   // Brute-force guard (lib/auth/login-throttle.ts): too many wrong tries
   // from this IP or for this username pauses sign-in for a while.
-  const retryAfter = loginRetryAfterSeconds(ip, username);
+  const retryAfter = await loginRetryAfterSecondsShared(ip, username);
   if (retryAfter > 0) {
     return NextResponse.json(
       { error: "too_many_attempts", retryAfter },
@@ -41,10 +41,10 @@ export async function POST(request: Request): Promise<NextResponse> {
 
   const email = password.length <= MAX_PASSWORD ? await verifyLoginCredentials(username, password) : null;
   if (!email) {
-    recordLoginFailure(ip, username);
+    await recordLoginFailureShared(ip, username);
     return NextResponse.json({ error: "invalid_credentials" }, { status: 403 });
   }
-  clearLoginFailures(ip, username);
+  await clearLoginFailuresShared(ip, username);
 
   if (await isTwoStepRequired(email)) {
     const response = NextResponse.json({ twoStep: true });

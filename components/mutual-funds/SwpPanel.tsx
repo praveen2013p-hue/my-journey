@@ -237,13 +237,13 @@ export function SwpPanel({ sources }: { sources: SwpSource[] }) {
           <table className="w-full min-w-[640px] text-sm">
             <thead className="sticky top-0 bg-panel">
               <tr className="text-left text-xs text-muted">
-                <th className="px-1 py-2 font-medium">Year</th>
-                <th className="px-1 py-2 text-right font-medium">Start balance</th>
-                <th className="px-1 py-2 text-right font-medium">{stepUp ? "Per month" : "Withdrawn"}</th>
-                {stepUp && <th className="px-1 py-2 text-right font-medium">Withdrawn</th>}
-                <th className="px-1 py-2 text-right font-medium">Returns earned</th>
-                <th className="px-1 py-2 text-right font-medium">End balance</th>
-                <th className="px-1 py-2 text-right font-medium">In today&rsquo;s money</th>
+                <th scope="col" className="px-1 py-2 font-medium">Year</th>
+                <th scope="col" className="px-1 py-2 text-right font-medium">Start balance</th>
+                <th scope="col" className="px-1 py-2 text-right font-medium">{stepUp ? "Per month" : "Withdrawn"}</th>
+                {stepUp && <th scope="col" className="px-1 py-2 text-right font-medium">Withdrawn</th>}
+                <th scope="col" className="px-1 py-2 text-right font-medium">Returns earned</th>
+                <th scope="col" className="px-1 py-2 text-right font-medium">End balance</th>
+                <th scope="col" className="px-1 py-2 text-right font-medium">In today&rsquo;s money</th>
               </tr>
             </thead>
             <tbody>

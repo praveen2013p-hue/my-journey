@@ -8,6 +8,7 @@ import { SystemStatus } from "@/components/settings/SystemStatus";
 import { UnresolvedSectorSymbols } from "@/components/settings/UnresolvedSectorSymbols";
 import { DataFreshnessStrip } from "@/components/DataFreshnessStrip";
 import { PageHeader } from "@/components/PageHeader";
+import { AutoHideSetting } from "@/components/settings/AutoHideSetting";
 import { ActiveSessions } from "@/components/settings/ActiveSessions";
 import { TwoStepLogin } from "@/components/settings/TwoStepLogin";
 import { ChangePassword } from "@/components/settings/ChangePassword";
@@ -532,6 +533,16 @@ export default async function SettingsPage({
             )}
           </div>
         )}
+      </SettingCard>
+
+      <SettingCard
+        emoji="🙈"
+        title="Auto-hide amounts"
+        help="Like a banking app: money figures hide themselves when the app sits idle."
+        color={COLORS.devices}
+        delay={135}
+      >
+        <AutoHideSetting />
       </SettingCard>
 
       <SettingCard

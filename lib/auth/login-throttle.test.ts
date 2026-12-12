@@ -43,3 +43,12 @@ describe("login throttle", () => {
     expect(loginRetryAfterSeconds("1.1.1.1", "a", now)).toBe(0);
   });
 });
+
+describe("shared lockout without the database table", () => {
+  it("still locks from memory", async () => {
+    const { __resetLoginThrottleForTests, loginRetryAfterSecondsShared, recordLoginFailureShared, MAX_FAILURES } = await import("./login-throttle");
+    __resetLoginThrottleForTests();
+    for (let i = 0; i < MAX_FAILURES; i++) await recordLoginFailureShared("9.9.9.9", "someone");
+    expect(await loginRetryAfterSecondsShared("9.9.9.9", "someone")).toBeGreaterThan(0);
+  });
+});

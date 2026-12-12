@@ -5,11 +5,13 @@
  * is locked for LOCK_MS. A correct
  * password clears the counters for that IP and username.
  *
- * In memory, per server instance - like the webhook's wrong-secret limiter
- * (lib/webhook/security.ts). Vercel reuses warm instances, so this blunts
- * password guessing a lot without needing a new database table. The
- * scrypt hash already makes each guess slow.
+ * Counted in memory per server instance, and (since the Dec 2026 audit)
+ * also in the login_lockouts table through the *Shared functions below, so
+ * a lockout holds across instances and cold starts. Without that table the
+ * shared functions quietly fall back to memory only.
  */
+
+import { deleteLockouts, readLockouts, writeLockout } from "../db/security-log";
 
 export const MAX_FAILURES = 5;
 /** Higher for a username than for an IP, so someone who guesses the
@@ -64,6 +66,58 @@ export function recordLoginFailure(ip: string, username: string, now = Date.now(
 
 export function clearLoginFailures(ip: string, username: string): void {
   for (const key of keysFor(ip, username)) entries.delete(key);
+}
+
+// ------------------------------------------------ shared (database) versions
+
+function safe<T>(p: Promise<T>, fallback: T): Promise<T> {
+  // A database hiccup must never block sign-in: memory still guards.
+  return p.catch((err) => {
+    console.error("[login-throttle] lockout table unavailable", err);
+    return fallback;
+  });
+}
+
+/** Like loginRetryAfterSeconds, but also honours locks written by other instances. */
+export async function loginRetryAfterSecondsShared(ip: string, username: string, now = Date.now()): Promise<number> {
+  const local = loginRetryAfterSeconds(ip, username, now);
+  const rows = await safe(readLockouts(keysFor(ip, username)), null);
+  let until = 0;
+  for (const row of rows ?? []) {
+    const t = row.locked_until ? Date.parse(row.locked_until) : 0;
+    if (t > now) until = Math.max(until, t);
+  }
+  const shared = until > now ? Math.ceil((until - now) / 1000) : 0;
+  return Math.max(local, shared);
+}
+
+export async function recordLoginFailureShared(ip: string, username: string, now = Date.now()): Promise<void> {
+  recordLoginFailure(ip, username, now);
+  const keys = keysFor(ip, username);
+  const rows = await safe(readLockouts(keys), null);
+  if (rows === null) return;
+  await safe(
+    Promise.all(
+      keys.map((key) => {
+        const row = rows.find((r) => r.key === key);
+        const failures = (row?.failures ?? []).map((t) => Date.parse(t)).filter((t) => t > now - WINDOW_MS);
+        failures.push(now);
+        const limit = key.startsWith("user:") ? MAX_FAILURES_PER_USERNAME : MAX_FAILURES;
+        const locked = failures.length >= limit;
+        return writeLockout({
+          key,
+          failures: locked ? [] : failures.map((t) => new Date(t).toISOString()),
+          locked_until: locked ? new Date(now + LOCK_MS).toISOString() : (row?.locked_until ?? null),
+        });
+      }),
+    ),
+    [],
+  );
+}
+
+export async function clearLoginFailuresShared(ip: string, username: string): Promise<void> {
+  clearLoginFailures(ip, username);
+  await safe(deleteLockouts(keysFor(ip, username)), undefined);
 }
 
 export function __resetLoginThrottleForTests(): void {

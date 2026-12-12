@@ -45,6 +45,7 @@ import {
   splitTripNote,
   type TripPlan,
 } from "@/lib/personal-space/trip-plan";
+import { undoableDelete } from "@/lib/toast";
 
 /*
  * Travel = trips stored as life_entries rows in the 'travel' category:
@@ -223,7 +224,7 @@ function TripCard({
         </div>
         {trip.cost != null && (
           <div className="text-right">
-            <p className="text-[10px] uppercase tracking-wider text-muted">
+            <p className="text-[11px] uppercase tracking-wider text-muted">
               {phase === "past" ? "Spent" : "Budget"}
             </p>
             <p className="text-lg font-bold text-text">{rupees(trip.cost)}</p>
@@ -614,7 +615,7 @@ function TripDetail({
     router.refresh();
   }
   async function remove() {
-    if (!confirm(`Delete "${trip.title}"? This can't be undone.`)) return;
+    if (!(await undoableDelete(`Deleting "${trip.title}"`))) return;
     await fetch(`/api/life-entries/${trip.id}`, { method: "DELETE" });
     router.refresh();
     onClose();
@@ -645,6 +646,7 @@ function TripDetail({
     >
       <aside
         role="dialog"
+        aria-modal="true"
         aria-label={trip.title}
         onClick={(e) => e.stopPropagation()}
         className="mj-fade-in h-full w-full max-w-xl overflow-y-auto bg-bg shadow-2xl"
@@ -680,7 +682,7 @@ function TripDetail({
                 key={k}
                 className="rounded-xl border border-border bg-panel px-3 py-2.5"
               >
-                <p className="text-[10px] uppercase tracking-wider text-muted">
+                <p className="text-[11px] uppercase tracking-wider text-muted">
                   {k}
                 </p>
                 <p className="mt-0.5 text-sm font-semibold">{val}</p>
@@ -713,7 +715,7 @@ function TripDetail({
               <ol className="relative ml-3 border-l-2 border-dashed border-gold-border">
                 {plan.days.map((d, i) => (
                   <li key={i} className="relative mb-5 pl-6 last:mb-0">
-                    <span className="absolute -left-[11px] top-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-gold text-[10px] font-bold text-bg">
+                    <span className="absolute -left-[11px] top-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-gold text-[11px] font-bold text-bg">
                       {i + 1}
                     </span>
                     <p className="font-semibold">{d.label}</p>

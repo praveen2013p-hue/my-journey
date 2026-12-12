@@ -45,7 +45,7 @@ function YearByYear({ years, latestYear }: { years: NetWorthYear[]; latestYear: 
             <li key={y.year} className="grid grid-cols-[3.2rem_minmax(0,1fr)] items-center gap-3 sm:grid-cols-[3.6rem_minmax(0,1fr)_minmax(0,14rem)]">
               <div className="text-sm font-semibold tabular-nums">
                 {y.year}
-                {y.year === latestYear && <div className="text-[10px] font-normal text-muted">so far</div>}
+                {y.year === latestYear && <div className="text-[11px] font-normal text-muted">so far</div>}
               </div>
               <div className="min-w-0">
                 <div className="flex items-baseline justify-between gap-2 text-xs">

@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { StrategyTagRow } from "@/lib/db/schema-types";
+import { undoableDelete } from "@/lib/toast";
 
 export function StrategyTagsManager({ tags }: { tags: StrategyTagRow[] }) {
   const router = useRouter();
@@ -40,7 +41,7 @@ export function StrategyTagsManager({ tags }: { tags: StrategyTagRow[] }) {
   }
 
   async function handleDelete(id: string) {
-    if (!confirm("Delete this strategy tag? Trades using it will show as Untagged.")) return;
+    if (!(await undoableDelete("Deleting this tag. Its trades become Untagged"))) return;
     await fetch(`/api/strategy-tags/${id}`, { method: "DELETE" });
     router.refresh();
   }

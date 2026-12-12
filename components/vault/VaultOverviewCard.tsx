@@ -7,7 +7,7 @@ function Tile({ label, value, hint, tone }: { label: string; value: string; hint
   const cls = tone === "pos" ? "text-pos" : tone === "neg" ? "text-neg" : tone === "gold" ? "text-gold-light" : "";
   return (
     <div className="rounded-xl border border-border bg-panel-alt/60 px-3.5 py-3">
-      <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted">{label}</div>
+      <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted">{label}</div>
       <div className={`mt-1 text-xl font-semibold tabular-nums tracking-tight ${cls}`}>{value}</div>
       {hint && <div className="mt-0.5 text-[11px] text-muted">{hint}</div>}
     </div>
@@ -59,7 +59,7 @@ export function VaultOverviewCard({ items, todayIso }: { items: VaultItemRow[]; 
       </div>
       {o.upcoming.length > 0 && (
         <div className="mt-5">
-          <div className="mb-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted">Due in the next 60 days</div>
+          <div className="mb-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-muted">Due in the next 60 days</div>
           <ul className="flex flex-wrap gap-2">
             {o.upcoming.slice(0, 6).map(({ item, days }) => (
               <li

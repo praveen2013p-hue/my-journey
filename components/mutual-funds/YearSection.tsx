@@ -6,6 +6,7 @@ import { formatMoney, formatPct } from "@/lib/format-money";
 import { monthLabel } from "@/lib/mutual-fund-stats";
 import type { MutualFundEntryView, MutualFundYearGroup } from "@/lib/mutual-fund-stats";
 import { NegativeAmountNoteButton } from "@/components/NegativeAmountNoteButton";
+import { undoableDelete } from "@/lib/toast";
 
 /**
  * An entry from before the SIP/Lumpsum/STP/Other breakdown existed has all
@@ -103,7 +104,7 @@ function EditEntryForm({ row, onDone }: { row: MutualFundEntryView; onDone: () =
       className="flex flex-wrap items-center gap-2 rounded-lg border border-border-strong bg-panel-alt p-2.5"
     >
       <span className="flex flex-wrap items-end gap-1.5">
-        <label className="text-[10px] text-muted">
+        <label className="text-[11px] text-muted">
           SIP
           <input
             type="number"
@@ -113,7 +114,7 @@ function EditEntryForm({ row, onDone }: { row: MutualFundEntryView; onDone: () =
             className="mt-0.5 block min-h-[36px] w-20 rounded-md border border-border-strong bg-field px-2 text-sm text-text"
           />
         </label>
-        <label className="text-[10px] text-muted">
+        <label className="text-[11px] text-muted">
           Lumpsum
           <input
             type="number"
@@ -123,7 +124,7 @@ function EditEntryForm({ row, onDone }: { row: MutualFundEntryView; onDone: () =
             className="mt-0.5 block min-h-[36px] w-20 rounded-md border border-border-strong bg-field px-2 text-sm text-text"
           />
         </label>
-        <label className="text-[10px] text-muted">
+        <label className="text-[11px] text-muted">
           STP
           <input
             type="number"
@@ -133,7 +134,7 @@ function EditEntryForm({ row, onDone }: { row: MutualFundEntryView; onDone: () =
             className="mt-0.5 block min-h-[36px] w-20 rounded-md border border-border-strong bg-field px-2 text-sm text-text"
           />
         </label>
-        <label className="text-[10px] text-muted">
+        <label className="text-[11px] text-muted">
           Other
           <input
             type="number"
@@ -213,7 +214,7 @@ export function YearRows({ rows }: { rows: MutualFundEntryView[] }) {
   const [editingId, setEditingId] = useState<string | null>(null);
 
   async function handleDelete(id: string) {
-    if (!confirm("Delete this month's entry? This can't be undone.")) return;
+    if (!(await undoableDelete("Deleting this month's entry"))) return;
     await fetch(`/api/mutual-funds/${id}`, { method: "DELETE" });
     router.refresh();
   }
@@ -223,50 +224,50 @@ export function YearRows({ rows }: { rows: MutualFundEntryView[] }) {
       <table className="w-full border-collapse">
         <thead>
           <tr className="border-b border-border text-xs text-muted">
-            <th className="whitespace-nowrap px-3 py-2.5 text-left font-semibold">Month</th>
-            <th
+            <th scope="col" className="whitespace-nowrap px-3 py-2.5 text-left font-semibold">Month</th>
+            <th scope="col"
               className="whitespace-nowrap px-3 py-2.5 text-right font-semibold"
               title="SIP + Lumpsum + STP + Other for this month - hover a classified month's figure to see the split"
             >
               Added
             </th>
-            <th
+            <th scope="col"
               className="whitespace-nowrap px-3 py-2.5 text-right font-semibold"
               title="Total of your own money invested so far - never reduced by a withdrawal"
             >
               Invested
             </th>
-            <th
+            <th scope="col"
               className="whitespace-nowrap px-3 py-2.5 text-right font-semibold"
               title="This month's actual portfolio value, as you entered it"
             >
               Valuation
             </th>
-            <th className="whitespace-nowrap px-3 py-2.5 text-right font-semibold" title="Required amount to be invested, as per your plan">
+            <th scope="col" className="whitespace-nowrap px-3 py-2.5 text-right font-semibold" title="Required amount to be invested, as per your plan">
               Planned
             </th>
-            <th className="whitespace-nowrap px-3 py-2.5 text-right font-semibold">Withdrawn</th>
-            <th
+            <th scope="col" className="whitespace-nowrap px-3 py-2.5 text-right font-semibold">Withdrawn</th>
+            <th scope="col"
               className="whitespace-nowrap px-3 py-2.5 text-right font-semibold"
               title="How much the Gain moved compared to the previous calendar month"
             >
               Change
             </th>
-            <th className="whitespace-nowrap px-3 py-2.5 text-right font-semibold">Gain</th>
-            <th
+            <th scope="col" className="whitespace-nowrap px-3 py-2.5 text-right font-semibold">Gain</th>
+            <th scope="col"
               className="whitespace-nowrap px-3 py-2.5 text-right font-semibold"
               title="Annualized return (XIRR) as of this month, using every contribution/withdrawal to date"
             >
               XIRR
             </th>
-            <th className="whitespace-nowrap px-3 py-2.5 text-left font-semibold">Notes</th>
-            <th
+            <th scope="col" className="whitespace-nowrap px-3 py-2.5 text-left font-semibold">Notes</th>
+            <th scope="col"
               className="whitespace-nowrap px-3 py-2.5 text-right font-semibold"
               title="Safe SWP: the classic 4% rule - 4% of this month's own portfolio value per year, as a monthly amount"
             >
               Safe SWP*
             </th>
-            <th className="whitespace-nowrap px-3 py-2.5 text-right font-semibold">Actions</th>
+            <th scope="col" className="whitespace-nowrap px-3 py-2.5 text-right font-semibold">Actions</th>
           </tr>
         </thead>
         <tbody>

@@ -264,10 +264,10 @@ export function MfPlanner() {
             <table className="w-full min-w-[440px] text-sm">
               <thead>
                 <tr className="text-left text-xs text-muted">
-                  <th className="px-1 py-2 font-medium">Scenario</th>
-                  <th className="px-1 py-2 text-right font-medium">At SWP start</th>
-                  <th className="px-1 py-2 text-right font-medium">Lasts</th>
-                  <th className="px-1 py-2 text-right font-medium">Left (today&apos;s ₹)</th>
+                  <th scope="col" className="px-1 py-2 font-medium">Scenario</th>
+                  <th scope="col" className="px-1 py-2 text-right font-medium">At SWP start</th>
+                  <th scope="col" className="px-1 py-2 text-right font-medium">Lasts</th>
+                  <th scope="col" className="px-1 py-2 text-right font-medium">Left (today&apos;s ₹)</th>
                 </tr>
               </thead>
               <tbody>

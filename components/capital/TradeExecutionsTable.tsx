@@ -12,6 +12,7 @@ import type { ClosedLot, OpenLot, UnmatchedSell } from "@/lib/fifo";
 import { daysBetween } from "@/lib/trade-stats";
 import { colorForSigned, formatMoney, formatPct } from "@/lib/format-money";
 import { InlineSellForm } from "./InlineSellForm";
+import { undoableDelete } from "@/lib/toast";
 
 /** Column counts per tab - used for full-width rows (forms, details). */
 const OPEN_COLS = 8; // Symbol | Bought | Buy price | Qty held | Invested | Fees | Days held | actions
@@ -78,7 +79,7 @@ function EditExecutionForm({ execution, onDone }: { execution: TradeExecutionRow
       onSubmit={handleSubmit}
       className="flex flex-wrap items-end gap-2 rounded-lg border border-border-strong bg-panel-alt p-2.5"
     >
-      <label className="text-[10px] text-muted">
+      <label className="text-[11px] text-muted">
         Date
         <input
           type="date"
@@ -88,7 +89,7 @@ function EditExecutionForm({ execution, onDone }: { execution: TradeExecutionRow
           className="mt-0.5 block min-h-[36px] w-36 rounded-md border border-border-strong bg-field px-2 text-sm text-text"
         />
       </label>
-      <label className="text-[10px] text-muted">
+      <label className="text-[11px] text-muted">
         Qty
         <input
           type="number"
@@ -100,7 +101,7 @@ function EditExecutionForm({ execution, onDone }: { execution: TradeExecutionRow
           className="mt-0.5 block min-h-[36px] w-20 rounded-md border border-border-strong bg-field px-2 text-sm text-text"
         />
       </label>
-      <label className="text-[10px] text-muted">
+      <label className="text-[11px] text-muted">
         Price
         <input
           type="number"
@@ -112,7 +113,7 @@ function EditExecutionForm({ execution, onDone }: { execution: TradeExecutionRow
           className="mt-0.5 block min-h-[36px] w-24 rounded-md border border-border-strong bg-field px-2 text-sm text-text"
         />
       </label>
-      <label className="text-[10px] text-muted">
+      <label className="text-[11px] text-muted">
         Fees
         <input
           type="number"
@@ -124,7 +125,7 @@ function EditExecutionForm({ execution, onDone }: { execution: TradeExecutionRow
         />
       </label>
       {execution.side === "buy" && (
-        <label className="text-[10px] text-muted">
+        <label className="text-[11px] text-muted">
           Stop loss
           <input
             type="number"
@@ -154,7 +155,7 @@ function EditExecutionForm({ execution, onDone }: { execution: TradeExecutionRow
 function Stat({ label, value, tone, hint }: { label: string; value: ReactNode; tone?: string; hint?: string }) {
   return (
     <div className="min-w-0 rounded-lg border border-border bg-panel-alt px-2.5 py-2 sm:px-3">
-      <div className="truncate text-[10px] font-semibold uppercase tracking-wider text-muted">{label}</div>
+      <div className="truncate text-[11px] font-semibold uppercase tracking-wider text-muted">{label}</div>
       <div className={`mt-0.5 break-words text-sm font-semibold tabular-nums sm:text-base ${tone ?? "text-text"}`}>{value}</div>
       {hint && <div className="truncate text-[11px] text-muted">{hint}</div>}
     </div>
@@ -181,7 +182,7 @@ export function TradeExecutionsTable({
   const [chosenTab, setChosenTab] = useState<TabId | null>(null);
 
   async function handleDelete(id: string) {
-    if (!confirm("Delete this execution? FIFO matching will be recomputed without it. This can't be undone.")) return;
+    if (!(await undoableDelete("Deleting this execution. Matching will be recalculated"))) return;
     await fetch(`/api/trade-executions/${id}`, { method: "DELETE" });
     router.refresh();
   }
@@ -277,14 +278,14 @@ export function TradeExecutionsTable({
     <table className="w-full border-collapse">
       <thead>
         <tr className="border-b border-border text-xs text-muted">
-          <th className={`${TH} ${STICKY} text-left`}>Symbol</th>
-          <th className={`${TH} text-left`}>Bought on</th>
-          <th className={`${TH} text-right`}>Buy price</th>
-          <th className={`${TH} text-right`}>Qty held</th>
-          <th className={`${TH} text-right`}>Invested</th>
-          <th className={`${TH} text-right`}>Fees</th>
-          <th className={`${TH} text-right`}>Days held</th>
-          <th className={TH} />
+          <th scope="col" className={`${TH} ${STICKY} text-left`}>Symbol</th>
+          <th scope="col" className={`${TH} text-left`}>Bought on</th>
+          <th scope="col" className={`${TH} text-right`}>Buy price</th>
+          <th scope="col" className={`${TH} text-right`}>Qty held</th>
+          <th scope="col" className={`${TH} text-right`}>Invested</th>
+          <th scope="col" className={`${TH} text-right`}>Fees</th>
+          <th scope="col" className={`${TH} text-right`}>Days held</th>
+          <th scope="col" className={TH} />
         </tr>
       </thead>
       <tbody>
@@ -351,16 +352,16 @@ export function TradeExecutionsTable({
     <table className="w-full border-collapse">
       <thead>
         <tr className="border-b border-border text-xs text-muted">
-          <th className={`${TH} ${STICKY} text-left`}>Symbol</th>
-          <th className={`${TH} text-left`}>Bought on</th>
-          <th className={`${TH} text-right`}>Buy price</th>
-          <th className={`${TH} text-left`}>Sold on</th>
-          <th className={`${TH} text-right`}>Sell price</th>
-          <th className={`${TH} text-right`}>Qty</th>
-          <th className={`${TH} text-right`}>Fees</th>
-          <th className={`${TH} text-right`}>Return</th>
-          <th className={`${TH} text-right`}>Days</th>
-          <th className={TH} />
+          <th scope="col" className={`${TH} ${STICKY} text-left`}>Symbol</th>
+          <th scope="col" className={`${TH} text-left`}>Bought on</th>
+          <th scope="col" className={`${TH} text-right`}>Buy price</th>
+          <th scope="col" className={`${TH} text-left`}>Sold on</th>
+          <th scope="col" className={`${TH} text-right`}>Sell price</th>
+          <th scope="col" className={`${TH} text-right`}>Qty</th>
+          <th scope="col" className={`${TH} text-right`}>Fees</th>
+          <th scope="col" className={`${TH} text-right`}>Return</th>
+          <th scope="col" className={`${TH} text-right`}>Days</th>
+          <th scope="col" className={TH} />
         </tr>
       </thead>
       <tbody>
@@ -426,12 +427,12 @@ export function TradeExecutionsTable({
     <table className="w-full border-collapse">
       <thead>
         <tr className="border-b border-border text-xs text-muted">
-          <th className={`${TH} ${STICKY} text-left`}>Symbol</th>
-          <th className={`${TH} text-left`}>Sold on</th>
-          <th className={`${TH} text-right`}>Sell price</th>
-          <th className={`${TH} text-right`}>Qty not matched</th>
-          <th className={`${TH} text-right`}>Fees</th>
-          <th className={TH} />
+          <th scope="col" className={`${TH} ${STICKY} text-left`}>Symbol</th>
+          <th scope="col" className={`${TH} text-left`}>Sold on</th>
+          <th scope="col" className={`${TH} text-right`}>Sell price</th>
+          <th scope="col" className={`${TH} text-right`}>Qty not matched</th>
+          <th scope="col" className={`${TH} text-right`}>Fees</th>
+          <th scope="col" className={TH} />
         </tr>
       </thead>
       <tbody>

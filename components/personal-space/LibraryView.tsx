@@ -110,7 +110,7 @@ function Spine({
       {book.rating === 5 && (
         <span
           aria-hidden="true"
-          className="absolute bottom-1 left-1/2 -translate-x-1/2 text-[9px]"
+          className="absolute bottom-1 left-1/2 -translate-x-1/2 text-[11px]"
           style={{ color: s.ink }}
         >
           ★
@@ -558,7 +558,7 @@ export function YearStrip({ books }: { books: BookRow[] }) {
               }}
               title={`${year}: ${count} book${count === 1 ? "" : "s"}`}
             />
-            <span className="text-[10px] text-muted">{year}</span>
+            <span className="text-[11px] text-muted">{year}</span>
           </div>
         ))}
       </div>

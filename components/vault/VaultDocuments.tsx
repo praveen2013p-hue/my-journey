@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { VaultDocumentRow } from "@/lib/db/schema-types";
+import { undoableDelete } from "@/lib/toast";
 
 function formatFileSize(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
@@ -58,7 +59,7 @@ export function VaultDocuments({
   }
 
   async function handleDelete(id: string) {
-    if (!confirm("Delete this document? This can't be undone.")) return;
+    if (!(await undoableDelete("Deleting this document"))) return;
     await fetch(`/api/vault/documents/${id}`, { method: "DELETE" });
     router.refresh();
   }

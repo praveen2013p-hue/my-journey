@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { EyeIcon, EyeOffIcon } from "./icons";
 
 const ERROR_TEXT: Record<string, string> = {
   invalid_credentials: "Wrong username or password.",
@@ -14,6 +15,7 @@ export function LoginForm() {
   const router = useRouter();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Two-step login: after a correct password the server asks for the app code.
@@ -143,15 +145,30 @@ export function LoginForm() {
         <label htmlFor="password" className="mb-1 block text-xs text-muted">
           Password
         </label>
-        <input
-          id="password"
-          type="password"
-          autoComplete="current-password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          placeholder="Enter password"
-          className="min-h-[44px] w-full rounded-lg border border-border-strong bg-field px-3 text-text"
-        />
+        <div className="relative">
+          <input
+            id="password"
+            type={showPassword ? "text" : "password"}
+            autoComplete="current-password"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            placeholder="Enter password"
+            className="min-h-[44px] w-full rounded-lg border border-border-strong bg-field pl-3 pr-12 text-text"
+          />
+          <button
+            type="button"
+            onClick={() => setShowPassword((v) => !v)}
+            aria-label={showPassword ? "Hide password" : "Show password"}
+            aria-pressed={showPassword}
+            aria-controls="password"
+            className="absolute right-0 top-0 flex h-[44px] w-[44px] items-center justify-center rounded-r-lg text-muted hover:text-text"
+          >
+            {showPassword ? <EyeOffIcon /> : <EyeIcon />}
+          </button>
+        </div>
       </div>
 
       <button

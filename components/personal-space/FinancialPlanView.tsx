@@ -14,6 +14,7 @@ import {
   sipFutureValue,
   type GoalHealth,
 } from "@/lib/personal-space/finance";
+import { undoableDelete } from "@/lib/toast";
 
 /*
  * Financial Plan = a goal-based planner (the shape of the best Indian
@@ -150,7 +151,7 @@ function GoalCard({ c, onEdit }: { c: GoalCalc; onEdit: () => void }) {
           ["By", goal.target_date ? new Date(`${goal.target_date}T00:00:00`).toLocaleDateString(undefined, { month: "short", year: "numeric" }) : "—"],
         ].map(([k, v]) => (
           <div key={k} className="rounded-xl bg-panel-alt px-3 py-2">
-            <p className="text-[10px] uppercase tracking-wider text-muted">{k}</p>
+            <p className="text-[11px] uppercase tracking-wider text-muted">{k}</p>
             <p className="font-semibold">{v}</p>
           </div>
         ))}
@@ -247,7 +248,7 @@ function GoalForm({ goal, today, onClose }: { goal: LifeEntryRow | null; today: 
   }
 
   async function remove() {
-    if (!goal || !confirm(`Delete "${goal.title}"? This can't be undone.`)) return;
+    if (!goal || !(await undoableDelete(`Deleting "${goal.title}"`))) return;
     await fetch(`/api/life-entries/${goal.id}`, { method: "DELETE" });
     router.refresh();
     onClose();
@@ -398,7 +399,7 @@ function Tools({ a }: { a: Assumptions }) {
 
   const big = (label: string, value: string, tone = "text-text") => (
     <div className="rounded-xl bg-panel-alt px-4 py-3">
-      <p className="text-[10px] uppercase tracking-wider text-muted">{label}</p>
+      <p className="text-[11px] uppercase tracking-wider text-muted">{label}</p>
       <p className={`font-serif text-2xl font-semibold ${tone}`}>{value}</p>
     </div>
   );
@@ -556,7 +557,7 @@ export function FinancialPlanView({ entries, currentNetWorth }: { entries: LifeE
             ["Monthly investing needed", shortRupees(totalSip)],
           ].map(([k, v]) => (
             <div key={k} className="rounded-xl border border-white/15 bg-white/10 px-4 py-3 backdrop-blur">
-              <p className="text-[10px] uppercase tracking-wider text-white/70">{k}</p>
+              <p className="text-[11px] uppercase tracking-wider text-white/70">{k}</p>
               <p className="mt-0.5 text-xl font-bold">{v}</p>
             </div>
           ))}

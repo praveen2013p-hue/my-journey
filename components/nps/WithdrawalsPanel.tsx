@@ -152,11 +152,11 @@ export function WithdrawalsPanel({ base, entries }: { base: PlanBase; entries: N
             <table className="w-full min-w-[520px] text-sm">
               <thead>
                 <tr className="text-left text-xs text-muted">
-                  <th className="px-1 py-2 font-medium">Month</th>
-                  <th className="px-1 py-2 font-medium">Type</th>
-                  <th className="px-1 py-2 text-right font-medium">Amount</th>
-                  <th className="px-1 py-2 text-right font-medium">Share of NPS</th>
-                  <th className="px-1 py-2 font-medium">Check</th>
+                  <th scope="col" className="px-1 py-2 font-medium">Month</th>
+                  <th scope="col" className="px-1 py-2 font-medium">Type</th>
+                  <th scope="col" className="px-1 py-2 text-right font-medium">Amount</th>
+                  <th scope="col" className="px-1 py-2 text-right font-medium">Share of NPS</th>
+                  <th scope="col" className="px-1 py-2 font-medium">Check</th>
                 </tr>
               </thead>
               <tbody>

@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { QuoteRow } from "@/lib/db/schema-types";
+import { undoableDelete } from "@/lib/toast";
 
 export function QuotesManager({ quotes }: { quotes: QuoteRow[] }) {
   const router = useRouter();
@@ -38,7 +39,7 @@ export function QuotesManager({ quotes }: { quotes: QuoteRow[] }) {
   }
 
   async function handleDelete(id: number) {
-    if (!confirm("Remove this quote for good?")) return;
+    if (!(await undoableDelete("Removing this quote"))) return;
     await fetch(`/api/settings/quotes/${id}`, { method: "DELETE" });
     router.refresh();
   }

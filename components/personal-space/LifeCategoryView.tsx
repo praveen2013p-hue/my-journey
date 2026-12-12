@@ -5,6 +5,7 @@ import { useMemo, useRef, useState } from "react";
 import { Chip, type ChipVariant } from "@/components/Chip";
 import { EmptyState } from "@/components/EmptyState";
 import type { LifeEntryCategory, LifeEntryRow } from "@/lib/db/schema-types";
+import { undoableDelete } from "@/lib/toast";
 
 type Priority = "low" | "medium" | "high";
 type ExtraField = "location" | "dates" | "cost" | "photo" | "price" | "link" | "priority" | "tag" | "target_date";
@@ -429,7 +430,7 @@ function EntryRow({ entry, tagOptions }: { entry: LifeEntryRow; tagOptions: stri
   }
 
   async function handleDelete() {
-    if (!confirm("Delete this entry? This can't be undone.")) return;
+    if (!(await undoableDelete("Deleting this entry"))) return;
     await fetch(`/api/life-entries/${entry.id}`, { method: "DELETE" });
     router.refresh();
   }

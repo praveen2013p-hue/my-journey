@@ -22,7 +22,7 @@ function Mover({ title, rows, tone }: { title: string; rows: SectorRow[]; tone: 
   if (!rows.length) return null;
   return (
     <div className="rounded-xl border border-border bg-panel-alt/60 p-3.5">
-      <div className="mb-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted">{title}</div>
+      <div className="mb-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-muted">{title}</div>
       <ul className="space-y-1.5">
         {rows.map((r) => (
           <li key={r.sector} className="flex items-center justify-between gap-2 text-sm">
@@ -55,7 +55,7 @@ export function SectorLeaders({ rows }: { rows: SectorRow[] }) {
             <div key={r.sector} className="mj-idea-card rounded-xl border border-border bg-panel p-3.5" style={{ animationDelay: `${i * 90}ms` }}>
               <div className="flex items-start justify-between gap-2">
                 <span className="text-lg" aria-label={`Rank ${r.rank}`}>{medals[i]}</span>
-                {r.stage && <span className="rounded-full border border-gold-border px-2 py-0.5 text-[10px] text-gold-light">Stage {r.stage} · {STAGE_LABEL[r.stage]}</span>}
+                {r.stage && <span className="rounded-full border border-gold-border px-2 py-0.5 text-[11px] text-gold-light">Stage {r.stage} · {STAGE_LABEL[r.stage]}</span>}
               </div>
               <div className="mt-2 truncate font-serif text-base font-semibold">{r.sector}</div>
               <div className="mt-0.5 text-xs text-muted">

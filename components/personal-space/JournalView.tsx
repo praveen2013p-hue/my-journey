@@ -15,6 +15,7 @@ import {
 } from "@/lib/personal-space/journal";
 import { destinationGradient } from "@/lib/personal-space/travel";
 import { compressImageToDataUrl } from "./LifeCategoryView";
+import { undoableDelete } from "@/lib/toast";
 
 /*
  * Journal = Personal Space's blog (Blogspot-style). Posts are life_entries
@@ -301,7 +302,7 @@ function Reader({ post, prev, next, onOpen, onEdit, onBack }: {
 }) {
   const router = useRouter();
   async function remove() {
-    if (!confirm(`Delete "${post.title}"? This can't be undone.`)) return;
+    if (!(await undoableDelete(`Deleting "${post.title}"`))) return;
     await fetch(`/api/life-entries/${post.id}`, { method: "DELETE" });
     router.refresh();
     onBack();
@@ -459,7 +460,7 @@ export function JournalView({ entries }: { entries: LifeEntryRow[] }) {
       </header>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_260px]">
-        <main className="flex min-w-0 flex-col gap-4">
+        <section aria-label="Posts" className="flex min-w-0 flex-col gap-4">
           {filterLabel && (
             <div className="flex items-center justify-between rounded-xl border border-gold-border bg-gold-wash px-4 py-2.5 text-sm">
               <span>
@@ -480,7 +481,7 @@ export function JournalView({ entries }: { entries: LifeEntryRow[] }) {
               <PostCard key={p.id} post={p} featured={i === 0 && filter.kind === "all"} onOpen={() => show({ kind: "read", id: p.id })} />
             ))
           )}
-        </main>
+        </section>
 
         <aside className="flex flex-col gap-4">
           <section className="rounded-2xl border border-border bg-panel p-4">

@@ -128,12 +128,12 @@ export function ConstituentsPanel({
           <table className="w-full border-collapse">
             <thead>
               <tr className="border-b border-border text-xs text-muted">
-                <th className="whitespace-nowrap px-3 py-2 text-left font-semibold">Stock</th>
-                <th className="whitespace-nowrap px-3 py-2 text-right font-semibold">Live</th>
-                <th className="whitespace-nowrap px-3 py-2 text-right font-semibold">Day %</th>
-                <th className="whitespace-nowrap px-3 py-2 text-right font-semibold">RS</th>
-                <th className="whitespace-nowrap px-3 py-2 text-right font-semibold">vs Sector</th>
-                <th className="whitespace-nowrap px-3 py-2 text-right font-semibold">Actions</th>
+                <th scope="col" className="whitespace-nowrap px-3 py-2 text-left font-semibold">Stock</th>
+                <th scope="col" className="whitespace-nowrap px-3 py-2 text-right font-semibold">Live</th>
+                <th scope="col" className="whitespace-nowrap px-3 py-2 text-right font-semibold">Day %</th>
+                <th scope="col" className="whitespace-nowrap px-3 py-2 text-right font-semibold">RS</th>
+                <th scope="col" className="whitespace-nowrap px-3 py-2 text-right font-semibold">vs Sector</th>
+                <th scope="col" className="whitespace-nowrap px-3 py-2 text-right font-semibold">Actions</th>
               </tr>
             </thead>
             <tbody>

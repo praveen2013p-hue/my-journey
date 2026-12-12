@@ -34,13 +34,13 @@ export function ReturnsHeatmap({ years }: { years: ReturnsYear[] }) {
         <table className="w-full min-w-[560px] border-separate border-spacing-1 text-center text-xs tabular-nums">
           <thead>
             <tr className="text-muted">
-              <th className="w-14 text-left font-medium">Year</th>
+              <th scope="col" className="w-14 text-left font-medium">Year</th>
               {MONTHS.map((m, i) => (
-                <th key={i} className="font-medium">
+                <th scope="col" key={i} className="font-medium">
                   {m}
                 </th>
               ))}
-              <th className="w-16 font-medium">Year</th>
+              <th scope="col" className="w-16 font-medium">Year</th>
             </tr>
           </thead>
           <tbody>

@@ -162,7 +162,7 @@ function LookCard({ info, selected, onPick }: { info: LookInfo; selected: boolea
         <span className="min-w-0 flex-1">
           <span className="flex items-center gap-2 text-sm font-semibold text-text">
             {info.name}
-            <span className="rounded-full border border-border px-1.5 py-px text-[10px] font-medium uppercase tracking-wider text-muted">
+            <span className="rounded-full border border-border px-1.5 py-px text-[11px] font-medium uppercase tracking-wider text-muted">
               {info.mode === "light" ? "Day" : "Night"}
             </span>
           </span>

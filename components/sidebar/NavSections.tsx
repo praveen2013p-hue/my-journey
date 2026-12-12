@@ -78,7 +78,7 @@ export function StaticNavSections({ initialLayout, collapsed, pathname, onNaviga
               >
                 <GripIcon />
               </button>
-              <span className="mj-nav-section min-w-0 flex-1 truncate text-[10px] font-semibold uppercase tracking-[0.22em] text-muted" title={section.label}>
+              <span className="mj-nav-section min-w-0 flex-1 truncate text-[11px] font-semibold uppercase tracking-[0.22em] text-muted" title={section.label}>
                 {section.label}
               </span>
               <button

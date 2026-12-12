@@ -315,7 +315,7 @@ export function HomeView({
                         animationDelay: `${i * 70}ms`,
                       }}
                     >
-                      <span className="truncate font-serif text-[10px] font-semibold">
+                      <span className="truncate font-serif text-[11px] font-semibold">
                         {b.title}
                       </span>
                     </span>
@@ -738,9 +738,9 @@ function AgendaRow({
         className="flex w-full items-center gap-4 rounded-xl px-3 py-2 text-left transition-colors hover:bg-panel-alt"
       >
         <span className="flex w-12 shrink-0 flex-col items-center rounded-lg border border-border bg-bg py-1 leading-none">
-          <span className="text-[10px] uppercase text-muted">{d.month}</span>
+          <span className="text-[11px] uppercase text-muted">{d.month}</span>
           <span className="font-serif text-xl font-semibold">{d.day}</span>
-          <span className="text-[10px] text-muted">{d.weekday}</span>
+          <span className="text-[11px] text-muted">{d.weekday}</span>
         </span>
         <span className="min-w-0 flex-1">
           <span className="block truncate font-medium">{item.title}</span>

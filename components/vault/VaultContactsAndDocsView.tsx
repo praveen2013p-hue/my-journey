@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { EmptyState } from "@/components/EmptyState";
 import type { VaultContactRow, VaultDocumentRow } from "@/lib/db/schema-types";
 import { VaultDocuments } from "./VaultDocuments";
+import { undoableDelete } from "@/lib/toast";
 
 interface ContactForm {
   name: string;
@@ -148,7 +149,7 @@ function ContactRow({ contact }: { contact: VaultContactRow }) {
   const [error, setError] = useState<string | null>(null);
 
   async function handleDelete() {
-    if (!confirm("Delete this contact? This can't be undone.")) return;
+    if (!(await undoableDelete("Deleting this contact"))) return;
     await fetch(`/api/vault/contacts/${contact.id}`, { method: "DELETE" });
     router.refresh();
   }
