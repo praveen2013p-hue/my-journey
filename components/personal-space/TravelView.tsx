@@ -22,9 +22,13 @@ import { SavedLinksEditor } from "./SavedLinks";
 import { TripPlanTimeline, TripPlanner } from "./TripPlanner";
 import { BucketFolders, FolderSelect, moveToFolder } from "./BucketFolders";
 import {
-  bucketFolders,
+  allFolderPaths,
+  canonicalPath,
+  displayPath,
   folderOf,
   inFolder,
+  isWithin,
+  pathParts,
   readSavedFolders,
   writeSavedFolders,
   UNSORTED,
@@ -43,8 +47,9 @@ import {
  * budget/spend (₹), photo_url = cover, note = itinerary ("Day 1: ..."
  * lines become a day-by-day timeline), done = visited, link = saved
  * links (one "Title | url" per line, see lib/personal-space/links.ts).
- * A bucket-list place is simply a trip with no dates yet; its folder
- * (India, Europe, Trekking...) is category_tag, see bucket-folders.ts.
+ * A bucket-list place is simply a trip with no dates yet. Places and
+ * trips can sit in nested folders (India > Kerala, Trek > Himalaya); the
+ * folder path is category_tag, see bucket-folders.ts.
  */
 
 type Section = "upcoming" | "bucket" | "past";
@@ -154,10 +159,13 @@ function TripCard({
   trip,
   today,
   onOpen,
+  folderLabel,
 }: {
   trip: LifeEntryRow;
   today: string;
   onOpen: () => void;
+  /** Sub-folder path shown on the card when it sits deeper than the open folder. */
+  folderLabel?: string | null;
 }) {
   const phase = tripPhase(trip, today);
   const nights = tripNights(trip.start_date, trip.end_date);
@@ -195,6 +203,11 @@ function TripCard({
       </div>
       <div className="flex flex-1 items-end justify-between gap-3 px-4 py-3">
         <div className="text-xs text-muted">
+          {folderLabel && (
+            <p className="mb-0.5 truncate font-medium text-gold-light">
+              📁 {folderLabel}
+            </p>
+          )}
           <p>{range ?? "Dates open"}</p>
           {days > 0 && <p className="mt-0.5">🗓 {days}-day itinerary</p>}
           {links > 0 && (
@@ -267,6 +280,8 @@ function TripForm({
   defaultFolder: string | null;
   onClose: () => void;
 }) {
+  // Folders apply to planned trips too, so a trip planned inside
+  // India › Kerala stays filed there.
   const [folder, setFolderValue] = useState<string | null>(
     trip ? folderOf(trip) : defaultFolder,
   );
@@ -323,7 +338,7 @@ function TripForm({
       photo_url: v.photo_url || null,
       note: joinTripNote(v.note, plan),
       link: serializeLinks(links),
-      ...(bucket ? { category_tag: folder } : {}),
+      category_tag: folder,
     };
     try {
       const res = trip
@@ -442,17 +457,15 @@ function TripForm({
             />
           )}
         </label>
-        {bucket && (
-          <label className="text-xs font-medium text-muted">
-            Folder
-            <FolderSelect
-              value={folder}
-              names={folders}
-              onChange={setFolderValue}
-              className={field}
-            />
-          </label>
-        )}
+        <label className="text-xs font-medium text-muted">
+          Folder
+          <FolderSelect
+            value={folder}
+            paths={folders}
+            onChange={setFolderValue}
+            className={field}
+          />
+        </label>
         <label className="text-xs font-medium text-muted">
           Cover photo
           <span
@@ -717,22 +730,20 @@ function TripDetail({
             </section>
           )}
 
-          {phase === "bucket" && (
-            <section className="flex flex-wrap items-center gap-3">
-              <h3 className="text-xs font-semibold uppercase tracking-[0.2em] text-muted">
-                Folder
-              </h3>
-              <FolderSelect
-                value={movingTo !== undefined ? movingTo : folderOf(trip)}
-                names={folders}
-                onChange={move}
-                className="min-h-[38px] rounded-xl border border-border-strong bg-field px-3 text-sm"
-              />
-              {movingTo !== undefined && (
-                <span className="text-xs text-muted">Moving…</span>
-              )}
-            </section>
-          )}
+          <section className="flex flex-wrap items-center gap-3">
+            <h3 className="text-xs font-semibold uppercase tracking-[0.2em] text-muted">
+              Folder
+            </h3>
+            <FolderSelect
+              value={movingTo !== undefined ? movingTo : folderOf(trip)}
+              paths={folders}
+              onChange={move}
+              className="min-h-[38px] min-w-0 max-w-full rounded-xl border border-border-strong bg-field px-3 text-sm"
+            />
+            {movingTo !== undefined && (
+              <span className="text-xs text-muted">Moving…</span>
+            )}
+          </section>
 
           <section>
             <h3 className="mb-2 text-xs font-semibold uppercase tracking-[0.2em] text-muted">
@@ -800,6 +811,8 @@ export function TravelView({ entries }: { entries: LifeEntryRow[] }) {
   const [form, setForm] = useState<{
     id: string | null;
     bucket: boolean;
+    /** Folder a new trip/place starts in (the open folder). */
+    folder?: string | null;
   } | null>(null);
   const [savedFolders, setSavedFolders] = useState<string[]>([]);
   const [activeFolder, setActiveFolder] = useState<string | null>(null);
@@ -868,19 +881,40 @@ export function TravelView({ entries }: { entries: LifeEntryRow[] }) {
     ["past", "Past trips", grouped.past.length],
   ];
 
-  const folders = useMemo(
-    () => bucketFolders(grouped.bucket, savedFolders),
-    [grouped.bucket, savedFolders],
+  // One nested folder tree for every trip and place (all tabs).
+  const folderPaths = useMemo(
+    () => allFolderPaths(entries, savedFolders),
+    [entries, savedFolders],
   );
-  const folderNames = folders.map((f) => f.name).filter((n) => n !== UNSORTED);
-  const folderStillThere =
-    activeFolder != null && folders.some((f) => f.name === activeFolder);
-  const shownFolder = folderStillThere ? activeFolder : null;
+  const foldered = section !== "past";
+  const shownFolder =
+    !foldered || activeFolder == null
+      ? null
+      : activeFolder === UNSORTED
+        ? grouped[section].some((e) => !folderOf(e))
+          ? UNSORTED
+          : null
+        : folderPaths.some((p) => p === activeFolder)
+          ? activeFolder
+          : null;
 
   const list =
-    section === "bucket" && shownFolder
-      ? inFolder(grouped.bucket, shownFolder)
+    foldered && shownFolder
+      ? inFolder(grouped[section], shownFolder)
       : grouped[section];
+  // Inside a folder, cards from deeper sub-folders say where they sit.
+  const subLabel = (trip: LifeEntryRow): string | null => {
+    if (!shownFolder || shownFolder === UNSORTED) return null;
+    const f = folderOf(trip);
+    if (!f || !isWithin(f, shownFolder)) return null;
+    const rest = pathParts(f).slice(pathParts(shownFolder).length);
+    return rest.length ? rest.join(" › ") : null;
+  };
+  const addInFolder = (bucket: boolean, folder: string | null) => {
+    setForm({ id: null, bucket, folder: folder === UNSORTED ? null : folder });
+    setSection(bucket ? "bucket" : "upcoming");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
 
   return (
     <div className="flex flex-col gap-5">
@@ -922,7 +956,10 @@ export function TravelView({ entries }: { entries: LifeEntryRow[] }) {
         <div className="mt-5 flex flex-wrap items-center gap-2">
           <button
             type="button"
-            onClick={() => setForm({ id: null, bucket: false })}
+            onClick={() => {
+              setForm({ id: null, bucket: false });
+              setSection("upcoming");
+            }}
             className="min-h-[42px] rounded-full bg-[#e3c173] px-5 text-sm font-semibold text-[#2a1d05] shadow-lg hover:bg-[#f1d898]"
           >
             + Plan a trip
@@ -955,11 +992,17 @@ export function TravelView({ entries }: { entries: LifeEntryRow[] }) {
 
       {form && (
         <TripForm
-          key={`${form.id ?? "new"}-${form.bucket}`}
+          key={`${form.id ?? "new"}-${form.bucket}-${form.folder ?? ""}`}
           trip={editing}
           bucket={form.bucket}
-          folders={folderNames}
-          defaultFolder={shownFolder === UNSORTED ? null : shownFolder}
+          folders={folderPaths}
+          defaultFolder={
+            form.folder !== undefined
+              ? form.folder
+              : shownFolder === UNSORTED
+                ? null
+                : shownFolder
+          }
           onClose={() => setForm(null)}
         />
       )}
@@ -977,20 +1020,22 @@ export function TravelView({ entries }: { entries: LifeEntryRow[] }) {
         ))}
       </div>
 
-      {section === "bucket" &&
-        (grouped.bucket.length > 0 || savedFolders.length > 0) && (
+      {foldered &&
+        (grouped[section].length > 0 || folderPaths.length > 0) && (
           <BucketFolders
-            places={grouped.bucket}
-            folders={folders}
+            places={grouped[section]}
+            entries={entries}
+            allPaths={folderPaths}
             active={shownFolder}
-            onSelect={setActiveFolder}
-            onCreate={(name) => updateSaved((cur) => [...cur, name])}
-            onRenamed={(from, to) =>
-              updateSaved((cur) => [...cur.filter((n) => n !== from), to])
+            unit={section === "bucket" ? "place" : "trip"}
+            onSelect={(f) =>
+              setActiveFolder(
+                f == null || f === UNSORTED ? f : canonicalPath(f, folderPaths),
+              )
             }
-            onDeleted={(name) =>
-              updateSaved((cur) => cur.filter((n) => n !== name))
-            }
+            onSavedChange={updateSaved}
+            onAddTrip={(f) => addInFolder(false, f)}
+            onAddPlace={(f) => addInFolder(true, f)}
           />
         )}
 
@@ -998,10 +1043,12 @@ export function TravelView({ entries }: { entries: LifeEntryRow[] }) {
         <div className="rounded-2xl border border-dashed border-border bg-panel/60 px-6 py-12 text-center">
           <p className="font-serif text-2xl">
             {section === "upcoming"
-              ? "No trips on the calendar."
+              ? shownFolder
+                ? `No trips planned in ${displayPath(shownFolder)} yet.`
+                : "No trips on the calendar."
               : section === "bucket"
                 ? shownFolder
-                  ? `Nothing in ${shownFolder} yet.`
+                  ? `Nothing in ${displayPath(shownFolder)} yet.`
                   : "Your bucket list is empty."
                 : "No past trips yet."}
           </p>
@@ -1012,7 +1059,7 @@ export function TravelView({ entries }: { entries: LifeEntryRow[] }) {
           </p>
           <button
             type="button"
-            onClick={() => setForm({ id: null, bucket: section === "bucket" })}
+            onClick={() => addInFolder(section === "bucket", shownFolder)}
             className="mt-4 min-h-[40px] rounded-full border border-gold bg-gold px-5 text-sm font-semibold text-bg hover:bg-gold-hover"
           >
             {section === "bucket"
@@ -1051,6 +1098,7 @@ export function TravelView({ entries }: { entries: LifeEntryRow[] }) {
               key={trip.id}
               trip={trip}
               today={t}
+              folderLabel={subLabel(trip)}
               onOpen={() => setOpenId(trip.id)}
             />
           ))}
@@ -1062,7 +1110,7 @@ export function TravelView({ entries }: { entries: LifeEntryRow[] }) {
           trip={open}
           today={t}
           onClose={() => setOpenId(null)}
-          folders={folderNames}
+          folders={folderPaths}
           onEdit={() => {
             setOpenId(null);
             setForm({ id: open.id, bucket: tripPhase(open, t) === "bucket" });
