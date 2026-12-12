@@ -14,7 +14,7 @@ import { computeHabitStats, type HabitStats } from "./habit-stats";
 import { listNetWorthEntities } from "./net-worth-data";
 import { computeNetWorthView } from "./net-worth-stats";
 import { listStrategyTags } from "./db/strategy-tags";
-import { getYearInReviewData, type YearInReviewData } from "./year-in-review-data";
+import { getYearInReviewData, loadYearInReviewExecutions, type YearInReviewData } from "./year-in-review-data";
 
 export interface PersonalNoteWithBook extends PersonalNoteRow {
   bookTitle: string | null;
@@ -55,6 +55,10 @@ async function getCurrentNetWorth(userId: string): Promise<number | null> {
 }
 
 export async function getPersonalSpacePageData(userId: string): Promise<PersonalSpacePageData> {
+  // Speed (Dec 2026): Year in Review's trade reads start now, with the rest,
+  // instead of after them.
+  const executions = loadYearInReviewExecutions(userId);
+  executions.catch(() => {}); // surfaced below when awaited; avoids an unhandled rejection if an earlier read throws first
   const [books, notes, strategyTags, lifeEntries, habits, habitCompletions, currentNetWorth] = await Promise.all([
     listBooks(userId),
     listAllPersonalNotes(userId),
@@ -76,7 +80,7 @@ export async function getPersonalSpacePageData(userId: string): Promise<Personal
     LIFE_ENTRY_CATEGORIES.map((category) => [category, lifeEntries.filter((e) => e.category === category)]),
   ) as Record<LifeEntryCategory, LifeEntryRow[]>;
 
-  const yearInReview = await getYearInReviewData(userId, books, lifeEntriesByCategory);
+  const yearInReview = await getYearInReviewData(userId, books, lifeEntriesByCategory, executions);
 
   const todayIso = new Date().toISOString().slice(0, 10);
   const completionsByHabit = new Map<string, string[]>();

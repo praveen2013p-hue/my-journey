@@ -7,7 +7,7 @@ import type { NavLayout } from "@/lib/db/schema-types";
 import { MobileDock } from "./mobile/MobileDock";
 import { PrivacyToggle } from "./PrivacyToggle";
 import { CommandPalette } from "./search/CommandPalette";
-import { NavLayoutEditor } from "./sidebar/NavLayoutEditor";
+import { NavSections } from "./sidebar/NavSections";
 import { NavLink } from "./sidebar/NavLink";
 import {
   ChevronLeftIcon,
@@ -187,7 +187,7 @@ export function Sidebar({ siteName, email, navLayout }: SidebarProps) {
       <nav className="flex flex-1 flex-col gap-0.5" aria-label="Main">
         <NavLink item={DASHBOARD_ITEM} collapsed={collapsed} pathname={pathname} onNavigate={onNavigate} />
 
-        <NavLayoutEditor
+        <NavSections
           initialLayout={navLayout}
           collapsed={collapsed}
           pathname={pathname}

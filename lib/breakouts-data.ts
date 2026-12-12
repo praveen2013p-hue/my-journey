@@ -17,7 +17,7 @@ import type {
   SignalType,
   SymbolMapRow,
 } from "./db/schema-types";
-import { bumpLastSeenAlerts } from "./db/settings";
+import { startLastSeenAlertsBump } from "./db/settings";
 import { listSymbolMappingsForTickers } from "./db/symbol-map";
 import { listWatchlistKeys } from "./db/watchlist";
 import { matchingRuleNames } from "./alert-rules-match";
@@ -213,33 +213,64 @@ export async function getBreakoutsPageData(
   const industry = filters.industry ?? "";
   const search = filters.search ?? "";
 
-  let weekEnding: string | null = null;
-  if (!rangeMode) {
-    weekEnding = filters.week ?? (await getLatestWeekEnding(signalType));
-    if (!weekEnding) weekEnding = (await getLatestWeekEnding()) ?? format(new Date(), "yyyy-MM-dd");
-  }
-
-  // Previous cutoff is read then advanced exactly once per page view
-  // (BRIEF.md §7.1: "clear after you view the list").
-  const previousCutoff = await bumpLastSeenAlerts(userId);
+  // Speed (Dec 2026): reads that don't depend on each other run together,
+  // in three short waves instead of eight one-after-another trips. The
+  // results and the "new since last visit" cutoff are exactly as before.
+  //
+  // Wave 1: things that need nothing but the user - the last-seen cutoff
+  // (read then advanced exactly once per page view, BRIEF.md §7.1: "clear
+  // after you view the list"), watchlist/reviewed/rules, and the latest week.
+  const resolveWeekEnding = async (): Promise<string | null> => {
+    if (rangeMode) return null;
+    const week = filters.week ?? (await getLatestWeekEnding(signalType));
+    return week ?? (await getLatestWeekEnding()) ?? format(new Date(), "yyyy-MM-dd");
+  };
+  // The new cutoff is saved in the background while the lists load; the
+  // page still waits for that save before it finishes (below).
+  const bump = startLastSeenAlertsBump(userId);
+  bump.saved.catch(() => {}); // surfaced when awaited below
+  const [weekEnding, previousCutoff, [watchlistKeys, reviewedAlertIds, alertRules]] = await Promise.all([
+    resolveWeekEnding(),
+    bump.previousCutoff,
+    Promise.all([listWatchlistKeys(userId), listReviewedAlertIds(userId), listAlertRules(userId)]),
+  ]);
 
   const baseFilters = rangeMode
     ? { signalType, dateFrom: filters.dateFrom, dateTo: filters.dateTo }
     : { signalType, weekEnding: weekEnding! };
+  const windowFilters = rangeMode
+    ? { dateFrom: filters.dateFrom, dateTo: filters.dateTo }
+    : { weekEnding: weekEnding! };
 
-  const filteredAlerts = await listAlerts({
-    ...baseFilters,
-    market,
-    grades,
-    sector: sector || undefined,
-    industry: industry || undefined,
-    search: search || undefined,
-  });
+  // Wave 2: every alert list for this date window, the "new" count, and the
+  // per-market lookups that only need the market (started for each market
+  // the list can contain; only the markets actually on the page are used).
+  const candidateMarkets: Market[] = market === "ALL" ? ["IN", "US"] : [market];
+  const perMarket = <T,>(load: (m: Market) => Promise<T>) =>
+    Promise.all(candidateMarkets.map(async (m) => [m, await load(m)] as const)).then((pairs) => new Map(pairs));
+  const [filteredAlerts, unfilteredForWindow, bothSignalTypes, newSinceLastVisit, mrsByMarket, breakoutsByCandidate] =
+    await Promise.all([
+      listAlerts({
+        ...baseFilters,
+        market,
+        grades,
+        sector: sector || undefined,
+        industry: industry || undefined,
+        search: search || undefined,
+      }),
+      // Sector/industry dropdown options come from the unfiltered set for this
+      // date window, so picking one doesn't hide the others from the list.
+      listAlerts(baseFilters),
+      listAlerts(windowFilters),
+      previousCutoff === null ? Promise.resolve(0) : countAlertsCreatedAfter(previousCutoff),
+      perMarket((m) => getLatestMrsForAllTickers(m)),
+      // Pullbacks only: the breakout alerts behind "original breakout".
+      signalType === "pullback"
+        ? perMarket((m) => listAlerts({ market: m, signalType: "breakout" }))
+        : Promise.resolve(new Map<Market, AlertRow[]>()),
+    ]);
 
-  // Batch what buildRow used to fetch per-row: one symbol-mapping query per
-  // market instead of one per alert, and (pullbacks only) the breakout
-  // alerts needed for "original breakout" fetched once per market instead
-  // of once per pullback row.
+  // Wave 3: symbol mappings, one query per market on the page (needs the tickers).
   const marketsOnPage = Array.from(new Set(filteredAlerts.map((a) => a.market)));
   const symbolMappings = new Map<string, SymbolMapRow>();
   await Promise.all(
@@ -250,27 +281,14 @@ export async function getBreakoutsPageData(
     }),
   );
 
+  await bump.saved;
+
   const breakoutsByMarket = new Map<Market, AlertRow[]>();
-  if (signalType === "pullback") {
-    await Promise.all(
-      marketsOnPage.map(async (m) => {
-        breakoutsByMarket.set(m, await listAlerts({ market: m, signalType: "breakout" }));
-      }),
-    );
-  }
-
   const rsRatingsByMarket = new Map<Market, Map<string, number>>();
-  await Promise.all(
-    marketsOnPage.map(async (m) => {
-      rsRatingsByMarket.set(m, computeRsRatingPercentiles(await getLatestMrsForAllTickers(m)));
-    }),
-  );
-
-  const [watchlistKeys, reviewedAlertIds, alertRules] = await Promise.all([
-    listWatchlistKeys(userId),
-    listReviewedAlertIds(userId),
-    listAlertRules(userId),
-  ]);
+  for (const m of marketsOnPage) {
+    if (signalType === "pullback") breakoutsByMarket.set(m, breakoutsByCandidate.get(m) ?? []);
+    rsRatingsByMarket.set(m, computeRsRatingPercentiles(mrsByMarket.get(m) ?? new Map<string, number>()));
+  }
 
   const rows = filteredAlerts.map((a) =>
     buildRow(
@@ -286,9 +304,6 @@ export async function getBreakoutsPageData(
     ),
   );
 
-  // Sector/industry dropdown options come from the unfiltered set for this
-  // date window, so picking one doesn't hide the others from the list.
-  const unfilteredForWindow = await listAlerts(baseFilters);
   const availableSectors = Array.from(
     new Set(unfilteredForWindow.map((a) => a.sector).filter((s): s is string => Boolean(s))),
   ).sort();
@@ -300,15 +315,9 @@ export async function getBreakoutsPageData(
     breakout: { IN: 0, US: 0 },
     pullback: { IN: 0, US: 0 },
   };
-  const windowFilters = rangeMode
-    ? { dateFrom: filters.dateFrom, dateTo: filters.dateTo }
-    : { weekEnding: weekEnding! };
-  const bothSignalTypes = await listAlerts(windowFilters);
   for (const a of bothSignalTypes) {
     tabCounts[a.signal_type][a.market] += 1;
   }
-
-  const newSinceLastVisit = previousCutoff === null ? 0 : await countAlertsCreatedAfter(previousCutoff);
 
   return {
     weekEnding,

@@ -58,7 +58,20 @@ export interface SectorsPageData {
   rows: SectorRow[];
 }
 
-export async function getSectorsPageData(market: Market): Promise<SectorsPageData> {
+export async function getSectorsPageData(
+  market: Market,
+  /** Resolves once the sector map is known to be seeded (the page starts that check in parallel). */
+  sectorMapReady: Promise<unknown> = Promise.resolve(),
+): Promise<SectorsPageData> {
+  // Speed (Dec 2026): the constituent list and their latest MRS don't
+  // depend on the week, so they start now instead of after three other
+  // trips. Same reads, same results.
+  const constituentsPromise = listConstituentsBySector(market);
+  const latestMrsPromise = constituentsPromise.then((bySector) =>
+    getLatestMrsForTickers(market, Array.from(new Set(Array.from(bySector.values()).flat()))),
+  );
+  latestMrsPromise.catch(() => {}); // surfaced when awaited below
+
   const weekEnding = await getLatestSectorWeekEnding(market);
   if (!weekEnding) return { weekEnding: null, rows: [] };
 
@@ -74,15 +87,13 @@ export async function getSectorsPageData(market: Market): Promise<SectorsPageDat
   }
 
   const sinceWeekEnding = format(subWeeks(new Date(`${weekEnding}T00:00:00Z`), SPARKLINE_LOOKBACK_WEEKS), "yyyy-MM-dd");
-  const [sectorMapRows, history, alertsThisWeek, constituentsBySector] = await Promise.all([
-    listSectorMap(market),
+  const [sectorMapRows, history, alertsThisWeek, constituentsBySector, latestMrsByTicker] = await Promise.all([
+    sectorMapReady.then(() => listSectorMap(market)),
     listRecentSectorSnapshotHistory(market, sinceWeekEnding),
     listAlerts({ weekEnding }),
-    listConstituentsBySector(market),
+    constituentsPromise,
+    latestMrsPromise,
   ]);
-
-  const allConstituentTickers = Array.from(new Set(Array.from(constituentsBySector.values()).flat()));
-  const latestMrsByTicker = await getLatestMrsForTickers(market, allConstituentTickers);
 
   const historyBySector = new Map<string, typeof history>();
   for (const snap of history) {

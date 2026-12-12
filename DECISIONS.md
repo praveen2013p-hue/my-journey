@@ -3531,3 +3531,16 @@ Praveen asked for the Net Worth section to match the new NPS / Mutual Funds look
 - Zerodha US: rate shown on its card (`data-privacy-skip`, it is not "my money"); when US amounts exist but no live rate, US stays out of the total (unchanged) and the page now says so. `listNetWorthEntities` returns `usd: { rate, leftOut }`.
 - Money city (`MoneyCity.tsx`): one building per kind, height ~ sqrt(share), lit windows = gain / value, moon glow ~ XIRR. Only % in the SVG, so privacy mode has nothing to hide. Motion in `net-worth.css` behind prefers-reduced-motion.
 - No database change. Removed `NetWorthDashboard.tsx` and `AllocationDonut.tsx` (only this page used them). Dashboard brief and Personal Space unchanged.
+
+## 2026-12-12 - Speed pass 3 ("make it superfast")
+
+Praveen: "I want the app should be working superfast." Follows PR 48 (Tokyo region, parallel auth + reads). No database change, no change to what any page shows.
+
+- **Measured** with a fake Supabase (150 ms per call, counts one-after-another "waves") and by the JavaScript each page's HTML loads. Most pages were already 1 wave; Breakouts/Pullbacks were 8.
+- **Breakouts/Pullbacks** (`lib/breakouts-data.ts`): reads grouped into 3 waves. The "last seen" cutoff is read first and its save runs alongside the lists (`startLastSeenAlertsBump` in `lib/db/settings.ts`); the page still waits for the save. Per-market RS / breakout lists start for each market the list can contain.
+- **Mutual Funds**: entries come in the same trip as the profiles (`listMutualFundEntriesByProfile`). **Personal Space**: Year in Review's trade reads start with the rest. **Vault**: reads start alongside the session check (`loadForSession`). **Sectors**: seed check, constituents and their MRS run alongside the week/metrics reads.
+- **Dashboard market snapshot** (live Kite/Yahoo) no longer holds up the page: it starts with the other reads and its card streams in behind a same-size skeleton.
+- **USD/INR rate** (`lib/usd-inr.ts`): the last good rate is kept in Next's shared cache (`unstable_cache`, refreshed in the background every 5 min) so Dashboard / Net Worth / Personal Space / Zerodha US don't make a live Yahoo trip on every fresh server instance. A miss is never cached.
+- **Sidebar**: drag-and-drop editor (dnd-kit) loads after the page is up (`components/sidebar/NavSections.tsx` shows identical static markup first). About 17 KB (gzip) less JavaScript before every page can respond.
+- **Page transition** shortened from ~520 ms to ~310 ms (same fade-and-rise). Clicks are ignored while a transition runs, so the old length made every page change feel slower.
+- Considered and **not done**: client router cache (`staleTimes.dynamic`) and hover prefetch, because a page revisited within the cache window could show figures from before an edit made on another page.
