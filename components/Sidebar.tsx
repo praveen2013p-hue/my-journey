@@ -6,7 +6,7 @@ import { useMarketRegimes } from "@/lib/use-regime";
 import type { NavLayout } from "@/lib/db/schema-types";
 import { MobileDock } from "./mobile/MobileDock";
 import { PrivacyToggle } from "./PrivacyToggle";
-import { applyTheme, currentTheme } from "@/lib/theme-client";
+import { toggleDayNight } from "@/lib/theme-client";
 import { CommandPalette } from "./search/CommandPalette";
 import { NavSections } from "./sidebar/NavSections";
 import { NavLink } from "./sidebar/NavLink";
@@ -271,15 +271,17 @@ export function Sidebar({ siteName, email, navLayout }: SidebarProps) {
 
 function ThemeToggleButton({ compact }: { compact: boolean }) {
   function toggle() {
-    // Read the live attribute so a change made on the Settings page is respected.
-    applyTheme(currentTheme() === "dark" ? "light" : "dark");
+    // Day/night flip within the chosen look family (lib/looks.ts partner);
+    // reads the live attribute so a change made in Settings is respected.
+    toggleDayNight();
   }
 
   return (
     <button
       type="button"
       onClick={toggle}
-      aria-label="Switch theme"
+      aria-label="Switch between day and night look"
+      title="Day / night (pick a full look in Settings › You & look)"
       className={`flex min-h-[40px] items-center justify-center rounded-md border border-border-strong bg-panel-alt px-2.5 text-muted hover:bg-panel ${compact ? "mt-1" : ""}`}
     >
       <ThemeIcon />

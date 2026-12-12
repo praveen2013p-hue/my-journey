@@ -64,12 +64,12 @@ export function JourneyChart({
           <svg viewBox={`0 0 ${W} ${H}`} className="h-[220px] w-full sm:h-[260px]" preserveAspectRatio="none" role="img" aria-label="Money journey chart">
             <defs>
               <linearGradient id={`g-${id}`} x1="0" x2="0" y1="0" y2="1">
-                <stop offset="0%" stopColor="#5fae69" stopOpacity="0.5" />
-                <stop offset="100%" stopColor="#5fae69" stopOpacity="0.03" />
+                <stop offset="0%" stopColor="var(--chart-grow)" stopOpacity="0.5" />
+                <stop offset="100%" stopColor="var(--chart-grow)" stopOpacity="0.03" />
               </linearGradient>
               <linearGradient id={`s-${id}`} x1="0" x2="0" y1="0" y2="1">
-                <stop offset="0%" stopColor="#c9a24a" stopOpacity="0.5" />
-                <stop offset="100%" stopColor="#c9a24a" stopOpacity="0.03" />
+                <stop offset="0%" stopColor="var(--color-gold)" stopOpacity="0.5" />
+                <stop offset="100%" stopColor="var(--color-gold)" stopOpacity="0.03" />
               </linearGradient>
               <clipPath id={`c-${id}`}>
                 <rect className="mf-reveal" x="0" y="0" width={W} height={H} />
@@ -79,16 +79,16 @@ export function JourneyChart({
               <line key={t} x1="0" x2={W} y1={y(t)} y2={y(t)} stroke="var(--color-row-border)" strokeDasharray="3 5" vectorEffect="non-scaling-stroke" />
             ))}
             <g clipPath={`url(#c-${id})`}>
-              {band && <polygon points={band} fill="#7c9cc9" opacity="0.16" />}
+              {band && <polygon points={band} fill="var(--chart-band)" opacity="0.16" />}
               {grow.length > 1 && <polygon points={area(grow)} fill={`url(#g-${id})`} />}
               {swp.length > 1 && <polygon points={area(swp)} fill={`url(#s-${id})`} />}
-              <polyline points={line((p) => p.putIn)} fill="none" stroke="#a3a39e" strokeWidth="1.3" strokeDasharray="6 5" vectorEffect="non-scaling-stroke" />
-              {showTakenOut && <polyline points={line((p) => p.takenOut)} fill="none" stroke="#6fa8dc" strokeWidth="1.8" vectorEffect="non-scaling-stroke" />}
-              {grow.length > 1 && <polyline points={line((p) => p.value, grow)} fill="none" stroke="#5fae69" strokeWidth="2.6" vectorEffect="non-scaling-stroke" />}
-              {swp.length > 1 && <polyline points={line((p) => p.value, swp)} fill="none" stroke="#c9a24a" strokeWidth="2.6" vectorEffect="non-scaling-stroke" />}
+              <polyline points={line((p) => p.putIn)} fill="none" stroke="var(--color-muted)" strokeWidth="1.3" strokeDasharray="6 5" vectorEffect="non-scaling-stroke" />
+              {showTakenOut && <polyline points={line((p) => p.takenOut)} fill="none" stroke="var(--chart-blue)" strokeWidth="1.8" vectorEffect="non-scaling-stroke" />}
+              {grow.length > 1 && <polyline points={line((p) => p.value, grow)} fill="none" stroke="var(--chart-grow)" strokeWidth="2.6" vectorEffect="non-scaling-stroke" />}
+              {swp.length > 1 && <polyline points={line((p) => p.value, swp)} fill="none" stroke="var(--color-gold)" strokeWidth="2.6" vectorEffect="non-scaling-stroke" />}
             </g>
             {growYears > 0 && growYears < total && (
-              <line x1={x(growYears)} x2={x(growYears)} y1="0" y2={H} stroke="#c9a24a" strokeOpacity="0.7" strokeDasharray="2 4" vectorEffect="non-scaling-stroke" />
+              <line x1={x(growYears)} x2={x(growYears)} y1="0" y2={H} stroke="var(--color-gold)" strokeOpacity="0.7" strokeDasharray="2 4" vectorEffect="non-scaling-stroke" />
             )}
             {cursor && <line x1={x(cursor.year)} x2={x(cursor.year)} y1="0" y2={H} stroke="var(--color-gold-light)" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />}
           </svg>
@@ -110,23 +110,23 @@ export function JourneyChart({
       <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-muted">
         {growYears > 0 && (
           <span className="flex items-center gap-1.5">
-            <span className="h-2 w-4 rounded-sm bg-[#5fae69]" /> Growing
+            <span className="h-2 w-4 rounded-sm bg-[var(--chart-grow)]" /> Growing
           </span>
         )}
         <span className="flex items-center gap-1.5">
-          <span className="h-2 w-4 rounded-sm bg-[#c9a24a]" /> Withdrawing
+          <span className="h-2 w-4 rounded-sm bg-gold" /> Withdrawing
         </span>
         <span className="flex items-center gap-1.5">
           <span className="w-4 border-t border-dashed border-muted" /> Money put in
         </span>
         {showTakenOut && (
           <span className="flex items-center gap-1.5">
-            <span className="h-0.5 w-4 bg-[#6fa8dc]" /> Taken out (total)
+            <span className="h-0.5 w-4 bg-[var(--chart-blue)]" /> Taken out (total)
           </span>
         )}
         {band && (
           <span className="flex items-center gap-1.5">
-            <span className="h-2 w-4 rounded-sm bg-[#7c9cc9]/40" /> 8 in 10 market paths
+            <span className="h-2 w-4 rounded-sm bg-[var(--chart-band)]/40" /> 8 in 10 market paths
           </span>
         )}
       </div>

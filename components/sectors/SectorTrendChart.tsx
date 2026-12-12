@@ -2,6 +2,7 @@
 
 import { ColorType, createChart, LineSeries, type IChartApi } from "lightweight-charts";
 import { useEffect, useRef } from "react";
+import { cssVar, useLookVersion } from "@/lib/chart-colors";
 
 export interface SectorTrendPoint {
   weekEnding: string;
@@ -13,35 +14,40 @@ export interface SectorTrendPoint {
 export function SectorTrendChart({ points }: { points: SectorTrendPoint[] }) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const chartRef = useRef<IChartApi | null>(null);
+  const lookVersion = useLookVersion();
 
   useEffect(() => {
     if (!containerRef.current) return;
+    const muted = cssVar("--color-muted", "#A3A39E");
+    const rule = cssVar("--color-border", "#2E3138");
+    const text = cssVar("--color-text", "#E8E6E1");
+    const stage = cssVar("--color-stage1", "#E6CF5C");
 
     const chart = createChart(containerRef.current, {
       height: 160,
       layout: {
         background: { type: ColorType.Solid, color: "transparent" },
-        textColor: "#A3A39E",
+        textColor: muted,
         fontSize: 11,
       },
       grid: {
         vertLines: { visible: false },
-        horzLines: { color: "#2E3138" },
+        horzLines: { color: rule },
       },
-      rightPriceScale: { borderColor: "#2E3138" },
-      timeScale: { borderColor: "#2E3138" },
+      rightPriceScale: { borderColor: rule },
+      timeScale: { borderColor: rule },
       crosshair: { mode: 0 },
     });
     chartRef.current = chart;
 
     const mrsSeries = chart.addSeries(LineSeries, {
-      color: "#E8E6E1",
+      color: text,
       lineWidth: 2,
       priceLineVisible: false,
       lastValueVisible: true,
     });
     const vsMaSeries = chart.addSeries(LineSeries, {
-      color: "#E6CF5C",
+      color: stage,
       lineWidth: 1,
       priceLineVisible: false,
       lastValueVisible: true,
@@ -80,7 +86,7 @@ export function SectorTrendChart({ points }: { points: SectorTrendPoint[] }) {
       chart.remove();
       chartRef.current = null;
     };
-  }, [points]);
+  }, [points, lookVersion]);
 
   return (
     <div>

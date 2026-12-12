@@ -1,8 +1,9 @@
 import { sanitizeLabels, type CustomLabels } from "../custom-labels";
+import { isLook, lookInfo, type LookId } from "../looks";
 import { defaultNavLayout, isValidNavLayout, withAllNavItems } from "../nav-layout";
 import { getSupabaseServiceClient, isSupabaseConfigured } from "./config";
 import { mutateStore, readStore } from "./local-store";
-import type { AppSettings, NavLayout, Theme, UserSettingsRow } from "./schema-types";
+import type { AppSettings, NavLayout, UserSettingsRow } from "./schema-types";
 
 export async function getAppSettings(): Promise<AppSettings> {
   if (isSupabaseConfigured()) {
@@ -92,8 +93,18 @@ async function patchUserSettings(
   });
 }
 
-export async function setUserTheme(userId: string, theme: Theme): Promise<void> {
-  await patchUserSettings(userId, { theme });
+/**
+ * Saves a full-site look (lib/looks.ts): the base mode in `theme`, the look
+ * id in the nav_layout JSON - no migration (the theme column only allows
+ * dark/light).
+ */
+export async function setUserLook(userId: string, look: LookId): Promise<void> {
+  if (!isLook(look)) throw new Error("Unknown look.");
+  const current = resolveNavLayout(await getUserSettings(userId));
+  await patchUserSettings(userId, {
+    theme: lookInfo(look).mode,
+    nav_layout: { ...current, look },
+  });
 }
 
 export async function setUserBirthYear(userId: string, birthYear: number | null): Promise<void> {
@@ -123,7 +134,10 @@ export async function setUserNavLayout(userId: string, layout: NavLayout): Promi
   if (!isValidNavLayout(layout)) throw new Error("Invalid sidebar layout.");
   // The sidebar editor only knows about sections; keep the private page names alongside them.
   const labels = sanitizeLabels(layout.labels ?? resolveNavLayout(await getUserSettings(userId)).labels);
-  await patchUserSettings(userId, { nav_layout: { sections: layout.sections, ...(Object.keys(labels).length ? { labels } : {}) } });
+  const look = resolveNavLayout(await getUserSettings(userId)).look;
+  await patchUserSettings(userId, {
+    nav_layout: { sections: layout.sections, ...(Object.keys(labels).length ? { labels } : {}), ...(look ? { look } : {}) },
+  });
 }
 
 /** Saves your private page names (lib/custom-labels.ts). An empty object resets every name. */
@@ -131,7 +145,11 @@ export async function setUserLabels(userId: string, labels: unknown): Promise<Cu
   const clean = sanitizeLabels(labels);
   const current = resolveNavLayout(await getUserSettings(userId));
   await patchUserSettings(userId, {
-    nav_layout: { sections: current.sections, ...(Object.keys(clean).length ? { labels: clean } : {}) },
+    nav_layout: {
+      sections: current.sections,
+      ...(Object.keys(clean).length ? { labels: clean } : {}),
+      ...(current.look ? { look: current.look } : {}),
+    },
   });
   return clean;
 }

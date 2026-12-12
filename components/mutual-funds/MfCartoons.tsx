@@ -48,8 +48,8 @@ export function Snowball({ size, coins, sparkles }: { size: number; coins: numbe
     <svg viewBox="0 0 300 230" className="mf-scene" aria-hidden="true">
       <defs>
         <linearGradient id="mf-sky" x1="0" x2="0" y1="0" y2="1">
-          <stop offset="0%" stopColor="#24344f" />
-          <stop offset="100%" stopColor="#3d4f6e" />
+          <stop offset="0%" stopColor="var(--art-sky-top, #24344f)" />
+          <stop offset="100%" stopColor="var(--art-sky-bottom, #3d4f6e)" />
         </linearGradient>
         <radialGradient id="mf-ball" cx="0.35" cy="0.3" r="0.8">
           <stop offset="0%" stopColor="#ffffff" />

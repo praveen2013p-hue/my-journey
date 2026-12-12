@@ -39,8 +39,8 @@ export function MoneyCity({ buildings, glow }: { buildings: CityBuilding[]; glow
     <svg viewBox="0 0 300 230" className="nw-scene" aria-hidden="true">
       <defs>
         <linearGradient id="nw-sky" x1="0" x2="0" y1="0" y2="1">
-          <stop offset="0%" stopColor="#1b2540" />
-          <stop offset="100%" stopColor="#3a3552" />
+          <stop offset="0%" stopColor="var(--art-sky-top, #1b2540)" />
+          <stop offset="100%" stopColor="var(--art-sky-bottom, #3a3552)" />
         </linearGradient>
         <radialGradient id="nw-moon" cx="0.5" cy="0.5" r="0.5">
           <stop offset="0%" stopColor="#ffe7a6" />
@@ -132,7 +132,7 @@ export function MoneyCity({ buildings, glow }: { buildings: CityBuilding[]; glow
           );
         })}
 
-        <rect x="0" y={ground} width="300" height={230 - ground} fill="#20243a" />
+        <rect x="0" y={ground} width="300" height={230 - ground} fill="var(--art-ground, #20243a)" />
         <path d={`M0 ${ground + 14} H300`} stroke="#e3c173" strokeWidth="2" strokeDasharray="10 8" opacity="0.5" className="nw-road" />
       </g>
     </svg>
