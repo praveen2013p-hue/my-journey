@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ViewTransition } from "react";
+import { Suspense, ViewTransition } from "react";
 import { ChevronLeftIcon, ChevronRightIcon } from "@/components/icons";
 import { BusinessEarningsCard } from "@/components/dashboard/BusinessEarningsCard";
 import { DashboardHero } from "@/components/dashboard/DashboardHero";
@@ -16,6 +16,7 @@ import { getBusinessEarnings } from "@/lib/business-earnings-data";
 import { getDashboardData } from "@/lib/dashboard-data";
 import { getDistributionDayCount } from "@/lib/distribution-days";
 import { getMarketSnapshot } from "@/lib/market-snapshot";
+import { SkeletonBlock } from "@/components/Skeleton";
 import { getUpcomingVaultReminders } from "@/lib/vault/reminders";
 import { WealthBrief } from "@/components/dashboard/WealthBrief";
 import { listLifeEntries } from "@/lib/db/life-entries";
@@ -41,10 +42,6 @@ export default async function DashboardPage({
     ,
     [
     data,
-    indiaSnapshot,
-    usSnapshot,
-    indiaDistDays,
-    usDistDays,
     indiaEarnings,
     usEarnings,
     vaultReminders,
@@ -52,14 +49,11 @@ export default async function DashboardPage({
     lifeEntries,
     quoteRows,
     wordSentences,
+    snapshot,
     ],
   ] = await loadForSession((me) =>
     Promise.all([
       getDashboardData(week),
-      getMarketSnapshot("IN"),
-      getMarketSnapshot("US"),
-      getDistributionDayCount("IN"),
-      getDistributionDayCount("US"),
       getBusinessEarnings(me.userId, "IN"),
       getBusinessEarnings(me.userId, "US"),
       getUpcomingVaultReminders(),
@@ -67,6 +61,10 @@ export default async function DashboardPage({
       listLifeEntries(me.userId),
       listActiveQuotes().catch(() => []),
       listWordSentences(me.userId),
+      // Speed (Dec 2026): the market snapshot is a live Kite/Yahoo call.
+      // It starts now with everything else but the page no longer waits
+      // for it - its card streams in on its own (MarketSnapshotSection).
+      Promise.resolve(startMarketSnapshot()),
     ]),
   );
   const clock = istClockNow();
@@ -123,12 +121,9 @@ export default async function DashboardPage({
             nextReminder={vaultReminders[0] ?? null}
           />
 
-          <MarketSnapshotCard
-            india={indiaSnapshot}
-            us={usSnapshot}
-            indiaDistributionDays={indiaDistDays.count}
-            usDistributionDays={usDistDays.count}
-          />
+          <Suspense fallback={<MarketSnapshotSkeleton />}>
+            <MarketSnapshotSection snapshot={snapshot.promise} />
+          </Suspense>
 
           <BusinessEarningsCard india={indiaEarnings} us={usEarnings} />
 
@@ -143,5 +138,46 @@ export default async function DashboardPage({
         </div>
       </ViewTransition>
     </>
+  );
+}
+
+type SnapshotData = Awaited<ReturnType<typeof loadMarketSnapshot>>;
+
+function loadMarketSnapshot() {
+  return Promise.all([
+    getMarketSnapshot("IN"),
+    getMarketSnapshot("US"),
+    getDistributionDayCount("IN"),
+    getDistributionDayCount("US"),
+  ]);
+}
+
+/** Wrapped in an object so awaiting the page's other reads doesn't also wait for it. */
+function startMarketSnapshot(): { promise: Promise<SnapshotData> } {
+  const promise = loadMarketSnapshot();
+  // Surfaced where the card awaits it; this only stops an "unhandled
+  // rejection" if the page itself fails first.
+  promise.catch(() => {});
+  return { promise };
+}
+
+async function MarketSnapshotSection({ snapshot }: { snapshot: Promise<SnapshotData> }) {
+  const [india, us, indiaDistDays, usDistDays] = await snapshot;
+  return (
+    <MarketSnapshotCard
+      india={india}
+      us={us}
+      indiaDistributionDays={indiaDistDays.count}
+      usDistributionDays={usDistDays.count}
+    />
+  );
+}
+
+function MarketSnapshotSkeleton() {
+  return (
+    <section className="rounded-xl border border-border bg-panel p-4.5" aria-label="Market snapshot" aria-busy="true">
+      <h2 className="mb-3.5 text-xs font-semibold uppercase tracking-wider text-muted">Market snapshot</h2>
+      <SkeletonBlock className="h-52" />
+    </section>
   );
 }

@@ -264,18 +264,21 @@ textarea:focus-visible {
 }
 
 ::view-transition-group(mj-nav-marker) {
-  animation-duration: 380ms;
+  animation-duration: 260ms;
   animation-timing-function: var(--mj-ease-out);
   z-index: 101;
 }
 
+/* Speed (Dec 2026): same fade-and-rise, about half as long. Clicks are
+ * ignored while a transition runs (pointer-events above), so the old
+ * 520 ms version made every page change feel slower than it was. */
 ::view-transition-old(.mj-page) {
-  animation: 140ms ease-in both mj-vt-fade-out;
+  animation: 90ms ease-in both mj-vt-fade-out;
 }
 ::view-transition-new(.mj-page) {
   animation:
-    260ms ease-out 100ms both mj-vt-fade-in,
-    420ms var(--mj-ease-out) 100ms both mj-vt-rise;
+    170ms ease-out 50ms both mj-vt-fade-in,
+    260ms var(--mj-ease-out) 50ms both mj-vt-rise;
 }
 
 /* Dashboard prev/next week: slide like turning a page. */

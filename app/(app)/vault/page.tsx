@@ -1,7 +1,7 @@
 import { VaultOverviewCard } from "@/components/vault/VaultOverviewCard";
 import { VaultTabs } from "@/components/vault/VaultTabs";
 import { PageHeader } from "@/components/PageHeader";
-import { verifySession } from "@/lib/auth/dal";
+import { loadForSession } from "@/lib/auth/dal";
 import { getVaultPageData } from "@/lib/vault-page-data";
 
 function istToday(): string {
@@ -9,8 +9,8 @@ function istToday(): string {
 }
 
 export default async function VaultPage() {
-  await verifySession();
-  const data = await getVaultPageData();
+  // Vault reads start alongside the session check (nothing renders until it passes).
+  const [, data] = await loadForSession(() => getVaultPageData());
 
   return (
     <>

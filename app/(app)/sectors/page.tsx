@@ -18,10 +18,12 @@ export default async function SectorsPage({
   const { market: marketParam } = await searchParams;
   const market: Market = marketParam === "US" ? "US" : "IN";
 
-  await seedSectorMapIfEmpty(SECTOR_MAP_SEED);
+  // The seed check runs alongside the first sector reads; anything that
+  // reads the sector map waits for it.
+  const sectorMapReady = seedSectorMapIfEmpty(SECTOR_MAP_SEED);
   const [data, rotation] = await Promise.all([
-    getSectorsPageData(market),
-    getSectorRotationMatrix(market),
+    getSectorsPageData(market, sectorMapReady),
+    sectorMapReady.then(() => getSectorRotationMatrix(market)),
   ]);
 
   return (

@@ -15,7 +15,7 @@
 
 import { matchFifoLots } from "./fifo";
 import { listTradeExecutions } from "./db/trade-executions";
-import type { BookRow, LifeEntryCategory, LifeEntryRow, Market } from "./db/schema-types";
+import type { BookRow, LifeEntryCategory, LifeEntryRow, Market, TradeExecutionRow } from "./db/schema-types";
 import { LIFE_ENTRY_CATEGORIES } from "./personal-space-data";
 
 export interface YearRealizedPnl {
@@ -53,15 +53,19 @@ function yearOf(dateIso: string): string {
   return dateIso.slice(0, 4);
 }
 
+/** US + IN trade executions, the only database reads the Year in Review needs. */
+export function loadYearInReviewExecutions(userId: string): Promise<[TradeExecutionRow[], TradeExecutionRow[]]> {
+  return Promise.all([listTradeExecutions(userId, "US"), listTradeExecutions(userId, "IN")]);
+}
+
 export async function getYearInReviewData(
   userId: string,
   books: BookRow[],
   lifeEntriesByCategory: Record<LifeEntryCategory, LifeEntryRow[]>,
+  /** Already-started reads of both markets' executions (Personal Space starts them with its other reads). */
+  executions?: Promise<[TradeExecutionRow[], TradeExecutionRow[]]>,
 ): Promise<YearInReviewData> {
-  const [usExecutions, inExecutions] = await Promise.all([
-    listTradeExecutions(userId, "US"),
-    listTradeExecutions(userId, "IN"),
-  ]);
+  const [usExecutions, inExecutions] = await (executions ?? loadYearInReviewExecutions(userId));
 
   const pnlByYear = new Map<string, YearRealizedPnl[]>();
   for (const [market, executions] of [
