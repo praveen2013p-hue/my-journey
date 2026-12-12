@@ -275,7 +275,8 @@ export interface TradeLogTabs {
   completed: Array<Extract<TradeLogRow, { kind: "completed" }>>;
   unmatched: Array<Extract<TradeLogRow, { kind: "unmatched_sell" }>>;
   openSummary: { positions: number; symbols: number; invested: number };
-  completedSummary: { trades: number; realisedPnl: number; wins: number; winRatePct: number | null; avgDays: number | null };
+  /** avgReturnPct = simple average of each completed trade's % return; avgDays = average days held. */
+  completedSummary: { trades: number; realisedPnl: number; avgReturnPct: number | null; avgDays: number | null };
 }
 
 /**
@@ -296,7 +297,7 @@ export function splitTradeLog(rows: TradeLogRow[]): TradeLogTabs {
   }
   const invested = open.reduce((s, r) => s + r.remainingQty * r.execution.price, 0);
   const realisedPnl = completed.reduce((s, r) => s + r.closedLot.pnlAbs, 0);
-  const wins = completed.filter((r) => r.closedLot.pnlAbs > 0).length;
+  const totalPct = completed.reduce((s, r) => s + r.closedLot.pnlPct, 0);
   const totalDays = completed.reduce((s, r) => s + r.closedLot.holdingDays, 0);
   return {
     open,
@@ -310,8 +311,7 @@ export function splitTradeLog(rows: TradeLogRow[]): TradeLogTabs {
     completedSummary: {
       trades: completed.length,
       realisedPnl: Math.round(realisedPnl * 100) / 100,
-      wins,
-      winRatePct: completed.length ? (wins / completed.length) * 100 : null,
+      avgReturnPct: completed.length ? Math.round((totalPct / completed.length) * 100) / 100 : null,
       avgDays: completed.length ? Math.round(totalDays / completed.length) : null,
     },
   };

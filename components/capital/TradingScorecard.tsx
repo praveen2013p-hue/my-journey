@@ -42,11 +42,12 @@ function Stat({ label, value, tone, hint }: { label: string; value: string; tone
   );
 }
 
-/** Journal-style scorecard (win rate, payoff, profit factor, equity curve) from closed trades. */
+/** Journal-style scorecard (avg return in N days, payoff, profit factor, equity curve) from closed trades. */
 export function TradingScorecard({ market, closedLots }: { market: Market; closedLots: ClosedLot[] }) {
   const s = buildTradeScorecard(closedLots);
   if (s.trades === 0) return null;
-  const win = s.winRatePct ?? 0;
+  const avgRet = s.avgReturnPct ?? 0;
+  const avgDays = Math.round(s.avgHoldDays ?? 0);
   const payoff = s.avgWinPct != null && s.avgLossPct != null && s.avgLossPct !== 0 ? s.avgWinPct / Math.abs(s.avgLossPct) : null;
   const total = s.curve[s.curve.length - 1]?.value ?? 0;
   return (
@@ -64,18 +65,16 @@ export function TradingScorecard({ market, closedLots }: { market: Market; close
             )}
           </p>
         </div>
-        <div className="flex items-center gap-3">
-          <div
-            className="mj-goal-ring relative grid h-16 w-16 place-items-center rounded-full"
-            style={{ background: `conic-gradient(var(--color-pos) ${win * 3.6}deg, var(--color-neg-border) 0)` }}
-            aria-label={`Win rate ${win.toFixed(0)}%`}
-          >
-            <span className="grid h-12 w-12 place-items-center rounded-full bg-panel text-sm font-semibold tabular-nums">{win.toFixed(0)}%</span>
+        <div
+          className="rounded-xl border border-border bg-panel-alt/60 px-3.5 py-2.5 text-right"
+          aria-label={`Average return ${formatPct(avgRet)} in ${avgDays} days`}
+        >
+          <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted">Avg return</div>
+          <div className="mt-0.5 text-xl font-semibold tabular-nums tracking-tight">
+            <span className={avgRet >= 0 ? "text-pos" : "text-neg"}>{formatPct(avgRet)}</span>
+            <span className="text-sm font-normal text-muted"> in {avgDays} day{avgDays === 1 ? "" : "s"}</span>
           </div>
-          <div className="text-xs text-muted">
-            <div className="font-medium text-[var(--color-text)]">Win rate</div>
-            {s.wins}W · {s.losses}L
-          </div>
+          <div className="text-[11px] text-muted">per trade · avg days held</div>
         </div>
       </div>
       <EquityCurve points={s.curve} />

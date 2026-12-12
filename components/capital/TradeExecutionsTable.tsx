@@ -511,7 +511,7 @@ export function TradeExecutionsTable({
           </div>
         )}
         {active === "completed" && (
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-2 gap-2">
             <Stat
               label="Realised"
               value={formatMoney(market, cs.realisedPnl)}
@@ -519,12 +519,20 @@ export function TradeExecutionsTable({
               hint={`${cs.trades} trade${cs.trades === 1 ? "" : "s"}`}
             />
             <Stat
-              label="Win rate"
-              value={cs.winRatePct === null ? "—" : `${Math.round(cs.winRatePct)}%`}
-              tone={cs.winRatePct === null ? undefined : cs.winRatePct >= 50 ? "text-pos" : "text-warn"}
-              hint={`${cs.wins} won · ${cs.trades - cs.wins} lost`}
+              label="Avg return"
+              value={
+                cs.avgReturnPct === null ? (
+                  "—"
+                ) : (
+                  <span data-testid="avg-return">
+                    {formatPct(cs.avgReturnPct)}
+                    <span className="font-normal text-muted"> in {cs.avgDays} day{cs.avgDays === 1 ? "" : "s"}</span>
+                  </span>
+                )
+              }
+              tone={colorForSigned(cs.avgReturnPct)}
+              hint="per trade"
             />
-            <Stat label="Avg hold" value={cs.avgDays === null ? "—" : `${cs.avgDays} d`} hint="days per trade" />
           </div>
         )}
 

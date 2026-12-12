@@ -389,8 +389,8 @@ describe("splitTradeLog", () => {
     const buy2 = execution({ side: "buy", qty: 5, price: 50, date: "2026-01-02", symbol: "MSFT" });
     const sell = execution({ side: "sell", qty: 4, date: "2026-01-10" });
     const oversold = execution({ side: "sell", qty: 3, date: "2026-01-12", symbol: "TSLA" });
-    const lotWin = closedLot({ buyExecutionId: buy.id, sellExecutionId: sell.id, qty: 4, pnlAbs: 80, holdingDays: 9 });
-    const lotLoss = closedLot({ buyExecutionId: buy.id, sellExecutionId: sell.id, qty: 1, pnlAbs: -20, holdingDays: 3 });
+    const lotWin = closedLot({ buyExecutionId: buy.id, sellExecutionId: sell.id, qty: 4, pnlAbs: 80, pnlPct: 10, holdingDays: 9 });
+    const lotLoss = closedLot({ buyExecutionId: buy.id, sellExecutionId: sell.id, qty: 1, pnlAbs: -20, pnlPct: -4, holdingDays: 3 });
     const rows = buildTradeLog(
       [buy, buy2, sell, oversold],
       [lotWin, lotLoss],
@@ -405,12 +405,13 @@ describe("splitTradeLog", () => {
     expect(tabs.completed).toHaveLength(2);
     expect(tabs.unmatched).toHaveLength(1);
     expect(tabs.openSummary).toEqual({ positions: 2, symbols: 2, invested: 850 });
-    expect(tabs.completedSummary).toEqual({ trades: 2, realisedPnl: 60, wins: 1, winRatePct: 50, avgDays: 6 });
+    expect(tabs.completedSummary).toEqual({ trades: 2, realisedPnl: 60, avgReturnPct: 3, avgDays: 6 });
   });
 
-  it("empty log gives empty tabs and no win rate", () => {
+  it("empty log gives empty tabs and no average return", () => {
     const tabs = splitTradeLog([]);
-    expect(tabs.completedSummary.winRatePct).toBeNull();
+    expect(tabs.completedSummary.avgReturnPct).toBeNull();
+    expect(tabs.completedSummary.avgDays).toBeNull();
     expect(tabs.openSummary.invested).toBe(0);
   });
 });

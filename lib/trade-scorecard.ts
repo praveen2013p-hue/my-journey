@@ -4,7 +4,10 @@ export interface TradeScorecard {
   trades: number;
   wins: number;
   losses: number;
-  winRatePct: number | null;
+  /** Simple average of each closed trade's % return. */
+  avgReturnPct: number | null;
+  /** Average days held across all closed trades. */
+  avgHoldDays: number | null;
   avgWinPct: number | null;
   avgLossPct: number | null;
   /** Gross profit / gross loss. null when there are no losing trades. */
@@ -25,8 +28,10 @@ const avg = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.le
 
 /**
  * Swing-trader scorecard from FIFO closed lots - the numbers trading journals
- * (Tradervue, Edgewonk) lead with: win rate, average win vs loss, profit
- * factor, expectancy and an equity curve. Realized trades only.
+ * (Tradervue, Edgewonk) lead with: average return per trade and days held,
+ * average win vs loss, profit factor, expectancy and an equity curve.
+ * Realized trades only. Win rate was dropped on request (Dec 2026): Praveen
+ * wants "avg % return made in N days" instead.
  */
 export function buildTradeScorecard(closedLots: ClosedLot[]): TradeScorecard {
   const lots = [...closedLots].sort((a, b) => (a.sellDate < b.sellDate ? -1 : a.sellDate > b.sellDate ? 1 : 0));
@@ -55,7 +60,8 @@ export function buildTradeScorecard(closedLots: ClosedLot[]): TradeScorecard {
     trades: lots.length,
     wins: winners.length,
     losses: losers.length,
-    winRatePct: lots.length ? (winners.length / lots.length) * 100 : null,
+    avgReturnPct: avg(lots.map((l) => l.pnlPct)),
+    avgHoldDays: avg(lots.map((l) => l.holdingDays)),
     avgWinPct: avg(winners.map((l) => l.pnlPct)),
     avgLossPct: avg(losers.map((l) => l.pnlPct)),
     profitFactor: grossLoss > 0 ? grossWin / grossLoss : null,
