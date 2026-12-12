@@ -225,3 +225,90 @@ export function badStartReturns(input: PlanInput) {
     return k === 0 ? -20 : k === 1 ? -10 : input.swpReturnPct;
   };
 }
+
+// ---------------------------------------------------------------------------
+// Withdrawal tab: the plain SWP calculator, with inflation
+// ---------------------------------------------------------------------------
+
+export interface SwpCalcInput {
+  corpus: number;
+  monthly: number;
+  returnPct: number;
+  years: number;
+  inflationPct: number;
+  /** Raise the monthly withdrawal by inflation once a year. */
+  stepUp: boolean;
+}
+
+export interface SwpCalcRow {
+  year: number;
+  opening: number;
+  withdrawn: number;
+  returns: number;
+  closing: number;
+  /** Monthly withdrawal paid during this year. */
+  monthly: number;
+  /** Closing balance in today's money. */
+  closingToday: number;
+}
+
+export interface SwpCalcResult extends PlanResult {
+  rows: SwpCalcRow[];
+  /** Final value in today's money (deflated over the full period). */
+  finalToday: number;
+  /** Total withdrawn, each year's withdrawals counted in today's money. */
+  totalWithdrawnToday: number;
+  /** Monthly withdrawal in the last year it was paid. */
+  lastMonthly: number;
+  /** That last monthly withdrawal in today's money. */
+  lastMonthlyToday: number;
+}
+
+/**
+ * Same month-by-month SWP as `runPlan` (withdraw at the start of each
+ * month, the rest grows). Money conventions for "today's money": an amount
+ * paid during year N (N = 1 is the first year) is divided by
+ * (1 + inflation)^(N - 1), so year-one withdrawals are already today's
+ * money and an inflation step-up keeps the withdrawal's buying power flat.
+ * A balance at the END of year N is divided by (1 + inflation)^N.
+ */
+export function swpCalculator(input: SwpCalcInput): SwpCalcResult {
+  const inf = input.inflationPct;
+  const res = runPlan({
+    corpus: input.corpus,
+    sip: 0,
+    sipStepUpPct: 0,
+    growYears: 0,
+    swpMonthly: input.monthly,
+    swpStepUpPct: input.stepUp ? inf : 0,
+    swpYears: input.years,
+    returnPct: input.returnPct,
+    swpReturnPct: input.returnPct,
+  });
+  const rows: SwpCalcRow[] = res.points.slice(1).map((p, i) => {
+    const prev = res.points[i];
+    const opening = prev.value;
+    const withdrawn = p.takenOut - prev.takenOut;
+    return {
+      year: p.year,
+      opening,
+      withdrawn,
+      returns: p.value - opening + withdrawn,
+      closing: p.value,
+      monthly: p.swp,
+      closingToday: realValue(p.value, inf, p.year),
+    };
+  });
+  const totalWithdrawnToday = rows.reduce((s, r) => s + realValue(r.withdrawn, inf, r.year - 1), 0);
+  const paid = rows.filter((r) => r.withdrawn > 0.5);
+  const last = paid.at(-1);
+  const lastMonthly = last ? last.monthly : 0;
+  return {
+    ...res,
+    rows,
+    finalToday: realValue(res.endValue, inf, input.years),
+    totalWithdrawnToday,
+    lastMonthly,
+    lastMonthlyToday: last ? realValue(lastMonthly, inf, last.year - 1) : 0,
+  };
+}

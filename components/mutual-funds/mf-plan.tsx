@@ -26,6 +26,17 @@ export interface MfPlan {
   growYears: number;
   /** Planner: SWP wanted per month, in today's money; null = suggested. */
   swpToday: number | null;
+  /** Withdrawal calculator: start from a family portfolio, or plain numbers. */
+  swpMode: "portfolio" | "plain";
+  /** Withdrawal calculator: whose portfolio (profile id); null = this page's profile. */
+  swpSourceId: string | null;
+  /** Plain calculator: its own amount and withdrawal, so switching back and forth keeps both. */
+  swpPlainCorpus: number;
+  swpPlainMonthly: number;
+  /** Withdrawal calculator: inflation used for "today's money". */
+  swpInflationPct: number;
+  /** Withdrawal calculator: raise the withdrawal by inflation every year. */
+  swpStepUp: boolean;
 }
 
 export const DEFAULT_MF_PLAN: MfPlan = {
@@ -41,6 +52,12 @@ export const DEFAULT_MF_PLAN: MfPlan = {
   stepUpPct: 10,
   growYears: 10,
   swpToday: null,
+  swpMode: "portfolio",
+  swpSourceId: null,
+  swpPlainCorpus: 500000,
+  swpPlainMonthly: 10000,
+  swpInflationPct: 6,
+  swpStepUp: false,
 };
 
 export interface MfBase {

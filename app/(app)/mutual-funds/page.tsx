@@ -9,7 +9,7 @@ import { MfPlanProvider, type MfBase } from "@/components/mutual-funds/mf-plan";
 import { MfTabs } from "@/components/mutual-funds/MfTabs";
 import { Snowball } from "@/components/mutual-funds/MfCartoons";
 import { ProfileTabs } from "@/components/mutual-funds/ProfileTabs";
-import { SwpPanel } from "@/components/mutual-funds/SwpPanel";
+import { SwpPanel, type SwpSource } from "@/components/mutual-funds/SwpPanel";
 import { WealthGrowthChartLazy } from "@/components/mutual-funds/WealthGrowthChartLazy";
 import { YearGroupsView } from "@/components/mutual-funds/YearGroupsView";
 import { PageHeader } from "@/components/PageHeader";
@@ -30,7 +30,7 @@ export default async function MutualFundsPage({
 }) {
   const { profile: profileIdParam } = await searchParams;
 
-  const [, { activeProfile, entries, allProfiles }] = await loadForSession(async (me) => {
+  const [, { activeProfile, entries, allProfiles, swpSources }] = await loadForSession(async (me) => {
     // No ?profile= yet (first visit, or a bookmark from before profiles
     // existed) - fall back to the user's "Self" profile, creating it if
     // this is their very first time here at all.
@@ -46,7 +46,15 @@ export default async function MutualFundsPage({
     const active = profile ?? profiles[0] ?? (await createMutualFundProfile(me.userId, "Self"));
     if (!profiles.some((p) => p.id === active.id)) profiles.push(active);
     const list = entriesByProfile.get(active.id) ?? [];
-    return { activeProfile: active, entries: list, allProfiles: profiles };
+    // Withdrawal tab "whose portfolio": each profile's latest value, from
+    // the entries already read above (no extra query).
+    const sources: SwpSource[] = profiles.flatMap((p) => {
+      const rows = entriesByProfile.get(p.id) ?? [];
+      if (rows.length === 0) return [];
+      const latest = rows.reduce((a, b) => (b.month > a.month ? b : a));
+      return [{ id: p.id, name: p.name, currentValue: latest.current_value, asOf: latest.month }];
+    });
+    return { activeProfile: active, entries: list, allProfiles: profiles, swpSources: sources };
   });
   const { dashboard, byYear, rows } = buildMutualFundView(entries);
 
@@ -153,7 +161,7 @@ export default async function MutualFundsPage({
                 </p>
               </>
             ),
-            withdrawal: <SwpPanel />,
+            withdrawal: <SwpPanel sources={swpSources} />,
             planner: <MfPlanner />,
           }}
         />
