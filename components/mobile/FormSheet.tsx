@@ -22,6 +22,9 @@ export function FormSheet({
   label,
   onClose,
   widthClass = "sm:max-w-lg",
+  panelClassName = "",
+  headerClassName = "bg-panel",
+  header,
   children,
 }: {
   title: ReactNode;
@@ -30,6 +33,12 @@ export function FormSheet({
   onClose: () => void;
   /** Max width on tablet and desktop, e.g. "sm:max-w-md". */
   widthClass?: string;
+  /** Extra classes on the sheet card (e.g. the order window's buy/sell tint). */
+  panelClassName?: string;
+  /** Background/colour of the sticky title bar; defaults to the panel colour. */
+  headerClassName?: string;
+  /** Replaces the plain <h2> title with custom content (title is still the dialog's heading text when no header is given). */
+  header?: ReactNode;
   children: ReactNode;
 }) {
   const overlayRef = useRef<HTMLDivElement>(null);
@@ -102,10 +111,10 @@ export function FormSheet({
     >
       <div className="flex min-h-full items-end justify-center sm:items-center sm:p-4">
         <div
-          className={`mj-sheet-panel w-full rounded-t-2xl border border-border bg-panel px-5 pt-1 sm:rounded-xl sm:px-6 sm:pt-2 ${widthClass}`}
+          className={`mj-sheet-panel w-full rounded-t-2xl border border-border bg-panel px-5 pt-1 sm:rounded-xl sm:px-6 sm:pt-2 ${widthClass} ${panelClassName}`}
         >
-          <div className="sticky top-0 z-10 -mx-5 mb-3 flex items-center justify-between gap-3 rounded-t-2xl bg-panel px-5 pb-2 pt-3 sm:-mx-6 sm:px-6 sm:pt-4">
-            <h2 className="text-lg font-semibold">{title}</h2>
+          <div className={`mj-sheet-head sticky top-0 z-10 -mx-5 mb-3 flex items-center justify-between gap-3 rounded-t-2xl px-5 pb-2 pt-3 sm:-mx-6 sm:px-6 sm:pt-4 ${headerClassName}`}>
+            {header ?? <h2 className="text-lg font-semibold">{title}</h2>}
             <button
               type="button"
               onClick={onClose}

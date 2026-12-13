@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, type CSSProperties, type ReactNode } from "react";
+import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { Chip } from "@/components/Chip";
 import { EmptyState } from "@/components/EmptyState";
 import "@/components/nps/nps.css";
@@ -10,13 +10,16 @@ import { buildTradeLog, splitTradeLog } from "@/lib/capital-ledger";
 import type { Market, TradeExecutionRow } from "@/lib/db/schema-types";
 import type { ClosedLot, OpenLot, UnmatchedSell } from "@/lib/fifo";
 import { daysBetween } from "@/lib/trade-stats";
-import { colorForSigned, formatMoney, formatPct } from "@/lib/format-money";
-import { InlineSellForm } from "./InlineSellForm";
+import { colorForSigned, formatMoney, formatPct, formatPrice } from "@/lib/format-money";
+import { OrderWindow } from "./OrderWindow";
+import { LiveStatus } from "./LiveStatus";
+import { liveLot, summariseLive } from "@/lib/live-pnl";
+import { quoteKey, useLiveQuotes } from "@/lib/use-quotes";
 import { StockName } from "@/components/chart/StockChart";
 import { undoableDelete } from "@/lib/toast";
 
 /** Column counts per tab - used for full-width rows (forms, details). */
-const OPEN_COLS = 8; // Symbol | Bought | Buy price | Qty held | Invested | Fees | Days held | actions
+const OPEN_COLS = 11; // Symbol | Bought | Qty held | Buy price | Live price | Invested | Value now | P&L | Today | Days held | actions
 const COMPLETED_COLS = 10; // Symbol | Bought | Buy price | Sold | Sell price | Qty | Fees | Return | Days | actions
 const FIX_COLS = 6; // Symbol | Sold | Sell price | Qty not matched | Fees | actions
 
@@ -169,18 +172,33 @@ export function TradeExecutionsTable({
   closedLots,
   openLots,
   unmatchedSells,
+  providerSymbols = {},
+  strategyTagNames = [],
 }: {
   market: Market;
   executions: TradeExecutionRow[];
   closedLots: ClosedLot[];
   openLots: OpenLot[];
   unmatchedSells: UnmatchedSell[];
+  /** App symbol -> Yahoo ticker, for the live price of each open trade. */
+  providerSymbols?: Record<string, string | null>;
+  strategyTagNames?: string[];
 }) {
   const router = useRouter();
   const [editingId, setEditingId] = useState<string | null>(null);
   const [sellingId, setSellingId] = useState<string | null>(null);
   const [detailsKey, setDetailsKey] = useState<string | null>(null);
   const [chosenTab, setChosenTab] = useState<TabId | null>(null);
+  const live = useLiveQuotes(
+    useMemo(
+      () =>
+        Array.from(new Set(openLots.map((l) => l.symbol))).map((sym) => ({
+          market,
+          symbol: providerSymbols[sym] ?? null,
+        })),
+      [openLots, providerSymbols, market],
+    ),
+  );
 
   async function handleDelete(id: string) {
     if (!(await undoableDelete("Deleting this execution. Matching will be recalculated"))) return;
@@ -195,6 +213,20 @@ export function TradeExecutionsTable({
   const executionsById = new Map(executions.map((e) => [e.id, e]));
   const tabs = splitTradeLog(buildTradeLog(executions, closedLots, openLots, unmatchedSells));
   const today = new Date().toISOString().slice(0, 10);
+  const quoteFor = (symbol: string) => {
+    const ps = providerSymbols[symbol];
+    return ps ? live.quotes.get(quoteKey(market, ps)) ?? null : null;
+  };
+  const openLive = tabs.open.map(({ execution, remainingQty }) =>
+    liveLot(
+      { symbol: execution.symbol, buyDate: execution.date, buyPrice: execution.price, qty: remainingQty },
+      quoteFor(execution.symbol),
+      today,
+    ),
+  );
+  const liveSum = summariseLive(openLive);
+  const anyStale = tabs.open.some((r) => quoteFor(r.execution.symbol)?.stale);
+  const sellingRow = sellingId ? tabs.open.find((r) => r.execution.id === sellingId) : undefined;
 
   const tabList: Array<{ id: TabId; label: string; short: string; emoji: string; count: number }> = [
     { id: "open", label: "Open positions", short: "Open", emoji: "📂", count: tabs.open.length },
@@ -281,17 +313,21 @@ export function TradeExecutionsTable({
         <tr className="border-b border-border text-xs text-muted">
           <th scope="col" className={`${TH} ${STICKY} text-left`}>Symbol</th>
           <th scope="col" className={`${TH} text-left`}>Bought on</th>
-          <th scope="col" className={`${TH} text-right`}>Buy price</th>
           <th scope="col" className={`${TH} text-right`}>Qty held</th>
+          <th scope="col" className={`${TH} text-right`}>Buy price</th>
+          <th scope="col" className={`${TH} text-right`}>Live price</th>
           <th scope="col" className={`${TH} text-right`}>Invested</th>
-          <th scope="col" className={`${TH} text-right`}>Fees</th>
+          <th scope="col" className={`${TH} text-right`}>Value now</th>
+          <th scope="col" className={`${TH} text-right`}>P&amp;L</th>
+          <th scope="col" className={`${TH} text-right`}>Today</th>
           <th scope="col" className={`${TH} text-right`}>Days held</th>
           <th scope="col" className={TH} />
         </tr>
       </thead>
       <tbody>
-        {tabs.open.flatMap(({ execution, remainingQty }) => {
+        {tabs.open.flatMap(({ execution, remainingQty }, i) => {
           const partSold = remainingQty < execution.qty;
+          const lv = openLive[i];
           const out = [
             <tr key={execution.id} className="border-b border-border/60">
               <td className={`${TD} ${STICKY} font-semibold`}>
@@ -301,14 +337,38 @@ export function TradeExecutionsTable({
                 </span>
               </td>
               <td className={TD}>{execution.date}</td>
-              <td className={`${TD} text-right`}>{formatMoney(market, execution.price)}</td>
               <td className={`${TD} text-right tabular-nums`}>
                 {fmtQty(remainingQty)}
                 {partSold && <span className="ml-1 text-xs text-muted">of {fmtQty(execution.qty)}</span>}
               </td>
-              <td className={`${TD} text-right`}>{formatMoney(market, remainingQty * execution.price)}</td>
-              <td className={`${TD} text-right text-muted`}>
-                {execution.fees > 0 ? formatMoney(market, execution.fees) : "—"}
+              <td className={`${TD} text-right tabular-nums`}>{formatPrice(market, execution.price)}</td>
+              <td className={`${TD} text-right tabular-nums`} data-privacy-skip title="Live price (Yahoo, about 15 minutes delayed)">
+                {lv.ltp !== null ? (
+                  <span className="font-semibold">{formatPrice(market, lv.ltp)}</span>
+                ) : (
+                  <span className="text-muted" title="No price yet for this stock">—</span>
+                )}
+              </td>
+              <td className={`${TD} text-right tabular-nums`}>{formatMoney(market, lv.invested)}</td>
+              <td className={`${TD} text-right tabular-nums`}>{lv.currentValue !== null ? formatMoney(market, lv.currentValue) : "—"}</td>
+              <td className={`${TD} text-right tabular-nums ${colorForSigned(lv.pnl)}`} data-testid="open-pnl">
+                {lv.pnl !== null ? (
+                  <>
+                    <span className="font-semibold">{formatMoney(market, lv.pnl)}</span>{" "}
+                    <span className="text-xs">({formatPct(lv.pnlPct, 2)})</span>
+                  </>
+                ) : (
+                  "—"
+                )}
+              </td>
+              <td className={`${TD} text-right tabular-nums ${colorForSigned(lv.dayChange)}`}>
+                {lv.dayChange !== null ? (
+                  <>
+                    {formatMoney(market, lv.dayChange)} <span className="text-xs">({formatPct(lv.dayChangePct, 2)})</span>
+                  </>
+                ) : (
+                  "—"
+                )}
               </td>
               <td className={`${TD} text-right`}>{daysBetween(execution.date, today)}</td>
               <td className={`${TD} text-right`}>
@@ -329,20 +389,6 @@ export function TradeExecutionsTable({
             </tr>,
           ];
           if (editingId === execution.id) out.push(editRow(execution, OPEN_COLS));
-          if (sellingId === execution.id) {
-            out.push(
-              <tr key={`${execution.id}-sell`} className="border-b border-border/60">
-                <td colSpan={OPEN_COLS} className="px-3 py-2.5">
-                  <InlineSellForm
-                    market={market}
-                    symbol={execution.symbol}
-                    defaultQty={remainingQty}
-                    onDone={() => setSellingId(null)}
-                  />
-                </td>
-              </tr>,
-            );
-          }
           return out;
         })}
       </tbody>
@@ -383,13 +429,14 @@ export function TradeExecutionsTable({
                 </span>
               </td>
               <td className={TD}>{lot.buyDate}</td>
-              <td className={`${TD} text-right`}>{formatMoney(market, lot.buyPrice)}</td>
+              <td className={`${TD} text-right tabular-nums`}>{formatPrice(market, lot.buyPrice)}</td>
               <td className={TD}>{lot.sellDate}</td>
-              <td className={`${TD} text-right`}>{formatMoney(market, lot.sellPrice)}</td>
+              <td className={`${TD} text-right tabular-nums`}>{formatPrice(market, lot.sellPrice)}</td>
               <td className={`${TD} text-right tabular-nums`}>{fmtQty(lot.qty)}</td>
               <td className={`${TD} text-right text-muted`}>{lot.fees > 0 ? formatMoney(market, lot.fees) : "—"}</td>
               <td className={`${TD} text-right ${colorForSigned(lot.pnlAbs)}`}>
-                {formatMoney(market, lot.pnlAbs)} <span className="text-xs">({formatPct(lot.pnlPct)})</span>
+                <span className="font-semibold">{formatMoney(market, lot.pnlAbs)}</span>{" "}
+                <span className="text-xs">({formatPct(lot.pnlPct, 2)})</span>
               </td>
               <td className={`${TD} text-right`}>{lot.holdingDays}</td>
               <td className={`${TD} text-right`}>
@@ -462,9 +509,24 @@ export function TradeExecutionsTable({
   );
 
   const { openSummary: os, completedSummary: cs } = tabs;
+  const completedCost = tabs.completed.reduce((sum, r) => sum + r.closedLot.buyPrice * r.closedLot.qty, 0);
+  const realisedPct = completedCost > 0 ? (cs.realisedPnl / completedCost) * 100 : null;
 
   return (
     <div className="flex flex-col gap-3">
+      {sellingRow && (
+        <OrderWindow
+          market={market}
+          initialSide="sell"
+          lockSymbol
+          symbol={sellingRow.execution.symbol}
+          defaultQty={sellingRow.remainingQty}
+          maxQty={sellingRow.remainingQty}
+          providerSymbol={providerSymbols[sellingRow.execution.symbol] ?? null}
+          strategyTagNames={strategyTagNames}
+          onClose={() => setSellingId(null)}
+        />
+      )}
       <div
         role="tablist"
         aria-label="Trades"
@@ -500,19 +562,55 @@ export function TradeExecutionsTable({
 
       <div role="tabpanel" id={`trades-panel-${active}`} aria-labelledby={`trades-tab-${active}`} className="nps-panel flex flex-col gap-3" key={active}>
         {active === "open" && (
-          <div className="grid grid-cols-3 gap-2">
-            <Stat label="Positions" value={os.positions} hint={`${os.symbols} stock${os.symbols === 1 ? "" : "s"}`} />
-            <Stat label="Invested" value={formatMoney(market, os.invested)} hint="at buy price" />
-            <Stat
-              label="Oldest"
-              value={
-                tabs.open.length
-                  ? `${Math.max(...tabs.open.map((r) => daysBetween(r.execution.date, today)))} d`
-                  : "—"
-              }
-              hint="days since buy"
-            />
-          </div>
+          <>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              <Stat
+                label="Invested"
+                value={formatMoney(market, os.invested)}
+                hint={`${os.positions} position${os.positions === 1 ? "" : "s"} · ${os.symbols} stock${os.symbols === 1 ? "" : "s"}`}
+              />
+              <Stat
+                label="Value now"
+                value={liveSum.currentValue !== null ? formatMoney(market, liveSum.currentValue) : "—"}
+                hint={
+                  liveSum.priced < liveSum.total
+                    ? `${liveSum.priced} of ${liveSum.total} priced`
+                    : "at live price"
+                }
+              />
+              <Stat
+                label="Unrealised P&L"
+                tone={colorForSigned(liveSum.pnl)}
+                value={
+                  liveSum.pnl !== null ? (
+                    <span data-testid="open-total-pnl">
+                      {formatMoney(market, liveSum.pnl)}{" "}
+                      <span className="text-xs font-medium">({formatPct(liveSum.pnlPct, 2)})</span>
+                    </span>
+                  ) : (
+                    "—"
+                  )
+                }
+                hint="before charges"
+              />
+              <Stat
+                label="Today"
+                tone={colorForSigned(liveSum.dayChange)}
+                value={
+                  liveSum.dayChange !== null ? (
+                    <span>
+                      {formatMoney(market, liveSum.dayChange)}{" "}
+                      <span className="text-xs font-medium">({formatPct(liveSum.dayChangePct, 2)})</span>
+                    </span>
+                  ) : (
+                    "—"
+                  )
+                }
+                hint="day's change"
+              />
+            </div>
+            <LiveStatus market={market} updatedAt={live.updatedAt} refreshing={live.refreshing} stale={anyStale} onRefresh={live.refresh} />
+          </>
         )}
         {active === "completed" && (
           <div className="grid grid-cols-2 gap-2">
@@ -520,7 +618,7 @@ export function TradeExecutionsTable({
               label="Realised"
               value={formatMoney(market, cs.realisedPnl)}
               tone={colorForSigned(cs.realisedPnl)}
-              hint={`${cs.trades} trade${cs.trades === 1 ? "" : "s"}`}
+              hint={`${cs.trades} trade${cs.trades === 1 ? "" : "s"}${realisedPct !== null ? ` · ${formatPct(realisedPct, 2)} on cost` : ""}`}
             />
             <Stat
               label="Avg return"

@@ -8,6 +8,7 @@ import { TradeExecutionsTable } from "@/components/capital/TradeExecutionsTable"
 import { TradingScorecard } from "@/components/capital/TradingScorecard";
 import { StockChartHost } from "@/components/chart/StockChart";
 import { PageHeader } from "@/components/PageHeader";
+import { ExportTradesButton } from "@/components/capital/ExportTradesButton";
 import { loadForSession } from "@/lib/auth/dal";
 import { getCapitalTrackerPageData } from "@/lib/capital-tracker-data";
 import { listUsTradingCapitalEntries } from "@/lib/db/us-trading-capital";
@@ -19,6 +20,9 @@ export default async function UsMarketBusinessPage() {
 
   const canImportLegacy = legacyEntries.length > 0 && data.cashFlows.length === 0;
 
+  const providerSymbols = Object.fromEntries(data.positions.map((p) => [p.symbol, p.providerSymbol]));
+  const holdings = Object.fromEntries(data.positions.map((p) => [p.symbol, p.qty]));
+
   return (
     <>
       <PageHeader
@@ -27,7 +31,13 @@ export default async function UsMarketBusinessPage() {
         actions={
           <>
             <AddCashFlowModal market="US" />
-            <AddExecutionModal market="US" strategyTagNames={data.strategyTagNames} />
+            <AddExecutionModal
+              market="US"
+              strategyTagNames={data.strategyTagNames}
+              symbolOptions={data.positions.map((p) => p.symbol)}
+              holdings={holdings}
+              providerSymbols={providerSymbols}
+            />
           </>
         }
       />
@@ -56,6 +66,7 @@ export default async function UsMarketBusinessPage() {
         cashFlows={data.cashFlows}
         cashBalance={data.cashBalance}
         netContributions={data.netContributions}
+        strategyTagNames={data.strategyTagNames}
       />
 
       <TradingScorecard market="US" closedLots={data.closedLots} />
@@ -83,13 +94,16 @@ export default async function UsMarketBusinessPage() {
           </span>
         </summary>
         <div className="border-t border-border p-3">
-          <div className="mb-3 flex justify-end">
+          <div className="mb-3 flex flex-wrap justify-end gap-2">
+            <ExportTradesButton market="US" />
             <AddExecutionModal
               market="US"
               strategyTagNames={data.strategyTagNames}
               initialSide="sell"
               buttonLabel="+ Log sell"
               symbolOptions={data.positions.map((p) => p.symbol)}
+              holdings={holdings}
+              providerSymbols={providerSymbols}
             />
           </div>
           <TradeExecutionsTable
@@ -98,6 +112,8 @@ export default async function UsMarketBusinessPage() {
             closedLots={data.closedLots}
             openLots={data.openLots}
             unmatchedSells={data.unmatchedSells}
+            providerSymbols={providerSymbols}
+            strategyTagNames={data.strategyTagNames}
           />
         </div>
       </details>

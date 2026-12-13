@@ -8,3 +8,239 @@
     font-size: 13px;
   }
 }
+
+/* Live-price dot under the open-trades totals. */
+.live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--color-muted);
+  flex-shrink: 0;
+}
+.live-dot-on {
+  background: var(--color-pos);
+  box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-pos) 60%, transparent);
+  animation: live-pulse 1.8s ease-out infinite;
+}
+.live-dot-stale { background: var(--color-warn); }
+@keyframes live-pulse {
+  70% { box-shadow: 0 0 0 7px transparent; }
+  100% { box-shadow: 0 0 0 0 transparent; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .live-dot-on { animation: none; }
+}
+
+/* ---- Order window (broker-style Buy / Sell) -------------------------------
+   Buy is blue, Sell orange-red, the way most Indian broker apps colour them.
+   Only the header band, switch, focus rings and the confirm button take the
+   tint, so every site theme keeps its own panel colours underneath. */
+.order-window {
+  --ow: #2f6fd6;
+  --ow-strong: #2a62bf;
+  --ow-wash: color-mix(in srgb, var(--ow) 12%, transparent);
+  overflow: clip;
+  transition: border-color 0.2s;
+  border-color: color-mix(in srgb, var(--ow) 45%, var(--color-border));
+}
+.order-window.ow-sell {
+  --ow: #e4572e;
+  --ow-strong: #c94a24;
+}
+.order-window .ow-head {
+  background: linear-gradient(135deg, var(--ow), var(--ow-strong));
+  color: #fff;
+  transition: background 0.25s;
+  padding-bottom: 12px;
+}
+.order-window .ow-head button[aria-label="Close"] { color: #fff; opacity: 0.85; }
+.order-window .ow-head button[aria-label="Close"]:hover { background: rgba(255, 255, 255, 0.15); opacity: 1; }
+.ow-side-chip {
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.2);
+  padding: 1px 8px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.ow-exch {
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  border-radius: 4px;
+  padding: 0 5px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+}
+
+.ow-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 12px;
+  background: var(--color-panel-alt);
+}
+.ow-switch-btn {
+  min-height: 40px;
+  border-radius: 9px;
+  font-weight: 600;
+  color: var(--color-muted);
+  transition: background 0.2s, color 0.2s;
+}
+.ow-switch-btn:hover { color: var(--color-text); }
+.ow-switch-on { color: #fff !important; }
+.ow-switch-on.ow-switch-buy { background: #2f6fd6; }
+.ow-switch-on.ow-switch-sell { background: #e4572e; }
+
+.ow-label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-muted);
+}
+.ow-text,
+.ow-box {
+  width: 100%;
+  min-height: 46px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 10px;
+  background: var(--color-field);
+  color: var(--color-text);
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.ow-text { padding: 0 12px; }
+.ow-text:focus,
+.ow-box:focus-within {
+  outline: none;
+  border-color: var(--ow);
+  box-shadow: 0 0 0 3px var(--ow-wash);
+}
+.ow-box {
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+}
+.ow-box-big { min-height: 54px; }
+.ow-box-big .ow-input { font-size: 20px; font-weight: 600; }
+.ow-box-bad, .ow-text.ow-box-bad { border-color: var(--color-neg); }
+.ow-input {
+  min-width: 0;
+  flex: 1;
+  height: 100%;
+  background: transparent;
+  padding: 0 8px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text);
+  outline: none;
+}
+.ow-prefix { padding-left: 10px; color: var(--color-muted); font-size: 14px; }
+.ow-prefix + .ow-input { text-align: left; padding-left: 4px; }
+.ow-step {
+  width: 40px;
+  align-self: stretch;
+  flex-shrink: 0;
+  font-size: 20px;
+  line-height: 1;
+  color: var(--color-muted);
+  background: var(--color-panel-alt);
+  touch-action: manipulation;
+}
+.ow-step:first-child { border-right: 1px solid var(--color-border); }
+.ow-step:last-child { border-left: 1px solid var(--color-border); }
+.ow-step:hover { color: var(--ow); }
+.ow-hint-btn {
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--ow);
+  text-align: left;
+}
+.ow-hint-btn:hover { text-decoration: underline; }
+
+.ow-more {
+  border: 1px dashed var(--color-border-strong);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+.ow-more > summary {
+  display: flex;
+  cursor: pointer;
+  list-style: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.ow-more > summary::-webkit-details-marker { display: none; }
+.ow-more > summary::after { content: "▾"; color: var(--color-muted); }
+.ow-more[open] > summary::after { content: "▴"; }
+.ow-tag {
+  border: 1px solid var(--color-border-strong);
+  border-radius: 999px;
+  padding: 2px 10px;
+  font-size: 12px;
+  color: var(--color-muted);
+}
+.ow-tag-on { border-color: var(--ow); background: var(--ow-wash); color: var(--color-text); }
+
+.ow-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border-radius: 12px;
+  background: var(--ow-wash);
+  border: 1px solid color-mix(in srgb, var(--ow) 30%, transparent);
+  padding: 12px 14px;
+  font-size: 14px;
+}
+.ow-total { font-size: 20px; font-weight: 700; }
+
+.ow-foot {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  margin: 0 -20px;
+  display: flex;
+  gap: 10px;
+  padding: 12px 20px calc(16px + env(safe-area-inset-bottom));
+  background: var(--color-panel);
+  border-top: 1px solid var(--color-border);
+}
+@media (min-width: 640px) {
+  .ow-foot { margin: 0 -24px; padding: 14px 24px 18px; }
+}
+.ow-confirm {
+  flex: 1;
+  min-height: 50px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, var(--ow), var(--ow-strong));
+  color: #fff;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  box-shadow: 0 6px 18px -8px var(--ow);
+  transition: transform 0.1s, filter 0.15s;
+}
+.ow-confirm:hover { filter: brightness(1.07); }
+.ow-confirm:active { transform: scale(0.99); }
+.ow-confirm:disabled { opacity: 0.65; }
+.ow-cancel {
+  min-height: 50px;
+  padding: 0 18px;
+  border-radius: 12px;
+  border: 1px solid var(--color-border-strong);
+  color: var(--color-text);
+  background: var(--color-panel-alt);
+}
+.order-window .ow-input:focus,
+.order-window .ow-input:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+.order-window .ow-text:focus-visible { outline: none; }

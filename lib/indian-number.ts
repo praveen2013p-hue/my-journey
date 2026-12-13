@@ -47,3 +47,79 @@ export function reformatWithCaret(raw: string, caret: number, maxDigits = 13): {
   }
   return { text, caret: pos, value: digits ? Number(digits) : null };
 }
+
+/**
+ * Digit grouping for a market: India groups in lakhs/crores (12,34,567),
+ * the US in thousands (1,234,567).
+ */
+export function groupDigits(digits: string, market: "IN" | "US"): string {
+  if (market === "IN") return groupIndian(digits);
+  const d = digits.replace(/^0+(?=\d)/, "");
+  return d.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+}
+
+/** A number as grouped input text with up to `maxDecimals` decimals, no trailing zeros ("1,23,456.5"). */
+export function formatDecimalForInput(n: number | null, market: "IN" | "US", maxDecimals = 2): string {
+  if (n === null || !Number.isFinite(n) || n < 0) return "";
+  const fixed = n.toFixed(maxDecimals).replace(/\.?0+$/, "");
+  const [whole, frac] = fixed.split(".");
+  return frac ? `${groupDigits(whole, market)}.${frac}` : groupDigits(whole, market);
+}
+
+/**
+ * Like reformatWithCaret but keeps one decimal point (prices like 2,512.45
+ * and fractional US shares). The typed text is re-grouped as you type and
+ * the cursor stays after the same digit (or the dot) it was after.
+ */
+export function reformatDecimalWithCaret(
+  raw: string,
+  caret: number,
+  { market, maxDecimals = 2, maxDigits = 13 }: { market: "IN" | "US"; maxDecimals?: number; maxDigits?: number },
+): { text: string; caret: number; value: number | null } {
+  // Keep digits and the first dot only.
+  let seenDot = false;
+  let cleaned = "";
+  let cleanedCaret = 0;
+  for (let i = 0; i < raw.length; i++) {
+    const ch = raw[i];
+    const keep = /\d/.test(ch) || (ch === "." && maxDecimals > 0 && !seenDot);
+    if (ch === "." && keep) seenDot = true;
+    if (keep) {
+      cleaned += ch;
+      if (i < caret) cleanedCaret++;
+    }
+  }
+  const dot = cleaned.indexOf(".");
+  let whole = dot === -1 ? cleaned : cleaned.slice(0, dot);
+  let frac = dot === -1 ? null : cleaned.slice(dot + 1, dot + 1 + maxDecimals);
+  // Caret as "n characters of the cleaned string before it"; work out which part it is in.
+  const caretInWhole = dot === -1 || cleanedCaret <= dot;
+  let wholeCaretDigits = caretInWhole ? cleanedCaret : whole.length;
+  const fracCaret = caretInWhole ? 0 : Math.min(cleanedCaret - dot - 1, frac?.length ?? 0);
+
+  whole = whole.slice(0, maxDigits);
+  wholeCaretDigits = Math.min(wholeCaretDigits, whole.length);
+  const leading = whole.length - whole.replace(/^0+(?=\d)/, "").length;
+  whole = whole.slice(leading);
+  wholeCaretDigits = Math.max(0, wholeCaretDigits - leading);
+  if (whole === "" && frac !== null) whole = "0";
+
+  const groupedWhole = groupDigits(whole, market);
+  let text = groupedWhole;
+  if (frac !== null) text += `.${frac}`;
+
+  let pos: number;
+  if (caretInWhole) {
+    pos = 0;
+    let seen = 0;
+    while (pos < groupedWhole.length && seen < wholeCaretDigits) {
+      if (/\d/.test(groupedWhole[pos])) seen++;
+      pos++;
+    }
+  } else {
+    pos = groupedWhole.length + 1 + fracCaret;
+  }
+  if (frac === null) frac = "";
+  const numeric = whole === "" ? null : Number(`${whole}${frac ? `.${frac}` : ""}`);
+  return { text, caret: pos, value: numeric };
+}
