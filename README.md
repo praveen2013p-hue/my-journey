@@ -189,8 +189,6 @@ nothing requires all of them at once.
 | `WEBHOOK_SECRET` | TradingView proves it's really your alert | Make up any long random string yourself (don't reuse the old Google-Sheet one) |
 | `MOCK_AUTH_SECRET` | Signs the login cookie; changing it signs everyone out | Make up any long random string |
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` | Your database | See "Setting up Supabase" below |
-| `KITE_API_KEY`, `KITE_API_SECRET` | Zerodha India market data (never places orders) | See "Setting up Zerodha Kite Connect" below |
-| `TOKEN_ENC_KEY` | Encrypts your Kite login token at rest | Make up any 32+ character random string |
 | `CRON_SECRET` | Protects the nightly backup job from being triggered by strangers | Make up any long random string |
 | `BLOB_READ_WRITE_TOKEN` | Where nightly backups are stored | Vercel gives you this automatically once you add Blob storage to your project |
 | `FORCE_MOCK_US` | Optional: set to `true` to force fake US prices instead of real Yahoo ones (handy for an offline demo) | Your choice |
@@ -213,39 +211,19 @@ nothing requires all of them at once.
    store lives in `/tmp` on Vercel, which is wiped on every cold start
    and isn't shared between concurrent requests (see `DECISIONS.md`).
 
-### Setting up Zerodha Kite Connect (India live data)
+### Market prices
 
-Live and working once you've done this once:
+India and US prices both come from Yahoo Finance (free, about 15 minutes
+delayed; India tickers get a `.NS` suffix automatically). The Zerodha Kite
+connection was removed in Dec 2026, so no broker login is needed. The
+"Zerodha" page in the sidebar is only your own investment plan, not a
+broker link.
 
-1. Go to [developers.kite.trade](https://developers.kite.trade/), pay for
-   the ₹500/month plan, and create an app. Set the redirect URL to
-   `https://<your-site>/api/zerodha/callback`.
-2. Copy the **API key** and **API secret** into `KITE_API_KEY` /
-   `KITE_API_SECRET`.
-3. On Settings, click **Connect Zerodha** (only the owner account - the
-   first email in `ALLOWED_EMAILS` - sees this button) and log in with
-   your Kite credentials. The app never sees or stores your password,
-   only an access token, encrypted at rest (`TOKEN_ENC_KEY`).
-4. Kite logs that token out every day (~6am IST) - Settings shows the
-   exact expiry and a **Reconnect Zerodha** button once it's expired.
-   This is expected daily maintenance, not a bug: pages never crash or
-   block on it, they just show the last good price marked stale until
-   you reconnect.
-
-5. On Settings, under **2-year sector history backfill**, click
-   **Backfill India sectors** / **Backfill US sectors** (owner-only) to
-   load 2 years of weekly stage/RS history for every sector with a
-   resolved index symbol (BRIEF.md §7.2) - safe to re-run any time, and it
-   never overwrites a week your real TradingView alerts already sent.
-   Only 4 of India's 28 sectors have a confirmed symbol today, and even
-   those 4 may be wrong (TradingView's index names don't always match
-   Kite's) - if a sector comes back "no price data," use **Find a
-   sector's real Kite symbol** just above it to search Kite's own index
-   list and confirm the right one (see `DECISIONS.md`).
-
-Not built yet even with Kite connected: the Saturday refresh/nightly
-backup crons (§11) - separate, bigger pieces of infrastructure on their
-own (see `DECISIONS.md`).
+On Settings, under **2-year sector history backfill**, **Backfill India
+sectors** / **Backfill US sectors** (owner-only) load 2 years of weekly
+stage/RS history for every sector with a resolved index symbol - safe to
+re-run, and it never overwrites a week your TradingView alerts already
+sent.
 
 ### Deploying to Vercel
 
@@ -263,19 +241,14 @@ project:
    make your wife sign in with a Vercel account just to reach the login
    page, which has nothing to do with this app's own two-email sign-in.
 5. Deploy. Use the resulting `https://....vercel.app` URL as your site's
-   final URL for the Kite redirect setting above, and as
-   the webhook URL in your TradingView alerts
+   final URL, and as the webhook URL in your TradingView alerts
    (`https://<your-site>/api/webhooks/tradingview`).
 
 ## Data terms (please read before connecting real accounts)
 
-- **Zerodha Kite** data is licensed for your own personal use. Check
-  Zerodha's current data-sharing terms before using it beyond your own
-  household (BRIEF.md §10).
 - **Yahoo Finance** data via `yahoo-finance2` is free but unofficial and
   delayed ~15 minutes — also personal/household use only (BRIEF.md §17.7).
-- This app never places orders with any broker. Kite is used for market
-  data only.
+- This app never places orders with any broker.
 
 ## Project layout
 

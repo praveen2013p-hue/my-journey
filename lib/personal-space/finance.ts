@@ -6,6 +6,8 @@
  * estimates from the user's own assumptions, not advice.
  */
 
+import { trimZeros } from "../format-compact-inr";
+
 /** Cost of something in `years`, given today's price and yearly inflation (%). */
 export function inflate(todayAmount: number, inflationPct: number, years: number): number {
   return todayAmount * Math.pow(1 + inflationPct / 100, Math.max(0, years));
@@ -118,7 +120,7 @@ export function retirementPlan(i: RetirementInput): RetirementResult {
 export function shortRupees(n: number): string {
   const a = Math.abs(n);
   const sign = n < 0 ? "-" : "";
-  if (a >= 1e7) return `${sign}₹${(a / 1e7).toFixed(a >= 1e9 ? 0 : 2).replace(/\.?0+$/, "")} Cr`;
-  if (a >= 1e5) return `${sign}₹${(a / 1e5).toFixed(2).replace(/\.?0+$/, "")} L`;
+  if (a >= 1e7) return `${sign}₹${trimZeros((a / 1e7).toFixed(a >= 1e9 ? 0 : 2))} Cr`;
+  if (a >= 1e5) return `${sign}₹${trimZeros((a / 1e5).toFixed(2))} L`;
   return `${sign}₹${Math.round(a).toLocaleString("en-IN")}`;
 }

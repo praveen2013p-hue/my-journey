@@ -3588,3 +3588,19 @@ Direct ask: "the Sector page seems fully cluttered. make the page premium lookin
 - **Ranking:** opens in a Simple view (rank, sector, stage, RS, RS change, places moved, RS rank path, 13W trend); Detailed adds the rest. Any column with no value on any row is left out and named in the "What do these columns mean?" fold-out. RS change period is a 4W/13W/26W/52W switch instead of four columns at once.
 - **Stock lines:** ticker + chart button, one quiet line "Sector · Breakout · Grade A", RS on the right.
 - India/US switch moved into the page header as a segmented control.
+
+## 2026-12-13 - Final pass, part 1: Breakouts and Pullbacks removed
+
+Praveen: "Breakouts and pullbacks sections now no more required."
+
+- **Removed:** both pages and everything only they used (table, filter bar, side panel, spotlight cards, weekly chart, ticker-suggest and alert-review APIs), the Dashboard triggers card, signals slide and Prev/Next week arrows. Alert Rules went too: a rule only highlighted rows on those two pages, so on its own it did nothing.
+- **Kept:** the TradingView webhook and every alert it stores (the sector compass still lists scanner stocks under their sectors), Sectors, Watchlist (now its own sidebar link), TV Alerts, and every table (`alert_rules`, `alert_reviews` rows stay and are still backed up). No database change.
+- Dashboard hero slide 1 is now the market mood: both regimes in words plus the strongest sector. Old links (/breakouts, /pullbacks, /alert-rules and the installed-app shortcut) redirect to Sectors / Watchlist.
+
+## 2026-12-13 - Final pass, part 2: clean-up and correctness
+
+- **Backups:** `auth_passwords` (a password changed in Settings) was never in the backup list; added. Backups themselves stay off at Praveen's request.
+- **Kite/Zerodha login removed:** provider, OAuth callback, instrument search, sector-symbol resolver, token encryption and `provider_session` access. India prices were already Yahoo-only. Dashboard India indices are now Nifty 50, Sensex and Nifty Bank from Yahoo; Midcap/Smallcap 100 (always "unavailable" without Kite) and the "Connect Zerodha" hint are gone. `KITE_*` and `TOKEN_ENC_KEY` env vars are no longer read; the `provider_session` table is left in place.
+- **Money format bug:** `compactInr` / `shortRupees` trimmed zeros with `/\.?0+$/`, which also ate whole-number zeros, so ₹100 Cr showed as "₹1 Cr" (any amount of ₹100 Cr or more: MF goal and planner projections, chart axes). Fixed with `trimZeros`, tested.
+- **Dead code:** knip-driven; unused helpers, icons, rate limiter, the old "new since last visit" cutoff; 30+ exports made file-local. `public/sw.js`, `scripts/*.mjs` and `@tailwindcss/turbopack` are knip false positives.
+- **Tests:** Financial Plan maths (`lib/personal-space/finance.ts`) had none; added, including a month-by-month check of the retirement corpus. Slow sector backfill tests (3.6 s vs Vitest's 5 s default) get 30 s.
