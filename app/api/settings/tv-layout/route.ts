@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getOptionalSession } from "@/lib/auth/dal";
-import { setUserTvLayout } from "@/lib/db/settings";
+import { TvLayoutLinkError, setUserTvLayout } from "@/lib/db/settings";
 
 export const dynamic = "force-dynamic";
 
@@ -14,7 +14,8 @@ export async function POST(request: Request): Promise<NextResponse> {
   try {
     const id = await setUserTvLayout(session.userId, raw);
     return NextResponse.redirect(new URL(`/settings?tvLayout=${id ? "saved" : "cleared"}#trading`, request.url), { status: 303 });
-  } catch {
-    return NextResponse.redirect(new URL("/settings?error=invalid_tv_layout#trading", request.url), { status: 303 });
+  } catch (e) {
+    const code = e instanceof TvLayoutLinkError && e.problem !== "not_chart" ? `invalid_tv_layout_${e.problem}` : "invalid_tv_layout";
+    return NextResponse.redirect(new URL(`/settings?error=${code}#trading`, request.url), { status: 303 });
   }
 }

@@ -6,7 +6,7 @@ import { ChartIcon, ExternalLinkIcon, SearchIcon } from "@/components/icons";
 import { ChartButton } from "@/components/TradingViewLink";
 import { toast } from "@/lib/toast";
 import { parseChartQuery, tradingViewChartUrl } from "@/lib/tv-chart";
-import { pointAtMyLayout } from "@/lib/tv-layout-client";
+import { openMyLayout, pointAtMyLayout } from "@/lib/tv-layout-client";
 import { PRICE_ALERT_MESSAGE, type TvInboxItem } from "@/lib/tv-inbox";
 
 const POLL_MS = 20_000;
@@ -144,7 +144,7 @@ export function TvAlertsInbox({
       toast("Type a symbol like SBIN, BSE:500112 or NASDAQ:AAPL", "error");
       return;
     }
-    openChart(t);
+    if (!openMyLayout(t)) openChart(t);
   }
 
   async function copy(text: string, what: string) {
@@ -269,7 +269,9 @@ export function TvAlertsInbox({
                     {target ? (
                       <button
                         type="button"
-                        onClick={() => openChart(target)}
+                        onClick={() => {
+                          if (!openMyLayout(target)) openChart(target);
+                        }}
                         className="text-left"
                         title="Show chart"
                       >

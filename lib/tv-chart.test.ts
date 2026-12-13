@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { alternateExchange, chartWidgetUrl, intervalsFor, parseChartQuery, parseLayoutId, tradingViewChartUrl, widgetTarget } from "./tv-chart";
+import { alternateExchange, chartWidgetUrl, intervalsFor, parseChartQuery, parseLayoutId, readLayoutLink, tradingViewChartUrl, widgetTarget } from "./tv-chart";
 
 describe("parseChartQuery", () => {
   it("defaults a bare name to NSE", () => {
@@ -56,6 +56,16 @@ describe("parseLayoutId", () => {
     expect(parseLayoutId("https://in.tradingview.com/chart/AbCd1234/?symbol=NSE%3ASBIN")).toBe("AbCd1234");
     expect(parseLayoutId(" https://www.tradingview.com/chart/Xy9Zq8Wv/ ")).toBe("Xy9Zq8Wv");
     expect(parseLayoutId("AbCd1234")).toBe("AbCd1234");
+    expect(parseLayoutId("tradingview.com/chart/GTZij2tg")).toBe("GTZij2tg");
+    expect(parseLayoutId("https://www.tradingview.com/chart/GTZij2tg/#tv-chart")).toBe("GTZij2tg");
+    expect(parseLayoutId("https://in.tradingview.com/chart/GTZij2tg/?symbol=NSE%3ASBIN&interval=D")).toBe("GTZij2tg");
+  });
+  it("names the look-alike links that are not layouts", () => {
+    expect(readLayoutLink("https://www.tradingview.com/x/AbCd1234/")).toEqual({ problem: "snapshot" });
+    expect(readLayoutLink("https://in.tradingview.com/chart/SBIN/lTSwg6ty-SBIN-breakout/")).toEqual({ problem: "idea" });
+    expect(parseLayoutId("https://in.tradingview.com/chart/SBIN/lTSwg6ty-SBIN-breakout/")).toBeNull();
+    expect(readLayoutLink("https://www.tradingview.com/symbols/NSE-SBIN/")).toEqual({ problem: "not_chart" });
+    expect(readLayoutLink("")).toBeNull();
   });
   it("refuses anything else", () => {
     expect(parseLayoutId("")).toBeNull();
