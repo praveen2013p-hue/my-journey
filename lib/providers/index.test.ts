@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { getProviderForMarket, kite, resolveProviderSymbol, yahoo } from "./index";
+import { getProviderForMarket, kite, resolveProviderSymbol, toYahooIndiaSymbol, yahoo } from "./index";
 import type { SymbolMapRow } from "../db/schema-types";
 
 const ORIGINAL_KITE_KEY = process.env.KITE_API_KEY;
@@ -65,6 +65,13 @@ describe("resolveProviderSymbol", () => {
     expect(resolveProviderSymbol("IN", mapping())).toBe("SBIN.NS");
   });
 
+  it("adds the .NS suffix to old India rows saved without it (Cohance, 2026-12-13)", () => {
+    delete process.env.KITE_API_KEY;
+    expect(resolveProviderSymbol("IN", mapping({ tv_ticker: "COHANCE", kite_symbol: "COHANCE", yahoo_symbol: "COHANCE" }))).toBe(
+      "COHANCE.NS",
+    );
+  });
+
   it("always picks the Yahoo symbol for US", () => {
     expect(
       resolveProviderSymbol(
@@ -72,5 +79,16 @@ describe("resolveProviderSymbol", () => {
         mapping({ market: "US", tv_ticker: "AAPL", kite_symbol: null, yahoo_symbol: "AAPL" }),
       ),
     ).toBe("AAPL");
+  });
+});
+
+describe("toYahooIndiaSymbol", () => {
+  it("adds .NS only when missing", () => {
+    expect(toYahooIndiaSymbol("SBIN")).toBe("SBIN.NS");
+    expect(toYahooIndiaSymbol("SBIN.NS")).toBe("SBIN.NS");
+    expect(toYahooIndiaSymbol("SBIN.BO")).toBe("SBIN.BO");
+    expect(toYahooIndiaSymbol("^NSEI")).toBe("^NSEI");
+    expect(toYahooIndiaSymbol(null)).toBeNull();
+    expect(toYahooIndiaSymbol(" ")).toBeNull();
   });
 });
