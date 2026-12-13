@@ -6,9 +6,9 @@ import { EmptyState } from "@/components/EmptyState";
 import { computeXirrForCapitalTracker } from "@/lib/capital-ledger";
 import type { CapitalTrackerPositionRow } from "@/lib/capital-tracker-data";
 import type { CashFlowRow, Market } from "@/lib/db/schema-types";
-import { formatMoney, formatPct } from "@/lib/format-money";
+import { formatMoney, formatPct, formatPrice } from "@/lib/format-money";
 import { quoteKey, useQuotes } from "@/lib/use-quotes";
-import { InlineSellForm } from "./InlineSellForm";
+import { OrderWindow } from "./OrderWindow";
 import { StockName } from "@/components/chart/StockChart";
 
 function colorFor(value: number): string {
@@ -27,12 +27,14 @@ export function CapitalOverview({
   cashFlows,
   cashBalance,
   netContributions,
+  strategyTagNames = [],
 }: {
   market: Market;
   positions: CapitalTrackerPositionRow[];
   cashFlows: CashFlowRow[];
   cashBalance: number;
   netContributions: number;
+  strategyTagNames?: string[];
 }) {
   const [closingSymbol, setClosingSymbol] = useState<string | null>(null);
   const quotes = useQuotes([
@@ -68,8 +70,23 @@ export function CapitalOverview({
     return { equity, totalPnl, totalPnlPct, xirrPct };
   }, [livePositions, cashBalance, netContributions, cashFlows]);
 
+  const closingPos = closingSymbol ? positions.find((p) => p.symbol === closingSymbol) : undefined;
+
   return (
     <div className="flex flex-col gap-5">
+      {closingPos && (
+        <OrderWindow
+          market={market}
+          initialSide="sell"
+          lockSymbol
+          symbol={closingPos.symbol}
+          defaultQty={closingPos.qty}
+          maxQty={closingPos.qty}
+          providerSymbol={closingPos.providerSymbol}
+          strategyTagNames={strategyTagNames}
+          onClose={() => setClosingSymbol(null)}
+        />
+      )}
       <section className="rounded-xl border border-border bg-panel p-5 shadow-md" aria-label="Capital overview">
         <div className="mb-3.5 flex items-center justify-between gap-3">
           <h2 className="text-xs font-semibold uppercase tracking-wider text-muted">Overview</h2>
@@ -152,9 +169,9 @@ export function CapitalOverview({
                         <StockName market={market} symbol={p.symbol} />
                       </td>
                       <td className="whitespace-nowrap px-3 py-2.5 text-right">{p.qty}</td>
-                      <td className="whitespace-nowrap px-3 py-2.5 text-right">{formatMoney(market, p.avgCost)}</td>
+                      <td className="whitespace-nowrap px-3 py-2.5 text-right tabular-nums">{formatPrice(market, p.avgCost)}</td>
                       <td className="whitespace-nowrap px-3 py-2.5 text-right">
-                        {p.currentPrice !== null ? formatMoney(market, p.currentPrice) : "—"}
+                        {p.currentPrice !== null ? formatPrice(market, p.currentPrice) : "—"}
                       </td>
                       <td className="whitespace-nowrap px-3 py-2.5 text-right">{formatMoney(market, p.marketValue)}</td>
                       <td className={`whitespace-nowrap px-3 py-2.5 text-right ${colorFor(p.unrealizedPnlAbs)}`}>
@@ -177,19 +194,6 @@ export function CapitalOverview({
                         </button>
                       </td>
                     </tr>,
-                    closing ? (
-                      <tr key={`${p.symbol}-close`} className="border-b border-border/60">
-                        <td colSpan={10} className="px-3 py-2.5">
-                          <InlineSellForm
-                            market={market}
-                            symbol={p.symbol}
-                            defaultQty={p.qty}
-                            maxQty={p.qty}
-                            onDone={() => setClosingSymbol(null)}
-                          />
-                        </td>
-                      </tr>
-                    ) : null,
                   ];
                 })}
               </tbody>

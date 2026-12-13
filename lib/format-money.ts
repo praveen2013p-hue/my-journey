@@ -29,3 +29,10 @@ export function colorForSigned(value: number | null): string {
   if (value === null) return "text-muted";
   return value >= 0 ? "text-pos" : "text-neg";
 }
+
+/** A share price with paise/cents kept (₹2,512.45, $189.07) - formatMoney rounds to whole rupees, which hides the tick on a price. */
+export function formatPrice(market: Market, value: number): string {
+  const locale = market === "IN" ? "en-IN" : "en-US";
+  const sign = value < 0 ? "−" : "";
+  return `${sign}${currencySymbol(market)}${Math.abs(value).toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}

@@ -7,11 +7,15 @@ import { TradeExecutionsTable } from "@/components/capital/TradeExecutionsTable"
 import { TradingScorecard } from "@/components/capital/TradingScorecard";
 import { StockChartHost } from "@/components/chart/StockChart";
 import { PageHeader } from "@/components/PageHeader";
+import { ExportTradesButton } from "@/components/capital/ExportTradesButton";
 import { loadForSession } from "@/lib/auth/dal";
 import { getCapitalTrackerPageData } from "@/lib/capital-tracker-data";
 
 export default async function InMarketBusinessPage() {
   const [, data] = await loadForSession((me) => getCapitalTrackerPageData(me.userId, "IN"));
+
+  const providerSymbols = Object.fromEntries(data.positions.map((p) => [p.symbol, p.providerSymbol]));
+  const holdings = Object.fromEntries(data.positions.map((p) => [p.symbol, p.qty]));
 
   return (
     <>
@@ -21,7 +25,13 @@ export default async function InMarketBusinessPage() {
         actions={
           <>
             <AddCashFlowModal market="IN" />
-            <AddExecutionModal market="IN" strategyTagNames={data.strategyTagNames} />
+            <AddExecutionModal
+              market="IN"
+              strategyTagNames={data.strategyTagNames}
+              symbolOptions={data.positions.map((p) => p.symbol)}
+              holdings={holdings}
+              providerSymbols={providerSymbols}
+            />
           </>
         }
       />
@@ -40,6 +50,7 @@ export default async function InMarketBusinessPage() {
         cashFlows={data.cashFlows}
         cashBalance={data.cashBalance}
         netContributions={data.netContributions}
+        strategyTagNames={data.strategyTagNames}
       />
 
       <TradingScorecard market="IN" closedLots={data.closedLots} />
@@ -67,13 +78,16 @@ export default async function InMarketBusinessPage() {
           </span>
         </summary>
         <div className="border-t border-border p-3">
-          <div className="mb-3 flex justify-end">
+          <div className="mb-3 flex flex-wrap justify-end gap-2">
+            <ExportTradesButton market="IN" />
             <AddExecutionModal
               market="IN"
               strategyTagNames={data.strategyTagNames}
               initialSide="sell"
               buttonLabel="+ Log sell"
               symbolOptions={data.positions.map((p) => p.symbol)}
+              holdings={holdings}
+              providerSymbols={providerSymbols}
             />
           </div>
           <TradeExecutionsTable
@@ -82,6 +96,8 @@ export default async function InMarketBusinessPage() {
             closedLots={data.closedLots}
             openLots={data.openLots}
             unmatchedSells={data.unmatchedSells}
+            providerSymbols={providerSymbols}
+            strategyTagNames={data.strategyTagNames}
           />
         </div>
       </details>
