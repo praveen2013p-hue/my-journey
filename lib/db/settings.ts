@@ -1,6 +1,6 @@
 import { sanitizeLabels, type CustomLabels } from "../custom-labels";
 import { isLook, lookInfo, type LookId } from "../looks";
-import { parseLayoutId } from "../tv-chart";
+import { readLayoutLink, type LayoutLinkProblem } from "../tv-chart";
 import { defaultNavLayout, isValidNavLayout, withAllNavItems } from "../nav-layout";
 import { getSupabaseServiceClient, isSupabaseConfigured } from "./config";
 import { mutateStore, readStore } from "./local-store";
@@ -152,10 +152,17 @@ export async function setUserNavLayout(userId: string, layout: NavLayout): Promi
  * nav_layout JSON like `look` - no migration. Returns the saved id, or
  * throws if the text isn't a layout link/id.
  */
+export class TvLayoutLinkError extends Error {
+  constructor(readonly problem: LayoutLinkProblem) {
+    super("Not a TradingView chart layout link.");
+  }
+}
+
 export async function setUserTvLayout(userId: string, raw: string): Promise<string | null> {
   const trimmed = raw.trim();
-  const id = trimmed ? parseLayoutId(trimmed) : null;
-  if (trimmed && !id) throw new Error("Not a TradingView chart link.");
+  const read = readLayoutLink(trimmed);
+  if (read && "problem" in read) throw new TvLayoutLinkError(read.problem);
+  const id = read ? read.id : null;
   const { tvLayout: _old, ...current } = resolveNavLayout(await getUserSettings(userId));
   void _old;
   await patchUserSettings(userId, { nav_layout: { ...current, ...(id ? { tvLayout: id } : {}) } });

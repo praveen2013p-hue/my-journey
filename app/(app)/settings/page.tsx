@@ -24,6 +24,8 @@ import { loadForSession } from "@/lib/auth/dal";
 import { isOwnerEmail } from "@/lib/auth/allowed-emails";
 import { getAlertHealth } from "@/lib/alert-health";
 import { ReplayAlertsButton } from "@/components/settings/ReplayAlertsButton";
+import { TvLayoutCheck } from "@/components/settings/TvLayoutCheck";
+import { layoutUrl } from "@/lib/tv-chart";
 import { getConstituentCounts } from "@/lib/db/sector-constituents";
 import { listAllQuotes } from "@/lib/db/quotes";
 import { listSectorMap, seedSectorMapIfEmpty } from "@/lib/db/sector-map";
@@ -84,7 +86,9 @@ const ERROR_TEXT: Record<string, { tab: SettingsTabId; text: string }> = {
   empty_name: { tab: "general", text: "The site name can't be empty - nothing was changed." },
   invalid_birth_year: { tab: "general", text: "That birth year doesn't look right - nothing was changed." },
   invalid_upload: { tab: "trading", text: "That file couldn't be read. Pick a sector and a .csv file, then try again." },
-  invalid_tv_layout: { tab: "trading", text: "That doesn't look like a TradingView chart link - nothing was changed. Copy the address from your chart's browser tab." },
+  invalid_tv_layout: { tab: "trading", text: "That doesn't look like a TradingView chart layout link - nothing was changed. Copy the address from your chart's browser tab (tradingview.com/chart/AbCd1234/)." },
+  invalid_tv_layout_snapshot: { tab: "trading", text: "That's a picture (snapshot) link, not your layout - nothing was changed. Copy the address bar of the open chart instead (tradingview.com/chart/AbCd1234/)." },
+  invalid_tv_layout_idea: { tab: "trading", text: "That's a published idea link, not your layout - nothing was changed. Copy the address bar of your own open chart instead (tradingview.com/chart/AbCd1234/)." },
   empty_csv: { tab: "trading", text: "The file had no tickers in it - nothing was changed." },
 };
 
@@ -626,7 +630,7 @@ export default async function SettingsPage({
         color={COLORS.tvLayout}
         delay={80}
       >
-        {sp.tvLayout === "saved" && <Notice tone="ok">Saved. Chart buttons now open your TradingView layout.</Notice>}
+        {sp.tvLayout === "saved" && <Notice tone="ok">Saved. Tap the test button below once to check it opens.</Notice>}
         {sp.tvLayout === "cleared" && <Notice tone="ok">Cleared. Chart buttons open a plain TradingView chart.</Notice>}
         <form action="/api/settings/tv-layout" method="POST" className="flex flex-wrap items-center gap-2.5">
           <label htmlFor="tv_layout" className="sr-only">
@@ -639,7 +643,7 @@ export default async function SettingsPage({
             inputMode="url"
             autoComplete="off"
             spellCheck={false}
-            defaultValue={tvLayoutId ? `https://www.tradingview.com/chart/${tvLayoutId}/` : ""}
+            defaultValue={tvLayoutId ? layoutUrl(tvLayoutId) : ""}
             placeholder="https://www.tradingview.com/chart/AbCd1234/"
             className={`${inputCls} min-w-0 flex-1 basis-72`}
           />
@@ -651,6 +655,7 @@ export default async function SettingsPage({
           How: open tradingview.com, signed in, with the chart layout you like. Copy the address from the browser bar (it looks like
           tradingview.com/chart/AbCd1234/) and paste it here. Empty it and save to go back to a plain chart.
         </p>
+        {tvLayoutId && <TvLayoutCheck layoutId={tvLayoutId} />}
       </SettingCard>
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">

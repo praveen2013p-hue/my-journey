@@ -57,17 +57,37 @@ export function alternateExchange(t: ChartTarget): ChartTarget | null {
   return null;
 }
 
+export type LayoutLinkProblem = "snapshot" | "idea" | "not_chart";
+
 /**
- * Pulls the layout id out of whatever Praveen pastes from TradingView: the
- * whole chart link ("https://in.tradingview.com/chart/AbCd1234/?symbol=...")
- * or just the id ("AbCd1234"). Null if it doesn't look like one.
+ * Reads what Praveen pastes from TradingView. Works for a chart layout link
+ * from any TradingView site (www., in., no https://, with ?symbol= or
+ * #hash after it) or the bare id ("AbCd1234"). Two look-alike links are NOT
+ * layouts and are named so Settings can say what to copy instead:
+ *  - tradingview.com/x/AbCd1234/ is a picture (snapshot) of a chart;
+ *  - tradingview.com/chart/SBIN/AbCd1234-My-idea/ is a published idea
+ *    (its first part is the stock, which used to be saved as the "id").
  */
-export function parseLayoutId(raw: string | null | undefined): string | null {
+export function readLayoutLink(raw: string | null | undefined): { id: string } | { problem: LayoutLinkProblem } | null {
   const text = (raw ?? "").trim();
   if (!text) return null;
-  const fromLink = text.match(/tradingview\.com\/chart\/([A-Za-z0-9]+)/i);
-  const id = fromLink ? fromLink[1] : text;
-  return /^[A-Za-z0-9]{6,16}$/.test(id) ? id : null;
+  if (/tradingview\.com\/x\//i.test(text)) return { problem: "snapshot" };
+  if (/tradingview\.com\/chart\/[^/?#]+\/[A-Za-z0-9]+-/i.test(text)) return { problem: "idea" };
+  const fromLink = text.match(/tradingview\.com\/chart\/([A-Za-z0-9]+)\/?(?:[?#].*)?$/i);
+  if (fromLink) return /^[A-Za-z0-9]{6,16}$/.test(fromLink[1]) ? { id: fromLink[1] } : { problem: "not_chart" };
+  if (/tradingview\.com/i.test(text)) return { problem: "not_chart" };
+  return /^[A-Za-z0-9]{6,16}$/.test(text) ? { id: text } : { problem: "not_chart" };
+}
+
+/** The layout id in a pasted link or bare id; null if it isn't one. */
+export function parseLayoutId(raw: string | null | undefined): string | null {
+  const r = readLayoutLink(raw);
+  return r && "id" in r ? r.id : null;
+}
+
+/** The layout's own link, without a stock: what Settings shows and copies. */
+export function layoutUrl(id: string): string {
+  return `https://www.tradingview.com/chart/${id}/`;
 }
 
 /**

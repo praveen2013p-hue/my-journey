@@ -3,14 +3,18 @@
 import { openChart } from "@/components/chart/ChartViewer";
 import { ChartIcon } from "@/components/icons";
 import { tradingViewChartUrl } from "@/lib/tv-chart";
-import { pointAtMyLayout } from "@/lib/tv-layout-client";
+import { openMyLayout, pointAtMyLayout } from "@/lib/tv-layout-client";
 
 /** BRIEF.md §14.1: opens in a NEW tab, in the user's own signed-in TradingView (the saved layout once the page has loaded it). */
 function tradingViewUrl(exchange: string, ticker: string): string {
   return tradingViewChartUrl({ exchange, ticker });
 }
 
-/** Small chart button: opens the in-site chart pop-up (components/chart/ChartViewer.tsx). */
+/**
+ * Small chart button. With a saved TradingView layout (Settings > Trading data) it opens that
+ * layout on tradingview.com for this stock; without one, the in-site chart pop-up
+ * (components/chart/ChartViewer.tsx).
+ */
 export function ChartButton({
   exchange,
   ticker,
@@ -29,10 +33,11 @@ export function ChartButton({
       onClick={(e) => {
         e.stopPropagation();
         e.preventDefault();
-        openChart({ exchange: exchange.toUpperCase(), ticker: ticker.toUpperCase() });
+        const target = { exchange: exchange.toUpperCase(), ticker: ticker.toUpperCase() };
+        if (!openMyLayout(target)) openChart(target);
       }}
-      aria-label={`Show ${ticker} chart here`}
-      title="Show chart here"
+      aria-label={`Show ${ticker} chart`}
+      title="Show chart"
       className={`mj-press inline-flex items-center justify-center gap-1.5 rounded-md text-muted hover:text-gold-light ${label ? "min-h-[36px] border border-border-strong bg-panel-alt px-2.5 text-xs font-semibold text-text hover:bg-panel" : "h-7 w-7"} ${className ?? ""}`}
     >
       <ChartIcon width={label ? 16 : 17} height={label ? 16 : 17} />

@@ -149,7 +149,11 @@ export function ChartViewer({ layoutId }: { layoutId: string | null }) {
           )}
           {layoutId ? (
             <>
-              <b>Open my TradingView chart</b> shows {chartSymbol(target)} in your own layout, with your indicators.
+              <b>Open my TradingView chart</b> shows {chartSymbol(target)} in your own layout, with your indicators. Not opening?{" "}
+              <a href="/settings#trading" className="font-semibold underline" onClick={() => setTarget(null)}>
+                Test it in Settings
+              </a>
+              .
             </>
           ) : (
             <>
