@@ -63,7 +63,24 @@ export function getIndiaIndexFallbackProvider(): MarketDataProvider {
 export function resolveProviderSymbol(market: Market, mapping: SymbolMapRow | undefined | null): string | null {
   if (mapping?.status !== "mapped") return null;
   const provider = getProviderForMarket(market);
-  return provider.name === "kite" ? mapping.kite_symbol : mapping.yahoo_symbol;
+  if (provider.name === "kite") return mapping.kite_symbol;
+  if (provider.name === "yahoo" && market === "IN") return toYahooIndiaSymbol(mapping.yahoo_symbol);
+  return mapping.yahoo_symbol;
+}
+
+/**
+ * Yahoo only knows NSE stocks with a ".NS" suffix ("SBIN.NS"). The first
+ * 24 India rows in symbol_map were saved before the suffix was added
+ * automatically, so they hold a bare "SBIN" / "COHANCE" - which Yahoo
+ * doesn't find, so those stocks showed no price (seen 2026-12-13 for
+ * Cohance). Add ".NS" to any bare India ticker; leave ".NS"/".BO" and
+ * index tickers ("^NSEI") as they are.
+ */
+export function toYahooIndiaSymbol(symbol: string | null): string | null {
+  const s = symbol?.trim();
+  if (!s) return null;
+  if (s.startsWith("^") || /\.(NS|BO)$/i.test(s)) return s;
+  return `${s}.NS`;
 }
 
 /** The concrete Kite/Yahoo singletons, for callers that need provider-specific methods (e.g. Dashboard's market-snapshot indices) beyond the shared MarketDataProvider interface. */
