@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { Chip, stageVariant, type ChipVariant } from "@/components/Chip";
 import { EmptyState } from "@/components/EmptyState";
 import { ScrollHint } from "@/components/ScrollHint";
@@ -10,25 +10,17 @@ import type { SectorRow } from "@/lib/sectors-page-data";
 import { ConstituentsPanel } from "./ConstituentsPanel";
 import { Sparkline } from "./Sparkline";
 
-type Period = "4W" | "13W" | "26W" | "52W" | "All";
-type SortKey =
-  | "rank"
-  | "sector"
-  | "mrs"
-  | "vsMa"
-  | "tradedValue"
-  | "triggerCount"
-  | "totalStocks"
-  | "rsAbove0";
+type Period = "4W" | "13W" | "26W" | "52W";
+type View = "simple" | "detailed";
 
 function fmtPct(value: number | null, digits = 1): string {
   if (value === null || Number.isNaN(value)) return "—";
-  return `${value >= 0 ? "▲ +" : "▼ "}${Math.abs(value).toFixed(digits)}%`;
+  return `${value >= 0 ? "+" : "−"}${Math.abs(value).toFixed(digits)}%`;
 }
 
 function fmtNum(value: number | null, digits = 1): string {
   if (value === null || Number.isNaN(value)) return "—";
-  return `${value > 0 ? "+" : ""}${value.toFixed(digits)}`;
+  return `${value > 0 ? "+" : value < 0 ? "−" : ""}${Math.abs(value).toFixed(digits)}`;
 }
 
 function colorForRatio(ratio: number | null): string {
@@ -38,16 +30,7 @@ function colorForRatio(ratio: number | null): string {
   return "text-neg";
 }
 
-/**
- * RS Rank History pill coloring: the 1-99 percentile scale split into
- * even thirds (same "top/bottom third" idea as RotationHeatmap's
- * cellClass, applied to the percentile value directly rather than a
- * rank/N ratio, since this is already normalized to 1-99). There's no
- * distinct "blue" token in this app's palette for the competitor
- * screenshot's middle color, so the existing warn/amber wash - already
- * this codebase's "middle tier" color everywhere else (traded-value
- * ratio, RotationHeatmap) - stands in for it (DECISIONS.md).
- */
+/** RS Rank History pill colour: the 1-99 percentile split into even thirds (DECISIONS.md). */
 function rsRankPillVariant(pct: number | null): ChipVariant {
   if (pct === null) return "neutral";
   if (pct >= 67) return "green";
@@ -55,291 +38,331 @@ function rsRankPillVariant(pct: number | null): ChipVariant {
   return "amber";
 }
 
-function SortHeader({
-  label,
-  k,
-  className,
-  sortKey,
-  sortDir,
-  onToggle,
-}: {
-  label: string;
-  k: SortKey;
-  className?: string;
-  sortKey: SortKey;
-  sortDir: 1 | -1;
-  onToggle: (k: SortKey) => void;
-}) {
-  const active = sortKey === k;
+const PERIOD_DELTA: Record<Period, (r: SectorRow) => number | null> = {
+  "4W": (r) => r.delta4,
+  "13W": (r) => r.delta13,
+  "26W": (r) => r.delta26,
+  "52W": (r) => r.delta52,
+};
+
+interface Column {
+  id: string;
+  label: ReactNode;
+  /** Plain text of the label, for aria and the "hidden" note. */
+  name: string;
+  align?: "left" | "right" | "center";
+  /** Sort value; sortable when set. */
+  sort?: (r: SectorRow) => number | string;
+  /** Only in the detailed view. */
+  detailed?: boolean;
+  /** Whether a row has a real value here; a column with none on any row is left out. */
+  has?: (r: SectorRow) => boolean;
+  cell: (r: SectorRow) => ReactNode;
+  cellClass?: (r: SectorRow) => string;
+}
+
+const nn = (v: number | null | undefined) => v !== null && v !== undefined && !Number.isNaN(v);
+
+function buildColumns(period: Period, showRsRankHistory: boolean): Column[] {
+  const cols: Column[] = [
+    { id: "rank", label: "#", name: "Rank", sort: (r) => r.rank ?? Infinity, cell: (r) => r.rank ?? "—", cellClass: () => "tabular-nums text-muted" },
+    {
+      id: "sector",
+      label: "Sector",
+      name: "Sector",
+      sort: (r) => r.sector,
+      cell: (r) => (
+        <>
+          {r.isFocus && (
+            <span className="mr-1.5 text-gold-light" title="Focus sector">
+              ★
+            </span>
+          )}
+          {r.sector}
+        </>
+      ),
+      cellClass: () => "font-medium",
+    },
+    {
+      id: "stage",
+      label: "Stage",
+      name: "Stage",
+      has: (r) => r.stage !== null,
+      cell: (r) => (r.stage ? <Chip variant={stageVariant(r.stage)}>Stage {r.stage}</Chip> : <span className="text-muted">—</span>),
+    },
+    {
+      id: "mrs",
+      label: "RS vs market",
+      name: "RS vs market",
+      align: "right",
+      sort: (r) => r.mrs ?? -Infinity,
+      has: (r) => nn(r.mrs),
+      cell: (r) => fmtNum(r.mrs),
+      cellClass: (r) => `tabular-nums font-semibold ${colorForSigned(r.mrs)}`,
+    },
+    {
+      id: "rsChg1w",
+      label: "RS change 1W",
+      name: "RS change 1W",
+      align: "right",
+      sort: (r) => r.rsChg1w ?? -Infinity,
+      has: (r) => nn(r.rsChg1w),
+      cell: (r) => fmtNum(r.rsChg1w),
+      cellClass: (r) => `tabular-nums ${colorForSigned(r.rsChg1w)}`,
+    },
+    {
+      id: "rankMove",
+      label: "Places moved",
+      name: "Places moved",
+      align: "right",
+      sort: (r) => r.rankMove1w ?? -Infinity,
+      has: (r) => nn(r.rankMove1w),
+      cell: (r) =>
+        r.rankMove1w === null ? (
+          <span className="text-muted">—</span>
+        ) : r.rankMove1w === 0 ? (
+          <span className="text-muted">·</span>
+        ) : (
+          <span className={r.rankMove1w > 0 ? "text-pos" : "text-neg"}>
+            {r.rankMove1w > 0 ? "▲" : "▼"} {Math.abs(r.rankMove1w)}
+          </span>
+        ),
+      cellClass: () => "tabular-nums",
+    },
+  ];
+  if (showRsRankHistory) {
+    cols.push({
+      id: "rsRankHistory",
+      label: (
+        <span className="flex flex-col items-center leading-tight">
+          <span>RS rank path</span>
+          <span className="text-[10.5px] font-normal text-muted">30d → now</span>
+        </span>
+      ),
+      name: "RS rank path",
+      align: "center",
+      has: (r) => r.rsRankHistory.some((p) => p !== null),
+      cell: (r) => (
+        <div className="flex items-center justify-center gap-1">
+          {(r.rsRankHistory.length === 4 ? r.rsRankHistory : [null, null, null, null]).map((pct, i) => (
+            <span key={i} className="flex items-center gap-1">
+              {i > 0 && <span className="text-[10px] text-muted/70">›</span>}
+              {pct === null ? (
+                <span className="inline-block h-1.5 w-1.5 rounded-full bg-border-strong" title="No reading yet" aria-label="No reading yet" />
+              ) : (
+                <Chip variant={rsRankPillVariant(pct)}>{pct}</Chip>
+              )}
+            </span>
+          ))}
+        </div>
+      ),
+    });
+  }
+  cols.push(
+    {
+      id: "trend",
+      label: "13W trend",
+      name: "13W trend",
+      has: (r) => r.sparkline.length >= 2,
+      cell: (r) => <Sparkline values={r.sparkline} />,
+    },
+    // Detailed view only.
+    {
+      id: "priceChg1w",
+      label: "Price 1W",
+      name: "Price 1W",
+      align: "right",
+      detailed: true,
+      has: (r) => nn(r.priceChg1w),
+      cell: (r) => fmtPct(r.priceChg1w),
+      cellClass: (r) => `tabular-nums ${colorForSigned(r.priceChg1w)}`,
+    },
+    {
+      id: "delta",
+      label: `RS Δ ${period}`,
+      name: `RS change ${period}`,
+      align: "right",
+      detailed: true,
+      sort: (r) => PERIOD_DELTA[period](r) ?? -Infinity,
+      has: (r) => nn(PERIOD_DELTA[period](r)),
+      cell: (r) => fmtPct(PERIOD_DELTA[period](r)),
+      cellClass: (r) => `tabular-nums ${colorForSigned(PERIOD_DELTA[period](r))}`,
+    },
+    {
+      id: "vsMa",
+      label: "vs 30W avg",
+      name: "vs 30-week average",
+      align: "right",
+      detailed: true,
+      sort: (r) => r.vsMa ?? -Infinity,
+      has: (r) => nn(r.vsMa),
+      cell: (r) => fmtPct(r.vsMa),
+      cellClass: (r) => `tabular-nums ${colorForSigned(r.vsMa)}`,
+    },
+    {
+      id: "tvRatio",
+      label: "Traded value vs 10W",
+      name: "Traded value vs 10-week average",
+      align: "right",
+      detailed: true,
+      sort: (r) => r.tradedValue ?? -Infinity,
+      has: (r) => nn(r.tvRatio),
+      cell: (r) => (r.tvRatio !== null ? `${r.tvRatio.toFixed(1)}×` : "—"),
+      cellClass: (r) => `tabular-nums ${colorForRatio(r.tvRatio)}`,
+    },
+    {
+      id: "tvChg1w",
+      label: "Traded value 1W",
+      name: "Traded value 1W",
+      align: "right",
+      detailed: true,
+      has: (r) => nn(r.tradedValueChg1w),
+      cell: (r) => fmtPct(r.tradedValueChg1w),
+      cellClass: (r) => `tabular-nums ${colorForSigned(r.tradedValueChg1w)}`,
+    },
+    {
+      id: "breadth",
+      label: "Stocks RS > 0",
+      name: "Stocks with RS above 0",
+      align: "right",
+      detailed: true,
+      sort: (r) => (r.totalStocks ? (r.rsAbove0 ?? 0) / r.totalStocks : -Infinity),
+      has: (r) => r.totalStocks !== null,
+      cell: (r) =>
+        r.totalStocks === null ? (
+          <span className="text-muted">—</span>
+        ) : (
+          <span className={r.rsAbove0 === r.totalStocks ? "text-pos" : r.rsAbove0 === 0 ? "text-neg" : ""}>
+            {r.rsAbove0}/{r.totalStocks}
+          </span>
+        ),
+      cellClass: () => "tabular-nums",
+    },
+    {
+      id: "triggers",
+      label: "Triggers",
+      name: "Scanner triggers",
+      align: "right",
+      detailed: true,
+      sort: (r) => r.triggerCount,
+      has: (r) => r.triggerCount > 0,
+      cell: (r) => r.triggerCount,
+      cellClass: () => "tabular-nums",
+    },
+  );
+  return cols;
+}
+
+const ALIGN = { left: "text-left", right: "text-right", center: "text-center" } as const;
+
+function Segmented<T extends string>({ value, options, onChange, label }: { value: T; options: Array<{ id: T; label: string }>; onChange: (v: T) => void; label: string }) {
   return (
-    <th
-      scope="col"
-      aria-sort={active ? (sortDir === 1 ? "ascending" : "descending") : "none"}
-      className={`whitespace-nowrap px-3 py-2.5 text-left text-xs font-semibold text-muted hover:text-text ${className ?? ""}`}
-    >
-      {/* A real button, so the sort works from the keyboard too. */}
-      <button type="button" onClick={() => onToggle(k)} className="inline-flex min-h-[32px] items-center gap-1 rounded hover:text-text">
-        {label}
-        {active ? <span aria-hidden="true">{sortDir === 1 ? "▲" : "▼"}</span> : null}
-      </button>
-    </th>
+    <div role="group" aria-label={label} className="inline-flex rounded-full border border-border-strong bg-panel p-0.5 text-xs">
+      {options.map((o) => (
+        <button
+          key={o.id}
+          type="button"
+          aria-pressed={value === o.id}
+          onClick={() => onChange(o.id)}
+          className={`mj-press min-h-[32px] rounded-full px-3 font-medium transition-colors ${value === o.id ? "bg-gold-wash-strong text-gold-light" : "text-muted hover:text-text"}`}
+        >
+          {o.label}
+        </button>
+      ))}
+    </div>
   );
 }
 
-export function SectorsTable({
-  rows,
-  showKindToggle,
-  market,
-}: {
-  rows: SectorRow[];
-  showKindToggle: boolean;
-  market: Market;
-}) {
-  const [period, setPeriod] = useState<Period>("All");
+/**
+ * Every sector ranked. Opens in a calm "Simple" view with the few columns
+ * that answer "who is strong and who is turning"; "Detailed" adds the
+ * rest. A column that has no value on any row (data not sent yet) is left
+ * out instead of showing a column of dashes. Tap a row to see its stocks.
+ */
+export function SectorsTable({ rows, showKindToggle, market }: { rows: SectorRow[]; showKindToggle: boolean; market: Market }) {
+  const [view, setView] = useState<View>("simple");
+  const [period, setPeriod] = useState<Period>("4W");
   const [kind, setKind] = useState<"sector" | "industry">("sector");
-  const [sortKey, setSortKey] = useState<SortKey>("mrs");
+  const [sortKey, setSortKey] = useState<string>("mrs");
   const [sortDir, setSortDir] = useState<1 | -1>(-1);
   const [selectedSector, setSelectedSector] = useState<string | null>(null);
 
   const filtered = showKindToggle ? rows.filter((r) => r.kind === kind) : rows;
-  // RS Rank History only applies to sectors (DECISIONS.md) - hidden entirely
-  // under the US market's Industries toggle, always shown for India (which
-  // has no industries, so every row there is kind "sector").
+  // RS rank history applies to sectors only (DECISIONS.md).
   const showRsRankHistory = !showKindToggle || kind === "sector";
 
-  const sorted = useMemo(() => {
-    const keyFns: Record<SortKey, (r: SectorRow) => number | string> = {
-      rank: (r) => r.rank ?? Infinity,
-      sector: (r) => r.sector,
-      mrs: (r) => r.mrs ?? -Infinity,
-      vsMa: (r) => r.vsMa ?? -Infinity,
-      tradedValue: (r) => r.tradedValue ?? -Infinity,
-      triggerCount: (r) => r.triggerCount,
-      totalStocks: (r) => r.totalStocks ?? -Infinity,
-      rsAbove0: (r) => r.rsAbove0 ?? -Infinity,
-    };
-    const getKey = keyFns[sortKey];
-    return [...filtered].sort((a, b) => {
-      const ka = getKey(a);
-      const kb = getKey(b);
-      if (ka < kb) return -1 * sortDir;
-      if (ka > kb) return 1 * sortDir;
-      return 0;
-    });
-  }, [filtered, sortKey, sortDir]);
+  const all = useMemo(() => buildColumns(period, showRsRankHistory), [period, showRsRankHistory]);
+  const forView = all.filter((c) => view === "detailed" || !c.detailed);
+  const columns = forView.filter((c) => !c.has || filtered.some(c.has));
+  const hiddenEmpty = forView.filter((c) => c.has && !filtered.some(c.has)).map((c) => c.name);
+  const hasDeltaColumn = columns.some((c) => c.id === "delta");
 
-  function toggleSort(key: SortKey) {
-    if (sortKey === key) setSortDir((d) => (d === 1 ? -1 : 1) as 1 | -1);
+  const sorted = useMemo(() => {
+    const col = all.find((c) => c.id === sortKey) ?? all.find((c) => c.id === "mrs")!;
+    const key = col.sort!;
+    return [...filtered].sort((a, b) => {
+      const ka = key(a);
+      const kb = key(b);
+      return ka < kb ? -sortDir : ka > kb ? sortDir : 0;
+    });
+  }, [filtered, sortKey, sortDir, all]);
+
+  function toggleSort(id: string) {
+    if (sortKey === id) setSortDir((d) => (d === 1 ? -1 : 1));
     else {
-      setSortKey(key);
-      setSortDir(-1);
+      setSortKey(id);
+      setSortDir(id === "rank" || id === "sector" ? 1 : -1);
     }
   }
-
-  const singlePeriodDelta: Record<
-    Exclude<Period, "All">,
-    (r: SectorRow) => number | null
-  > = {
-    "4W": (r) => r.delta4,
-    "13W": (r) => r.delta13,
-    "26W": (r) => r.delta26,
-    "52W": (r) => r.delta52,
-  };
 
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        {showKindToggle ? (
-          <div className="flex gap-2">
-            <span
-              className={`cursor-pointer rounded-full border px-3.5 py-1.5 font-medium ${kind === "sector" ? "border-gold-border bg-gold-wash-strong text-gold-light" : "border-border-strong text-muted"}`}
-              onClick={() => setKind("sector")}
-            >
-              Sectors
-            </span>
-            <span
-              className={`cursor-pointer rounded-full border px-3.5 py-1.5 font-medium ${kind === "industry" ? "border-gold-border bg-gold-wash-strong text-gold-light" : "border-border-strong text-muted"}`}
-              onClick={() => setKind("industry")}
-            >
-              Industries
-            </span>
-          </div>
-        ) : (
-          <div />
-        )}
-        <div className="flex items-center gap-2 text-sm text-muted">
-          RS change over
-          {(["4W", "13W", "26W", "52W", "All"] as Period[]).map((p) => (
-            <span
-              key={p}
-              className={`cursor-pointer rounded-full border px-3 py-1 font-medium ${period === p ? "border-gold-border bg-gold-wash-strong text-gold-light" : "border-border-strong text-muted"}`}
-              onClick={() => setPeriod(p)}
-            >
-              {p}
-            </span>
-          ))}
+        <div className="flex flex-wrap items-center gap-2">
+          <Segmented label="Table view" value={view} onChange={setView} options={[{ id: "simple", label: "Simple" }, { id: "detailed", label: "Detailed" }]} />
+          {showKindToggle && (
+            <Segmented label="Sectors or industries" value={kind} onChange={setKind} options={[{ id: "sector", label: "Sectors" }, { id: "industry", label: "Industries" }]} />
+          )}
         </div>
+        {view === "detailed" && hasDeltaColumn && (
+          <div className="flex items-center gap-2 text-xs text-muted">
+            RS change over
+            <Segmented label="RS change period" value={period} onChange={setPeriod} options={(["4W", "13W", "26W", "52W"] as Period[]).map((p) => ({ id: p, label: p }))} />
+          </div>
+        )}
       </div>
 
       <ScrollHint />
       <div className="flex min-w-0 flex-1 flex-wrap gap-5 lg:flex-nowrap">
         <div className="min-w-0 flex-1 overflow-x-auto rounded-xl border border-border bg-panel">
-          <table className="w-full border-collapse">
+          <table className="w-full border-collapse text-sm">
             <thead>
               <tr className="border-b border-border">
-                <SortHeader
-                  label="#"
-                  k="rank"
-                  sortKey={sortKey}
-                  sortDir={sortDir}
-                  onToggle={toggleSort}
-                />
-                <SortHeader
-                  label="Sector"
-                  k="sector"
-                  sortKey={sortKey}
-                  sortDir={sortDir}
-                  onToggle={toggleSort}
-                />
-                <th
-                  scope="col"
-                  className="whitespace-nowrap px-3 py-2.5 text-right text-xs font-semibold text-muted"
-                >
-                  1W price
-                </th>
-                <th
-                  scope="col"
-                  className="whitespace-nowrap px-3 py-2.5 text-right text-xs font-semibold text-muted"
-                >
-                  1W RS change
-                </th>
-                <th
-                  scope="col"
-                  className="whitespace-nowrap px-3 py-2.5 text-right text-xs font-semibold text-muted"
-                >
-                  1W traded value
-                </th>
-                <th
-                  scope="col"
-                  className="whitespace-nowrap px-3 py-2.5 text-right text-xs font-semibold text-muted"
-                >
-                  Rank move 1W
-                </th>
-                <th
-                  scope="col"
-                  className="whitespace-nowrap px-3 py-2.5 text-left text-xs font-semibold text-muted"
-                >
-                  Stage
-                </th>
-                <SortHeader
-                  label="Mansfield RS"
-                  k="mrs"
-                  className="text-right"
-                  sortKey={sortKey}
-                  sortDir={sortDir}
-                  onToggle={toggleSort}
-                />
-                <SortHeader
-                  label="Stocks"
-                  k="totalStocks"
-                  className="text-right"
-                  sortKey={sortKey}
-                  sortDir={sortDir}
-                  onToggle={toggleSort}
-                />
-                <SortHeader
-                  label="RS > 0"
-                  k="rsAbove0"
-                  className="text-right"
-                  sortKey={sortKey}
-                  sortDir={sortDir}
-                  onToggle={toggleSort}
-                />
-                {showRsRankHistory && (
-                  <th
-                    scope="col"
-                    className="whitespace-nowrap px-3 py-2.5 text-center text-xs font-semibold text-muted"
-                  >
-                    <div>RS Rank History</div>
-                    <div className="text-[11px] font-normal normal-case text-muted">
-                      30d → 15d → 5d → Now
-                    </div>
-                  </th>
-                )}
-                {period === "All" ? (
-                  <>
-                    <th
-                      scope="col"
-                      className="whitespace-nowrap px-3 py-2.5 text-right text-xs font-semibold text-muted"
-                    >
-                      Δ 4W
+                {columns.map((c) => {
+                  const active = sortKey === c.id;
+                  const cls = `whitespace-nowrap px-3.5 py-3 text-xs font-medium text-muted ${ALIGN[c.align ?? "left"]}`;
+                  if (!c.sort) {
+                    return (
+                      <th key={c.id} scope="col" className={cls}>
+                        {c.label}
+                      </th>
+                    );
+                  }
+                  return (
+                    <th key={c.id} scope="col" aria-sort={active ? (sortDir === 1 ? "ascending" : "descending") : "none"} className={cls}>
+                      <button type="button" onClick={() => toggleSort(c.id)} className="inline-flex min-h-[32px] items-center gap-1 rounded hover:text-text">
+                        {c.label}
+                        {active ? <span aria-hidden="true">{sortDir === 1 ? "▲" : "▼"}</span> : null}
+                      </button>
                     </th>
-                    <th
-                      scope="col"
-                      className="whitespace-nowrap px-3 py-2.5 text-right text-xs font-semibold text-muted"
-                    >
-                      Δ 13W
-                    </th>
-                    <th
-                      scope="col"
-                      className="whitespace-nowrap px-3 py-2.5 text-right text-xs font-semibold text-muted"
-                    >
-                      Δ 26W
-                    </th>
-                    <th
-                      scope="col"
-                      className="whitespace-nowrap px-3 py-2.5 text-right text-xs font-semibold text-muted"
-                    >
-                      Δ 52W
-                    </th>
-                    <th
-                      scope="col"
-                      className="whitespace-nowrap px-3 py-2.5 text-left text-xs font-semibold text-muted"
-                    >
-                      13W trend
-                    </th>
-                  </>
-                ) : (
-                  <th
-                    scope="col"
-                    className="whitespace-nowrap px-3 py-2.5 text-right text-xs font-semibold text-muted"
-                  >
-                    Δ {period}
-                  </th>
-                )}
-                <SortHeader
-                  label="Traded value vs 10W avg"
-                  k="tradedValue"
-                  className="text-right"
-                  sortKey={sortKey}
-                  sortDir={sortDir}
-                  onToggle={toggleSort}
-                />
-                <SortHeader
-                  label="vs 30W MA"
-                  k="vsMa"
-                  className="text-right"
-                  sortKey={sortKey}
-                  sortDir={sortDir}
-                  onToggle={toggleSort}
-                />
-                <SortHeader
-                  label="Triggers"
-                  k="triggerCount"
-                  className="text-right"
-                  sortKey={sortKey}
-                  sortDir={sortDir}
-                  onToggle={toggleSort}
-                />
+                  );
+                })}
               </tr>
             </thead>
             <tbody>
               {sorted.length === 0 && (
                 <tr>
-                  <td
-                    colSpan={showRsRankHistory ? 19 : 18}
-                    className="px-3 py-8"
-                  >
+                  <td colSpan={columns.length} className="px-3 py-8">
                     <EmptyState>No sector data for this market yet.</EmptyState>
                   </td>
                 </tr>
@@ -347,181 +370,41 @@ export function SectorsTable({
               {sorted.map((row) => (
                 <tr
                   key={row.sector}
-                  onClick={() => setSelectedSector(row.sector)}
-                  className={`cursor-pointer border-b border-row-border hover:bg-panel-alt ${
-                    selectedSector === row.sector ? "bg-gold-wash" : ""
-                  }`}
+                  onClick={() => setSelectedSector(selectedSector === row.sector ? null : row.sector)}
+                  className={`cursor-pointer border-b border-row-border last:border-b-0 hover:bg-panel-alt ${selectedSector === row.sector ? "bg-gold-wash" : ""}`}
                 >
-                  <td className="px-3 py-2.5 tabular-nums text-muted">
-                    {row.rank ?? "—"}
-                  </td>
-                  <td className="whitespace-nowrap px-3 py-2.5 font-medium">
-                    {row.isFocus && (
-                      <span className="mr-1.5 text-gold-light">★</span>
-                    )}
-                    {row.sector}
-                  </td>
-                  <td
-                    className={`whitespace-nowrap px-3 py-2.5 text-right tabular-nums ${colorForSigned(row.priceChg1w)}`}
-                  >
-                    {fmtPct(row.priceChg1w)}
-                  </td>
-                  <td
-                    className={`whitespace-nowrap px-3 py-2.5 text-right tabular-nums ${colorForSigned(row.rsChg1w)}`}
-                  >
-                    {fmtNum(row.rsChg1w)}
-                  </td>
-                  <td
-                    className={`whitespace-nowrap px-3 py-2.5 text-right tabular-nums ${colorForSigned(row.tradedValueChg1w)}`}
-                  >
-                    {fmtPct(row.tradedValueChg1w)}
-                  </td>
-                  <td className="whitespace-nowrap px-3 py-2.5 text-right tabular-nums">
-                    {row.rankMove1w === null ? (
-                      <span className="text-muted">–</span>
-                    ) : row.rankMove1w === 0 ? (
-                      <span className="text-muted">0</span>
-                    ) : (
-                      <span
-                        className={row.rankMove1w > 0 ? "text-pos" : "text-neg"}
-                      >
-                        {row.rankMove1w > 0 ? "▲" : "▼"}{" "}
-                        {Math.abs(row.rankMove1w)}
-                      </span>
-                    )}
-                  </td>
-                  <td className="px-3 py-2.5">
-                    <Chip variant={stageVariant(row.stage)}>
-                      {row.stage ? `Stage ${row.stage}` : "—"}
-                    </Chip>
-                  </td>
-                  <td
-                    className={`whitespace-nowrap px-3 py-2.5 text-right tabular-nums font-semibold ${colorForSigned(row.mrs)}`}
-                  >
-                    {fmtNum(row.mrs)}
-                  </td>
-                  <td className="whitespace-nowrap px-3 py-2.5 text-right tabular-nums text-muted">
-                    {row.totalStocks ?? "—"}
-                  </td>
-                  <td className="whitespace-nowrap px-3 py-2.5 text-right tabular-nums">
-                    {row.totalStocks === null ? (
-                      <span className="text-muted">—</span>
-                    ) : (
-                      <span
-                        className={
-                          row.rsAbove0 === row.totalStocks
-                            ? "text-pos"
-                            : row.rsAbove0 === 0
-                              ? "text-neg"
-                              : ""
-                        }
-                      >
-                        {row.rsAbove0}/{row.totalStocks}
-                      </span>
-                    )}
-                  </td>
-                  {showRsRankHistory && (
-                    <td className="whitespace-nowrap px-3 py-2.5">
-                      <div className="flex items-center justify-center gap-1">
-                        {(row.rsRankHistory.length === 4
-                          ? row.rsRankHistory
-                          : [null, null, null, null]
-                        ).map((pct, i) => (
-                          <span key={i} className="flex items-center gap-1">
-                            {i > 0 && <span className="text-muted">→</span>}
-                            <Chip variant={rsRankPillVariant(pct)}>
-                              {pct ?? "–"}
-                            </Chip>
-                          </span>
-                        ))}
-                      </div>
+                  {columns.map((c) => (
+                    <td key={c.id} className={`whitespace-nowrap px-3.5 py-3 ${ALIGN[c.align ?? "left"]} ${c.cellClass?.(row) ?? ""}`}>
+                      {c.cell(row)}
                     </td>
-                  )}
-                  {period === "All" ? (
-                    <>
-                      <td
-                        className={`whitespace-nowrap px-3 py-2.5 text-right tabular-nums ${colorForSigned(row.delta4)}`}
-                      >
-                        {fmtPct(row.delta4)}
-                      </td>
-                      <td
-                        className={`whitespace-nowrap px-3 py-2.5 text-right tabular-nums ${colorForSigned(row.delta13)}`}
-                      >
-                        {fmtPct(row.delta13)}
-                      </td>
-                      <td
-                        className={`whitespace-nowrap px-3 py-2.5 text-right tabular-nums ${colorForSigned(row.delta26)}`}
-                      >
-                        {fmtPct(row.delta26)}
-                      </td>
-                      <td
-                        className={`whitespace-nowrap px-3 py-2.5 text-right tabular-nums ${colorForSigned(row.delta52)}`}
-                      >
-                        {fmtPct(row.delta52)}
-                      </td>
-                      <td className="whitespace-nowrap px-3 py-2.5">
-                        <Sparkline values={row.sparkline} />
-                      </td>
-                    </>
-                  ) : (
-                    <td
-                      className={`whitespace-nowrap px-3 py-2.5 text-right tabular-nums ${colorForSigned(singlePeriodDelta[period](row))}`}
-                    >
-                      {fmtPct(singlePeriodDelta[period](row))}
-                    </td>
-                  )}
-                  <td
-                    className={`whitespace-nowrap px-3 py-2.5 text-right tabular-nums ${colorForRatio(row.tvRatio)}`}
-                  >
-                    {row.tvRatio !== null ? `${row.tvRatio.toFixed(1)}×` : "—"}
-                  </td>
-                  <td
-                    className={`whitespace-nowrap px-3 py-2.5 text-right tabular-nums ${colorForSigned(row.vsMa)}`}
-                  >
-                    {fmtPct(row.vsMa)}
-                  </td>
-                  <td className="whitespace-nowrap px-3 py-2.5 text-right tabular-nums">
-                    {row.triggerCount}
-                  </td>
+                  ))}
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
 
-        {selectedSector && (
-          <ConstituentsPanel
-            market={market}
-            sector={selectedSector}
-            onClose={() => setSelectedSector(null)}
-          />
-        )}
+        {selectedSector && <ConstituentsPanel market={market} sector={selectedSector} onClose={() => setSelectedSector(null)} />}
       </div>
 
-      <div className="flex flex-wrap items-center gap-7 rounded-xl border border-border bg-panel p-4 text-sm">
-        <div>
-          <span className="text-gold-light">★</span> Focus sector = Stage 2, RS
-          above 0, and RS improving over 4 and 13 weeks
-        </div>
-        <div className="flex items-center gap-2">
-          <Chip variant="yellow">Stage 1</Chip>
-          <Chip variant="green">Stage 2</Chip>
-          <Chip variant="amber">Stage 3</Chip>
-          <Chip variant="red">Stage 4</Chip>
-        </div>
-        <div className="text-xs text-muted">
-          Traded value: <span className="text-pos">1.5× or more</span> ·{" "}
-          <span className="text-warn">1.0–1.5×</span> ·{" "}
-          <span className="text-neg">below 1.0×</span>
-        </div>
-        {showRsRankHistory && (
-          <div className="text-xs text-muted">
-            RS Rank History: each sector&apos;s 1-99 relative-strength
-            percentile among all sectors, 30/15/5/0 days ago - higher is
-            stronger.
-          </div>
-        )}
-      </div>
+      <details className="sx-legend rounded-xl border border-border bg-panel px-4 py-3 text-xs text-muted">
+        <summary className="cursor-pointer select-none font-medium text-text">What do these columns mean?</summary>
+        <ul className="mt-3 space-y-2 leading-relaxed">
+          <li>
+            <span className="text-gold-light">★</span> Focus sector: Stage 2, RS above 0, and RS improving over 4 and 13 weeks.
+          </li>
+          <li className="flex flex-wrap items-center gap-1.5">
+            Stages: <Chip variant="yellow">1 Base</Chip> <Chip variant="green">2 Advancing</Chip> <Chip variant="amber">3 Topping</Chip> <Chip variant="red">4 Declining</Chip>
+          </li>
+          <li>RS vs market: Mansfield relative strength against the Nifty 500 / S&amp;P 500. Above 0 means stronger than the market.</li>
+          <li>RS change 1W and Places moved compare this week with last week.</li>
+          {showRsRankHistory && <li>RS rank path: the sector&apos;s 1-99 strength percentile among all sectors, 30, 15 and 5 days ago and now. Higher is stronger.</li>}
+          <li>
+            Traded value vs 10W: <span className="text-pos">1.5× or more</span> · <span className="text-warn">1.0-1.5×</span> · <span className="text-neg">below 1.0×</span>
+          </li>
+          {hiddenEmpty.length > 0 && <li>Not shown because no data has arrived for them yet: {hiddenEmpty.join(", ")}.</li>}
+        </ul>
+      </details>
     </div>
   );
 }

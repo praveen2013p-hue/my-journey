@@ -1,0 +1,21 @@
+/* Sectors page (DECISIONS.md, "Sectors declutter"). Tabs come from nps.css. */
+.sx-split {
+  transform-origin: left center;
+  animation: sx-grow 700ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes sx-grow {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+.sx-legend summary { list-style: none; }
+.sx-legend summary::-webkit-details-marker { display: none; }
+.sx-legend summary::before {
+  content: "›";
+  display: inline-block;
+  margin-right: 0.5rem;
+  transition: transform 150ms ease;
+}
+.sx-legend[open] summary::before { transform: rotate(90deg); }
+@media (prefers-reduced-motion: reduce) {
+  .sx-split { animation: none; }
+}

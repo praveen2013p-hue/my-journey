@@ -1,17 +1,27 @@
+import "@/components/nps/nps.css";
+import "@/components/sectors/sectors.css";
 import Link from "next/link";
 import { SectorsTable } from "@/components/sectors/SectorsTable";
 import { RotationHeatmap } from "@/components/sectors/RotationHeatmap";
 import { SectorLeaders } from "@/components/sectors/SectorLeaders";
 import { SectorCompass } from "@/components/sectors/SectorCompass";
+import { SectorSummary } from "@/components/sectors/SectorSummary";
+import { SectorTabs } from "@/components/sectors/SectorTabs";
 import { loadForSession } from "@/lib/auth/dal";
 import { EmptyState } from "@/components/EmptyState";
 import { PageHeader } from "@/components/PageHeader";
 import { seedSectorMapIfEmpty } from "@/lib/db/sector-map";
 import { SECTOR_MAP_SEED } from "@/lib/sector-map-seed";
 import { getSectorRotationMatrix } from "@/lib/sector-rotation";
+import { summarizeSectors } from "@/lib/sector-summary";
 import { getSectorsPageData } from "@/lib/sectors-page-data";
 import type { Market } from "@/lib/db/schema-types";
 
+/**
+ * Sectors: a one-line answer on top, then four tabs (Compass, Leaders,
+ * Ranking, History) so only one view is on screen at a time
+ * (DECISIONS.md, "Sectors declutter").
+ */
 export default async function SectorsPage({
   searchParams,
 }: {
@@ -30,27 +40,28 @@ export default async function SectorsPage({
     ]),
   );
 
+  const marketSwitch = (
+    <div role="group" aria-label="Market" className="inline-flex rounded-full border border-border-strong bg-panel p-0.5 text-sm">
+      {(["IN", "US"] as const).map((m) => (
+        <Link
+          key={m}
+          href={`/sectors?market=${m}`}
+          aria-current={market === m ? "page" : undefined}
+          className={`mj-press rounded-full px-4 py-1.5 font-medium ${market === m ? "bg-gold-wash-strong text-gold-light" : "text-muted hover:text-text"}`}
+        >
+          {m === "IN" ? "India" : "US"}
+        </Link>
+      ))}
+    </div>
+  );
+
   return (
     <>
       <PageHeader
         title="Sectors"
-        subtitle="Where money is flowing and where relative strength is improving · benchmark Nifty 500 / S&P 500"
+        subtitle="Which sectors are strong, which are turning, and which of your stocks sit in them"
+        actions={marketSwitch}
       />
-
-      <div className="flex gap-2">
-        <Link
-          href="/sectors?market=IN"
-          className={`rounded-full border px-3.5 py-1.5 font-medium ${market === "IN" ? "border-gold-border bg-gold-wash-strong text-gold-light" : "border-border-strong text-muted"}`}
-        >
-          India
-        </Link>
-        <Link
-          href="/sectors?market=US"
-          className={`rounded-full border px-3.5 py-1.5 font-medium ${market === "US" ? "border-gold-border bg-gold-wash-strong text-gold-light" : "border-border-strong text-muted"}`}
-        >
-          US
-        </Link>
-      </div>
 
       {data.weekEnding === null ? (
         <EmptyState>
@@ -59,27 +70,26 @@ export default async function SectorsPage({
         </EmptyState>
       ) : (
         <>
-          <div className="text-xs text-muted">Latest sector board: week ending {data.weekEnding}</div>
-          <SectorCompass rows={data.rows} historyWeeks={data.historyWeeks} />
-          <SectorLeaders rows={data.rows} />
-          <SectorsTable rows={data.rows} showKindToggle={market === "US"} market={market} />
+          <SectorSummary summary={summarizeSectors(data.rows)} weekEnding={data.weekEnding} />
+          <SectorTabs
+            panels={{
+              compass: <SectorCompass rows={data.rows} historyWeeks={data.historyWeeks} />,
+              leaders: <SectorLeaders rows={data.rows} />,
+              ranking: <SectorsTable rows={data.rows} showKindToggle={market === "US"} market={market} />,
+              history: (
+                <section className="mj-wealth-card rounded-2xl border p-5 sm:p-7" aria-label="Sector rotation">
+                  <h2 className="font-serif text-xl font-semibold">Sector rotation</h2>
+                  <p className="mb-4 mt-1 text-xs text-muted">
+                    Each sector&apos;s RS rank by week (1 = strongest). Shows where money has been moving, not just this
+                    week. Built from your weekly sector boards plus any backfill.
+                  </p>
+                  <RotationHeatmap matrix={rotation} />
+                </section>
+              ),
+            }}
+          />
         </>
       )}
-
-      <div className="text-xs text-muted">
-        1W columns compare this week with last week: price change of the sector index, change in Mansfield RS
-        points, change in traded value vs last week, and how many places the sector moved in the ranking. RS history
-        is built from your weekly sector snapshots plus any backfill.
-      </div>
-
-      <div>
-        <h2 className="mb-2 text-sm font-semibold">Sector rotation</h2>
-        <p className="mb-3 text-xs text-muted">
-          Each sector&apos;s RS rank by week (1 = strongest that week) - where money has been rotating, not just
-          this week&apos;s snapshot. Sectors only (not industries).
-        </p>
-        <RotationHeatmap matrix={rotation} />
-      </div>
     </>
   );
 }

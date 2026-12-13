@@ -3576,3 +3576,15 @@ Praveen, after the full-site audit: "Except backup fix all the issue".
 - Goal (Praveen): see which sectors are strong, which are turning, and which of his stocks sit in them.
 - Live data check: only one sector board saved (27 Nov); 4 Dec and 11 Dec boards refused for a missing URL secret. Scanner alerts carry TradingView sector names ("Finance"), the board uses NSE index names ("Bank"), so no stock ever showed under a sector and every "Triggers" count was 0. The board's "PSE (PSU cos)" row never matched the map's "PSE".
 - Built: `lib/sector-compass.ts` (stock-to-sector translation on top of `lib/sector-crosswalk.ts`, plus Defence/Auto industry rules and PSU bank tickers; four-box quadrant: RS sign x RS rising, using 1-week RS change or the board's rsUp flag on week one), `components/sectors/SectorCompass.tsx` (Leading / Improving / Weakening / Lagging boxes, tap a sector to see your scanner + watchlist stocks with chart buttons, "Leaders in strong sectors" list), board-name alias at webhook + read time. No DB change.
+
+## 2026-12-13 - Sectors declutter
+
+Direct ask: "the Sector page seems fully cluttered. make the page premium looking". Nothing removed, only reorganised. No database change.
+
+- **What caused the clutter:** six blocks stacked on one page (compass, open sector, leaders list, leadership podium, a 19-column table, rotation grid) about nine screens long; the same "who is strongest" answer shown four times; table columns that were all dashes (price, traded value, triggers, period deltas are not in the sector board yet); grade, signal, watchlist and RS chips on every stock line; long legends always open.
+- **Now:** a one-line answer on top (`lib/sector-summary.ts`: mood + leading count + strongest sector + how many of your stocks sit in strong sectors, with the Leading/Improving/Weakening/Lagging split), then four tabs in the Net Worth / NPS / MF style (nps.css, hash in the URL): Compass, Leaders, Ranking, History.
+- **Compass:** only the four boxes; tapping a sector opens its details inside its own box, right under the chip (on a phone it used to open below all four boxes).
+- **Leaders:** "Your stocks in strong sectors" (moved from the compass) beside the top-3 sectors and risers/fallers.
+- **Ranking:** opens in a Simple view (rank, sector, stage, RS, RS change, places moved, RS rank path, 13W trend); Detailed adds the rest. Any column with no value on any row is left out and named in the "What do these columns mean?" fold-out. RS change period is a 4W/13W/26W/52W switch instead of four columns at once.
+- **Stock lines:** ticker + chart button, one quiet line "Sector · Breakout · Grade A", RS on the right.
+- India/US switch moved into the page header as a segmented control.

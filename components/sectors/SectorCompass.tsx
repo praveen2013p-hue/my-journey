@@ -30,20 +30,34 @@ function Arrow({ row }: { row: SectorRow }) {
   );
 }
 
-function StockLine({ stock, sector }: { stock: SectorStock; sector?: string }) {
+/** One stock: ticker with chart button, its sector, a quiet grade/setup note and RS. */
+export function StockLine({ stock, sector }: { stock: SectorStock; sector?: string }) {
+  const gradeTone = stock.grade === "A" ? "text-pos" : stock.grade === "B" ? "text-warn" : "text-neg";
   return (
-    <li className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-border/60 py-2 last:border-b-0">
-      <span className="flex min-w-0 items-center gap-2">
-        <TradingViewLink exchange={stock.exchange} ticker={stock.ticker} />
-        {sector && <span className="truncate text-xs text-muted">{sector}</span>}
-      </span>
-      <span className="flex flex-wrap items-center gap-1.5 text-xs">
-        {stock.grade && <Chip variant={stock.grade === "A" ? "green" : stock.grade === "B" ? "amber" : "red"}>Grade {stock.grade}</Chip>}
-        {stock.signal && <Chip variant="neutral">{stock.signal === "breakout" ? "Breakout" : "Pullback"}</Chip>}
-        {stock.onWatchlist && <Chip variant="gold">Watchlist</Chip>}
-        <span className={`tabular-nums font-semibold ${stock.mrs === null ? "text-muted" : stock.mrs > 0 ? "text-pos" : "text-neg"}`}>
-          RS {fmtRs(stock.mrs)}
+    <li className="flex items-center justify-between gap-3 border-b border-border/50 py-3 last:border-b-0">
+      <span className="flex min-w-0 flex-col gap-0.5">
+        <span className="flex items-center gap-2">
+          <TradingViewLink exchange={stock.exchange} ticker={stock.ticker} />
+          {stock.onWatchlist && <span className="text-gold-light" title="On your watchlist" aria-label="On your watchlist">☆</span>}
         </span>
+        <span className="truncate text-xs text-muted">
+          {[
+            sector,
+            stock.signal ? (stock.signal === "breakout" ? "Breakout" : "Pullback") : null,
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+          {stock.grade && (
+            <>
+              {sector || stock.signal ? " · " : ""}
+              Grade <b className={`font-semibold ${gradeTone}`}>{stock.grade}</b>
+            </>
+          )}
+        </span>
+      </span>
+      <span className={`shrink-0 text-right tabular-nums text-sm font-semibold ${stock.mrs === null ? "text-muted" : stock.mrs > 0 ? "text-pos" : "text-neg"}`}>
+        {fmtRs(stock.mrs)}
+        <span className="block text-[10.5px] font-normal text-muted">RS</span>
       </span>
     </li>
   );
@@ -101,9 +115,8 @@ function SectorDetail({ row, onClose }: { row: SectorRow; onClose: () => void })
 /**
  * "Which sectors are strong, which are turning, and which of my stocks
  * sit in them" - four boxes (Leading / Improving / Weakening / Lagging),
- * tap a sector to see its stocks with a chart button each, plus a short
- * list of the best buy candidates: scanner stocks with positive RS that
- * sit in Leading or Improving sectors.
+ * tap a sector to see its stocks with a chart button each. The best buy
+ * list lives on the Leaders tab (SectorLeaders).
  */
 export function SectorCompass({ rows, historyWeeks }: { rows: SectorRow[]; historyWeeks: number }) {
   const sectors = rows.filter((r) => r.kind === "sector" && r.quadrant !== null);
@@ -120,38 +133,28 @@ export function SectorCompass({ rows, historyWeeks }: { rows: SectorRow[]; histo
   for (const r of sectors) byQuadrant.get(r.quadrant!)!.push(r);
   for (const list of byQuadrant.values()) list.sort((a, b) => (b.mrs ?? -Infinity) - (a.mrs ?? -Infinity));
 
-  const strongSectors = sectors.filter((r) => r.quadrant === "leading" || r.quadrant === "improving");
-  const seen = new Set<string>();
-  const bestBuys: { stock: SectorStock; sector: string }[] = [];
-  for (const r of strongSectors) {
-    for (const s of r.myStocks) {
-      if (!s.fromScanner || s.mrs === null || s.mrs <= 0 || seen.has(s.ticker)) continue;
-      seen.add(s.ticker);
-      bestBuys.push({ stock: s, sector: r.sector });
-    }
-  }
-  bestBuys.sort((a, b) => (b.stock.mrs ?? 0) - (a.stock.mrs ?? 0));
-
   const selectedRow = sectors.find((r) => r.sector === selected) ?? null;
 
   return (
-    <section className="mj-wealth-card rounded-2xl border p-4 sm:p-6" aria-label="Sector compass">
-      <div className="mb-1 flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-[11px] font-semibold uppercase tracking-[0.24em] text-gold-light">Sector compass</h2>
-        <span className="text-xs text-muted">Tap a sector to see your stocks in it</span>
+    <section className="mj-wealth-card rounded-2xl border p-5 sm:p-7" aria-label="Sector compass">
+      <div className="mb-5 flex flex-wrap items-end justify-between gap-2">
+        <div>
+          <h2 className="font-serif text-xl font-semibold">Where each sector stands</h2>
+          <p className="mt-1 text-xs text-muted">
+            Number = RS vs the market · arrow = rising or falling
+            {historyWeeks < 2 ? " (board flag until two weeks are saved)" : " vs last week"}
+          </p>
+        </div>
+        <span className="text-xs text-muted">Tap a sector to see your stocks</span>
       </div>
-      <p className="mb-4 text-xs text-muted">
-        RS above zero = stronger than the market. Arrow = RS rising or falling
-        {historyWeeks < 2 ? " (from the board's own RS-rising flag until two weekly boards are saved)" : " vs last week"}.
-      </p>
 
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className={`grid gap-4 sm:grid-cols-2 ${selectedRow ? "items-start" : ""}`}>
         {QUADRANT_ORDER.map((q) => {
           const info = QUADRANT_INFO[q];
           const tone = TONE_CLASSES[info.tone];
           const list = byQuadrant.get(q)!;
           return (
-            <div key={q} className={`rounded-xl border p-3.5 ${tone.box}`}>
+            <div key={q} className={`rounded-xl border p-4 ${tone.box}`}>
               <div className="flex items-center justify-between gap-2">
                 <span className={`flex items-center gap-2 text-sm font-semibold ${tone.text}`}>
                   <span className={`h-2 w-2 rounded-full ${tone.dot}`} aria-hidden />
@@ -159,11 +162,11 @@ export function SectorCompass({ rows, historyWeeks }: { rows: SectorRow[]; histo
                 </span>
                 <span className="text-xs text-muted">{list.length} {list.length === 1 ? "sector" : "sectors"}</span>
               </div>
-              <p className="mt-1 text-xs text-muted">{info.hint}</p>
+              <p className="mt-1 text-xs leading-relaxed text-muted">{info.hint}</p>
               {list.length === 0 ? (
                 <p className="mt-2 text-xs italic text-muted">None this week</p>
               ) : (
-                <ul className="mt-2 flex flex-wrap gap-1.5">
+                <ul className="mt-3 flex flex-wrap gap-2">
                   {list.map((r) => (
                     <li key={r.sector}>
                       <button
@@ -185,30 +188,18 @@ export function SectorCompass({ rows, historyWeeks }: { rows: SectorRow[]; histo
                   ))}
                 </ul>
               )}
+              {selectedRow?.quadrant === q && (
+                // Opens inside its own box, right under the sector tapped, so on a phone it is not three screens away.
+                <div ref={detailRef} className="mt-4 scroll-mt-24">
+                  <SectorDetail row={selectedRow} onClose={() => setSelected(null)} />
+                </div>
+              )}
             </div>
           );
         })}
       </div>
 
-      {selectedRow && (
-        <div ref={detailRef} className="mt-3 scroll-mt-20">
-          <SectorDetail row={selectedRow} onClose={() => setSelected(null)} />
-        </div>
-      )}
 
-      <div className="mt-4 rounded-xl border border-border bg-panel p-4">
-        <h3 className="text-[11px] font-semibold uppercase tracking-[0.18em] text-gold-light">Leaders in strong sectors</h3>
-        <p className="mt-1 text-xs text-muted">Your scanner stocks with RS above zero that sit in a Leading or Improving sector. Strongest first.</p>
-        {bestBuys.length === 0 ? (
-          <p className="mt-2 text-sm text-muted">No scanner stock in a Leading or Improving sector right now.</p>
-        ) : (
-          <ul className="mt-1">
-            {bestBuys.slice(0, 10).map(({ stock, sector }) => (
-              <StockLine key={stock.ticker} stock={stock} sector={sector} />
-            ))}
-          </ul>
-        )}
-      </div>
     </section>
   );
 }
