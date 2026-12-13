@@ -27,7 +27,6 @@ import { isOwnerEmail } from "@/lib/auth/allowed-emails";
 import { getAlertHealth } from "@/lib/alert-health";
 import { getConstituentCounts } from "@/lib/db/sector-constituents";
 import { listAllQuotes } from "@/lib/db/quotes";
-import { getZerodhaSession } from "@/lib/db/provider-session";
 import { listSectorMap, seedSectorMapIfEmpty } from "@/lib/db/sector-map";
 import { getAppSettings, getUserSettings, resolveNavLayout } from "@/lib/db/settings";
 import { listStrategyTags } from "@/lib/db/strategy-tags";
@@ -35,7 +34,6 @@ import { listUnmappedSymbols } from "@/lib/db/symbol-map";
 import { getFreshnessData } from "@/lib/freshness-data";
 import { formatIst } from "@/lib/format-ist";
 import { SECTOR_MAP_SEED } from "@/lib/sector-map-seed";
-import { buildKiteLoginUrl } from "@/lib/zerodha/auth";
 
 interface BackfillResult {
   ok: boolean;
@@ -148,7 +146,6 @@ export default async function SettingsPage({
     constituentCounts,
     quotes,
     strategyTags,
-    zerodhaSession,
     userSettings,
     securityAvailable,
     twoStep,
@@ -168,7 +165,6 @@ export default async function SettingsPage({
       getConstituentCounts("IN"),
       listAllQuotes(),
       listStrategyTags(me.userId),
-      getZerodhaSession(),
       getUserSettings(me.userId),
       isLoginSecurityAvailable(),
       getTwoStepStatus(me.email),
@@ -193,7 +189,6 @@ export default async function SettingsPage({
   }));
   const recoveryCodesLeftAfterLogin = sp.recoveryCodesLeft !== undefined ? Number(sp.recoveryCodesLeft) : null;
 
-  const kiteConfigured = Boolean(process.env.KITE_API_KEY && process.env.KITE_API_SECRET);
   const isOwner = isOwnerEmail(session.email);
   const backfillResult = parseBackfillResult(sp.backfill);
   const stockImportResult = parseStockImportResult(sp.stockImport);
@@ -247,9 +242,9 @@ export default async function SettingsPage({
     },
     {
       label: "India prices",
-      value: zerodhaSession ? "Zerodha live" : kiteConfigured ? "Zerodha not connected" : "Yahoo / mock",
-      detail: zerodhaSession ? `Token until ${formatIst(zerodhaSession.expiresAt)}` : "Reconnect daily for live Kite prices",
-      tone: (zerodhaSession || !kiteConfigured ? "ok" : "warn") as "ok" | "warn" | "bad",
+      value: "Yahoo Finance",
+      detail: "Free, about 15 min delayed",
+      tone: "ok" as "ok" | "warn" | "bad",
       href: "#trading",
     },
     {
@@ -312,7 +307,7 @@ export default async function SettingsPage({
       tab: "trading",
       emoji: "📡",
       title: "Trading data",
-      text: "Zerodha connection, symbols, sector stock lists, strategy tags and alert health.",
+      text: "Price source, symbols, sector stock lists, strategy tags and alert health.",
       tone: systemsOk ? "ok" : health.missingThisWeek ? "bad" : "warn",
       pill: systemsOk ? "All good" : "Needs a look",
       color: COLORS.zerodha,
@@ -563,44 +558,22 @@ export default async function SettingsPage({
     <>
       <TabHero
         kicker="Trading data"
-        title={zerodhaSession ? "Live prices are flowing" : "Where your prices and alerts come from"}
-        art={<DishArt live={Boolean(zerodhaSession) && !health.missingThisWeek} />}
+        title="Where your prices and alerts come from"
+        art={<DishArt live={!health.missingThisWeek} />}
       >
-        Your Zerodha connection, TradingView alerts, and the stock lists behind the Sectors page.
+        Your price source, TradingView alerts, and the stock lists behind the Sectors page.
       </TabHero>
       {errorNote?.tab === "trading" && <Notice tone="bad">{errorNote.text}</Notice>}
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <SettingCard
           emoji="🔌"
-          title="Zerodha connection"
-          help="Gives India pages live Kite prices. Kite logs out every day, so reconnecting daily is normal."
-          status={zerodhaSession ? <StatusPill tone="ok">Connected</StatusPill> : <StatusPill tone="off">Not connected</StatusPill>}
+          title="Price source"
+          help="India and US stock prices come from Yahoo Finance, free and about 15 minutes delayed. No Zerodha login needed."
+          status={<StatusPill tone="ok">Yahoo Finance</StatusPill>}
           color={COLORS.zerodha}
         >
-          {sp.zerodha === "connected" && <Notice tone="ok">Connected. India prices will start using Kite shortly.</Notice>}
-          {sp.zerodha === "error" && <Notice tone="bad">Couldn&apos;t connect - the Kite login was cancelled or failed. Try again.</Notice>}
-          {!isOwner ? (
-            <p className="text-xs text-muted">Only the account owner can connect Zerodha.</p>
-          ) : !kiteConfigured ? (
-            <button
-              type="button"
-              disabled
-              title="Needs a Kite Connect API key and secret, and Praveen's ₹500/month plan (BRIEF.md §2) - set KITE_API_KEY and KITE_API_SECRET first."
-              className={`${plainBtn} cursor-not-allowed text-muted`}
-            >
-              Connect Zerodha
-            </button>
-          ) : (
-            <a href={buildKiteLoginUrl()} className={goldBtn}>
-              {zerodhaSession ? "Reconnect Zerodha (10 seconds)" : "Connect Zerodha"}
-            </a>
-          )}
-          <p className="mt-2.5 text-xs text-muted">Token expires: {formatIst(zerodhaSession?.expiresAt ?? null)}</p>
-          <MoreInfo>
-            India prices use the mock provider until Zerodha is connected. The Kite Connect plan is a paid ₹500/month
-            subscription (BRIEF.md §2) - this app never places orders through it, data access only.
-          </MoreInfo>
+          <p className="text-xs text-muted">Prices refresh about every 45 seconds while the market is open.</p>
         </SettingCard>
 
         <SettingCard

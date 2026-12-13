@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { getProviderForMarket, kite, kiteWithFallback, resolveProviderSymbol, yahoo } from "./index";
+import { getProviderForMarket, kite, resolveProviderSymbol, yahoo } from "./index";
 import type { SymbolMapRow } from "../db/schema-types";
 
 const ORIGINAL_KITE_KEY = process.env.KITE_API_KEY;
@@ -32,17 +32,15 @@ describe("getProviderForMarket", () => {
     expect(getProviderForMarket("IN")).toBe(yahoo);
   });
 
-  it("uses Kite (with Yahoo fallback) for India once KITE_API_KEY is set", () => {
+  it("still uses Yahoo for India when KITE_API_KEY is set (2026-12-13: no Zerodha connection wanted)", () => {
     process.env.KITE_API_KEY = "test-key";
-    expect(getProviderForMarket("IN")).toBe(kiteWithFallback);
-    expect(getProviderForMarket("IN").name).toBe("kite");
+    expect(getProviderForMarket("IN")).toBe(yahoo);
   });
 
   it("FORCE_MOCK_IN overrides Kite even when configured", () => {
     process.env.KITE_API_KEY = "test-key";
     process.env.FORCE_MOCK_IN = "true";
     expect(getProviderForMarket("IN")).not.toBe(kite);
-    expect(getProviderForMarket("IN")).not.toBe(kiteWithFallback);
     expect(getProviderForMarket("IN")).not.toBe(yahoo);
   });
 });
@@ -62,9 +60,9 @@ describe("resolveProviderSymbol", () => {
     expect(resolveProviderSymbol("IN", mapping())).toBe("SBIN.NS");
   });
 
-  it("picks the Kite symbol for India once Kite is configured", () => {
+  it("still picks the Yahoo symbol for India when a Kite key is set", () => {
     process.env.KITE_API_KEY = "test-key";
-    expect(resolveProviderSymbol("IN", mapping())).toBe("SBIN");
+    expect(resolveProviderSymbol("IN", mapping())).toBe("SBIN.NS");
   });
 
   it("always picks the Yahoo symbol for US", () => {

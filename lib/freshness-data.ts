@@ -4,10 +4,7 @@ import { formatIst } from "./format-ist";
 import { isMarketOpen } from "./market-hours";
 
 function getMarketsNote(): string {
-  const indiaLive = Boolean(process.env.KITE_API_KEY);
-  return indiaLive
-    ? "India live via Zerodha Kite · US delayed ~15 min (Yahoo)"
-    : "India mock data until Zerodha is connected · US delayed ~15 min (Yahoo)";
+  return "India and US prices delayed ~15 min (Yahoo)";
 }
 
 export interface FreshnessData {
