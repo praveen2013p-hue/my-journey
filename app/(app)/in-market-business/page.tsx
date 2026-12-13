@@ -5,6 +5,7 @@ import { CashFlowsTable } from "@/components/capital/CashFlowsTable";
 import { MonthlyPnlSection } from "@/components/capital/MonthlyPnlSection";
 import { TradeExecutionsTable } from "@/components/capital/TradeExecutionsTable";
 import { TradingScorecard } from "@/components/capital/TradingScorecard";
+import { StockChartHost } from "@/components/chart/StockChart";
 import { PageHeader } from "@/components/PageHeader";
 import { loadForSession } from "@/lib/auth/dal";
 import { getCapitalTrackerPageData } from "@/lib/capital-tracker-data";
@@ -84,6 +85,7 @@ export default async function InMarketBusinessPage() {
           />
         </div>
       </details>
+      <StockChartHost market="IN" executions={data.executions} />
     </>
   );
 }

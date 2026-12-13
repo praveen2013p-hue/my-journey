@@ -12,6 +12,7 @@ import type { ClosedLot, OpenLot, UnmatchedSell } from "@/lib/fifo";
 import { daysBetween } from "@/lib/trade-stats";
 import { colorForSigned, formatMoney, formatPct } from "@/lib/format-money";
 import { InlineSellForm } from "./InlineSellForm";
+import { StockName } from "@/components/chart/StockChart";
 import { undoableDelete } from "@/lib/toast";
 
 /** Column counts per tab - used for full-width rows (forms, details). */
@@ -296,7 +297,7 @@ export function TradeExecutionsTable({
               <td className={`${TD} ${STICKY} font-semibold`}>
                 <span className="inline-flex items-center gap-2">
                   <span className="h-2 w-2 shrink-0 rounded-full bg-gold" aria-hidden="true" />
-                  {execution.symbol}
+                  <StockName market={market} symbol={execution.symbol} />
                 </span>
               </td>
               <td className={TD}>{execution.date}</td>
@@ -378,7 +379,7 @@ export function TradeExecutionsTable({
                     className={`h-2 w-2 shrink-0 rounded-full ${lot.pnlAbs >= 0 ? "bg-pos" : "bg-neg"}`}
                     aria-hidden="true"
                   />
-                  {lot.symbol}
+                  <StockName market={market} symbol={lot.symbol} />
                 </span>
               </td>
               <td className={TD}>{lot.buyDate}</td>
@@ -439,7 +440,9 @@ export function TradeExecutionsTable({
         {tabs.unmatched.flatMap(({ execution, unmatchedQty }) => {
           const out = [
             <tr key={execution.id} className="border-b border-border/60">
-              <td className={`${TD} ${STICKY} font-semibold`}>{execution.symbol}</td>
+              <td className={`${TD} ${STICKY} font-semibold`}>
+                <StockName market={market} symbol={execution.symbol} />
+              </td>
               <td className={TD}>{execution.date}</td>
               <td className={`${TD} text-right`}>{formatMoney(market, execution.price)}</td>
               <td className={`${TD} text-right tabular-nums`}>{fmtQty(unmatchedQty)}</td>
