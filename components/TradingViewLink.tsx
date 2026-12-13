@@ -3,8 +3,9 @@
 import { openChart } from "@/components/chart/ChartViewer";
 import { ChartIcon } from "@/components/icons";
 import { tradingViewChartUrl } from "@/lib/tv-chart";
+import { pointAtMyLayout } from "@/lib/tv-layout-client";
 
-/** BRIEF.md §14.1: opens in a NEW tab, in the user's own signed-in TradingView. */
+/** BRIEF.md §14.1: opens in a NEW tab, in the user's own signed-in TradingView (the saved layout once the page has loaded it). */
 export function tradingViewUrl(exchange: string, ticker: string): string {
   return tradingViewChartUrl({ exchange, ticker });
 }
@@ -61,7 +62,12 @@ export function TradingViewLink({
         target="_blank"
         rel="noopener noreferrer"
         aria-label={`Open ${ticker} chart in TradingView`}
-        onClick={stopPropagation ? (e) => e.stopPropagation() : undefined}
+        onMouseDown={(e) => pointAtMyLayout(e.currentTarget, { exchange, ticker })}
+        onKeyDown={(e) => pointAtMyLayout(e.currentTarget, { exchange, ticker })}
+        onClick={(e) => {
+          pointAtMyLayout(e.currentTarget, { exchange, ticker });
+          if (stopPropagation) e.stopPropagation();
+        }}
         className={`inline-flex items-center gap-1 font-semibold text-gold-light hover:text-gold-hover hover:underline ${className ?? ""}`}
       >
         {ticker} <span aria-hidden="true">↗</span>

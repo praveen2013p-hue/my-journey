@@ -1,5 +1,6 @@
 import { sanitizeLabels, type CustomLabels } from "../custom-labels";
 import { isLook, lookInfo, type LookId } from "../looks";
+import { parseLayoutId } from "../tv-chart";
 import { defaultNavLayout, isValidNavLayout, withAllNavItems } from "../nav-layout";
 import { getSupabaseServiceClient, isSupabaseConfigured } from "./config";
 import { mutateStore, readStore } from "./local-store";
@@ -134,10 +135,31 @@ export async function setUserNavLayout(userId: string, layout: NavLayout): Promi
   if (!isValidNavLayout(layout)) throw new Error("Invalid sidebar layout.");
   // The sidebar editor only knows about sections; keep the private page names alongside them.
   const labels = sanitizeLabels(layout.labels ?? resolveNavLayout(await getUserSettings(userId)).labels);
-  const look = resolveNavLayout(await getUserSettings(userId)).look;
+  const { look, tvLayout } = resolveNavLayout(await getUserSettings(userId));
   await patchUserSettings(userId, {
-    nav_layout: { sections: layout.sections, ...(Object.keys(labels).length ? { labels } : {}), ...(look ? { look } : {}) },
+    nav_layout: {
+      sections: layout.sections,
+      ...(Object.keys(labels).length ? { labels } : {}),
+      ...(look ? { look } : {}),
+      ...(tvLayout ? { tvLayout } : {}),
+    },
   });
+}
+
+/**
+ * Saves the TradingView chart layout that "Open my TradingView chart" opens
+ * (a pasted chart link or bare id; empty clears it). Lives in the
+ * nav_layout JSON like `look` - no migration. Returns the saved id, or
+ * throws if the text isn't a layout link/id.
+ */
+export async function setUserTvLayout(userId: string, raw: string): Promise<string | null> {
+  const trimmed = raw.trim();
+  const id = trimmed ? parseLayoutId(trimmed) : null;
+  if (trimmed && !id) throw new Error("Not a TradingView chart link.");
+  const { tvLayout: _old, ...current } = resolveNavLayout(await getUserSettings(userId));
+  void _old;
+  await patchUserSettings(userId, { nav_layout: { ...current, ...(id ? { tvLayout: id } : {}) } });
+  return id;
 }
 
 /** Saves your private page names (lib/custom-labels.ts). An empty object resets every name. */
@@ -149,6 +171,7 @@ export async function setUserLabels(userId: string, labels: unknown): Promise<Cu
       sections: current.sections,
       ...(Object.keys(clean).length ? { labels: clean } : {}),
       ...(current.look ? { look: current.look } : {}),
+      ...(current.tvLayout ? { tvLayout: current.tvLayout } : {}),
     },
   });
   return clean;

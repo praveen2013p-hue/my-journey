@@ -6,6 +6,7 @@ import { ChartIcon, ExternalLinkIcon, SearchIcon } from "@/components/icons";
 import { ChartButton } from "@/components/TradingViewLink";
 import { toast } from "@/lib/toast";
 import { parseChartQuery, tradingViewChartUrl } from "@/lib/tv-chart";
+import { pointAtMyLayout } from "@/lib/tv-layout-client";
 import { PRICE_ALERT_MESSAGE, type TvInboxItem } from "@/lib/tv-inbox";
 
 const POLL_MS = 20_000;
@@ -293,6 +294,9 @@ export function TvAlertsInbox({
                       <ChartButton exchange={target.exchange} ticker={target.ticker} label="Chart" />
                       <a
                         href={tradingViewChartUrl(target)}
+                        onMouseDown={(e) => pointAtMyLayout(e.currentTarget, target)}
+                        onKeyDown={(e) => pointAtMyLayout(e.currentTarget, target)}
+                        onClick={(e) => pointAtMyLayout(e.currentTarget, target)}
                         target="_blank"
                         rel="noopener noreferrer"
                         aria-label={`Open ${target.ticker} in TradingView`}

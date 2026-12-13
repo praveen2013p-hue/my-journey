@@ -3,21 +3,26 @@
 import { useEffect, useState } from "react";
 import { CloseIcon, ExternalLinkIcon } from "@/components/icons";
 import {
-  alternateExchange,
   CHART_INTERVALS,
   chartSymbol,
   chartWidgetUrl,
+  intervalsFor,
+  isIndian,
   tradingViewChartUrl,
+  usableInterval,
+  widgetTarget,
   type ChartInterval,
   type ChartTarget,
 } from "@/lib/tv-chart";
 import { currentTheme } from "@/lib/theme-client";
+import { setMyTvLayout } from "@/lib/tv-layout-client";
 
 /*
  * One chart pop-up for the whole site. Any page opens it with
  * openChart({ exchange, ticker }) - no provider to wrap pages in - and it
- * shows TradingView's live chart widget inside the site, with buttons to
- * switch NSE/BSE and to open the full chart in TradingView.
+ * shows TradingView's free chart widget inside the site (BSE for Indian
+ * stocks - TradingView refuses NSE there), and a main button that opens
+ * the stock in Praveen's own TradingView layout (Settings > Trading data).
  */
 
 const OPEN_EVENT = "mj:open-chart";
@@ -37,10 +42,14 @@ function savedInterval(): ChartInterval {
   return "D";
 }
 
-export function ChartViewer() {
+export function ChartViewer({ layoutId }: { layoutId: string | null }) {
   const [target, setTarget] = useState<ChartTarget | null>(null);
   const [interval, setChartInterval] = useState<ChartInterval>("D");
   const [theme, setTheme] = useState<"dark" | "light">("dark");
+
+  useEffect(() => {
+    setMyTvLayout(layoutId);
+  }, [layoutId]);
 
   useEffect(() => {
     function onOpen(e: Event) {
@@ -63,7 +72,10 @@ export function ChartViewer() {
   }, [target]);
 
   if (!target) return null;
-  const alt = alternateExchange(target);
+  const indian = isIndian(target);
+  const shown = widgetTarget(target);
+  const shownInterval = usableInterval(target, interval);
+  const fullChartUrl = tradingViewChartUrl(target, layoutId);
 
   function pickInterval(v: ChartInterval) {
     setChartInterval(v);
@@ -89,37 +101,27 @@ export function ChartViewer() {
             <div className="truncate font-serif text-xl font-semibold">{target.ticker}</div>
           </div>
           <div className="flex rounded-lg border border-border bg-panel-alt p-0.5" role="group" aria-label="Time frame">
-            {CHART_INTERVALS.map((i) => (
+            {intervalsFor(target).map((i) => (
               <button
                 key={i.value}
                 type="button"
                 onClick={() => pickInterval(i.value)}
-                aria-pressed={interval === i.value}
-                className={`min-h-[36px] rounded-md px-2.5 text-xs font-semibold ${interval === i.value ? "bg-gold text-bg" : "text-muted hover:text-text"}`}
+                aria-pressed={shownInterval === i.value}
+                className={`min-h-[36px] rounded-md px-2.5 text-xs font-semibold ${shownInterval === i.value ? "bg-gold text-bg" : "text-muted hover:text-text"}`}
               >
                 {i.label}
               </button>
             ))}
           </div>
-          {alt && (
-            <button
-              type="button"
-              onClick={() => setTarget(alt)}
-              className="mj-press min-h-[40px] rounded-lg border border-border-strong bg-panel-alt px-3 text-xs font-semibold hover:bg-panel"
-              title={`Show the ${alt.exchange} listing instead`}
-            >
-              Show on {alt.exchange}
-            </button>
-          )}
           <a
-            href={tradingViewChartUrl(target)}
+            href={fullChartUrl}
             target="_blank"
             rel="noopener noreferrer"
             className="mj-press inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-gold px-3 text-xs font-semibold hover:bg-gold-hover"
             // The site-wide `a { color }` rule is unlayered and beats Tailwind's text-* here.
             style={{ color: "var(--color-bg)" }}
           >
-            <ExternalLinkIcon width={16} height={16} /> Open in TradingView
+            <ExternalLinkIcon width={16} height={16} /> {layoutId ? "Open my TradingView chart" : "Open in TradingView"}
           </a>
           <button
             type="button"
@@ -131,18 +133,34 @@ export function ChartViewer() {
           </button>
         </div>
         <iframe
-          key={`${chartSymbol(target)}-${interval}-${theme}`}
-          title={`${chartSymbol(target)} TradingView chart`}
-          src={chartWidgetUrl(target, { interval, theme, timezone: "Asia/Kolkata" })}
+          key={`${chartSymbol(shown)}-${shownInterval}-${theme}`}
+          title={`${chartSymbol(shown)} TradingView chart`}
+          src={chartWidgetUrl(target, { interval: shownInterval, theme, timezone: "Asia/Kolkata" })}
           className="min-h-0 w-full flex-1 border-0 bg-panel-alt"
           referrerPolicy="origin"
           sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms"
         />
-        {alt && (
-          <p className="border-t border-border px-4 py-2 text-[11px] text-muted">
-            If the chart says &ldquo;only available on TradingView&rdquo;, tap <b>Show on {alt.exchange}</b> or open it in TradingView.
-          </p>
-        )}
+        <p className="border-t border-border px-4 py-2 text-[11px] leading-relaxed text-muted">
+          {indian && (
+            <>
+              Small chart: <b>{shown.exchange}</b> prices, end of day. TradingView doesn&apos;t allow NSE or your own indicators in charts
+              on other websites.{" "}
+            </>
+          )}
+          {layoutId ? (
+            <>
+              <b>Open my TradingView chart</b> shows {chartSymbol(target)} in your own layout, with your indicators.
+            </>
+          ) : (
+            <>
+              To open {chartSymbol(target)} with your own indicators and drawings,{" "}
+              <a href="/settings#trading" className="font-semibold underline" onClick={() => setTarget(null)}>
+                save your TradingView layout in Settings
+              </a>
+              .
+            </>
+          )}
+        </p>
       </div>
     </div>
   );
