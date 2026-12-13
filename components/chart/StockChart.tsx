@@ -18,19 +18,23 @@ import {
   type ChartTrade,
   type StockChartResponse,
 } from "@/lib/stock-chart";
-import { tradingViewChartUrl } from "@/lib/tv-chart";
+import { stockChartTarget, tradingViewChartUrl } from "@/lib/tv-chart";
 import { myTvLayout } from "@/lib/tv-layout-client";
+import { openChart } from "@/components/chart/ChartViewer";
 
 /*
- * The in-site stock chart (Dec 2026: "when I click the stock name its chart
- * opens there in my website only"). Drawn by us from Yahoo candles
- * (/api/stock-chart) because TradingView's free embed refuses NSE. Shows
- * candles or a line, volume, the user's own buys/sells as markers and the
- * average buy price of what is still held. "Open in TradingView" stays as a
- * secondary button for the full chart.
+ * Our own "site chart", drawn from Yahoo candles (/api/stock-chart): live
+ * NSE prices, candles or a line, volume, the user's own buys/sells as
+ * markers and the average buy price of what is still held.
  *
- * Pages mount <StockChartHost market executions/> once and make names
- * clickable with <StockName>; no props need threading through tables.
+ * Since Dec 13 2026 ("i want chart to open in the website itself from
+ * trading view") a stock name opens the TradingView pop-up
+ * (ChartViewer.tsx); this chart is its "Site chart" button, the fallback
+ * when TradingView's embed says "Invalid symbol".
+ *
+ * Market Business pages mount <StockChartHost market executions/> so their
+ * site chart shows his trades; the app layout mounts one without a market
+ * for every other page, which steps aside for a page's own host.
  */
 
 const OPEN_EVENT = "mj:open-stock-chart";
@@ -43,14 +47,17 @@ export function openStockChart(market: Market, symbol: string): void {
   window.dispatchEvent(new CustomEvent(OPEN_EVENT, { detail: { market, symbol } }));
 }
 
-/** A stock name that opens its chart. Looks like the bold symbol it replaces, with a faint underline on hover. */
+/** Markets whose page mounted its own host (with trades); the layout's host leaves those alone. */
+const pageHosts = new Map<Market, number>();
+
+/** A stock name that opens its TradingView chart inside the site. Looks like the bold symbol it replaces, with a faint underline on hover. */
 export function StockName({ market, symbol, className }: { market: Market; symbol: string; className?: string }) {
   return (
     <button
       type="button"
       onClick={(e) => {
         e.stopPropagation();
-        openStockChart(market, symbol);
+        openChart(stockChartTarget(market, symbol));
       }}
       title={`Show ${symbol} chart`}
       aria-label={`Show ${symbol} chart`}
@@ -92,13 +99,27 @@ function fmtVol(n: number | null): string {
   return String(n);
 }
 
-export function StockChartHost({ market, executions }: { market: Market; executions: TradeExecutionRow[] }) {
-  const [symbol, setSymbol] = useState<string | null>(null);
+const NO_TRADES: TradeExecutionRow[] = [];
+
+export function StockChartHost({ market, executions = NO_TRADES }: { market?: Market; executions?: TradeExecutionRow[] }) {
+  const [open, setOpen] = useState<{ market: Market; symbol: string } | null>(null);
+  const symbol = open?.symbol ?? null;
+
+  useEffect(() => {
+    if (!market) return;
+    pageHosts.set(market, (pageHosts.get(market) ?? 0) + 1);
+    return () => {
+      const n = (pageHosts.get(market) ?? 1) - 1;
+      if (n > 0) pageHosts.set(market, n);
+      else pageHosts.delete(market);
+    };
+  }, [market]);
 
   useEffect(() => {
     function onOpen(e: Event) {
       const d = (e as CustomEvent<{ market: Market; symbol: string }>).detail;
-      if (d.market === market) setSymbol(d.symbol.toUpperCase());
+      const mine = market ? d.market === market : !pageHosts.has(d.market);
+      if (mine) setOpen({ market: d.market, symbol: d.symbol.toUpperCase() });
     }
     window.addEventListener(OPEN_EVENT, onOpen);
     return () => window.removeEventListener(OPEN_EVENT, onOpen);
@@ -109,7 +130,7 @@ export function StockChartHost({ market, executions }: { market: Market; executi
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setSymbol(null);
+      if (e.key === "Escape") setOpen(null);
     };
     window.addEventListener("keydown", onKey);
     return () => {
@@ -128,8 +149,8 @@ export function StockChartHost({ market, executions }: { market: Market; executi
     [executions, symbol],
   );
 
-  if (!symbol) return null;
-  return <StockChartDialog key={symbol} market={market} symbol={symbol} trades={trades} onClose={() => setSymbol(null)} />;
+  if (!open) return null;
+  return <StockChartDialog key={`${open.market}:${open.symbol}`} market={open.market} symbol={open.symbol} trades={trades} onClose={() => setOpen(null)} />;
 }
 
 function StockChartDialog({
@@ -319,11 +340,8 @@ function StockChartDialog({
   const pnlPct = held && price !== null ? ((price - held.avg) / held.avg) * 100 : null;
   const cur = market === "IN" ? "₹" : "$";
   const exchange = market === "IN" ? "NSE" : "US";
-  const tvTarget = { exchange: market === "IN" ? "NSE" : "", ticker: symbol };
-  const tvUrl =
-    market === "IN"
-      ? tradingViewChartUrl(tvTarget, myTvLayout())
-      : tradingViewChartUrl(tvTarget, myTvLayout()).replace(encodeURIComponent(":"), "");
+  const tvTarget = stockChartTarget(market, symbol);
+  const tvUrl = tradingViewChartUrl(tvTarget, myTvLayout());
   const shown = hover ?? last;
   const lastTrades = [...trades].sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, 4);
 
@@ -370,6 +388,17 @@ function StockChartDialog({
             </div>
           </div>
           <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                openChart(tvTarget);
+              }}
+              title="Back to the TradingView chart, here in the site"
+              className="mj-press inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-border-strong bg-panel-alt px-3 text-xs font-semibold hover:bg-panel"
+            >
+              <span className="hidden sm:inline">TradingView</span> chart
+            </button>
             <a
               href={tvUrl}
               target="_blank"
@@ -377,7 +406,7 @@ function StockChartDialog({
               className="mj-press inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-border-strong bg-panel-alt px-3 text-xs font-semibold hover:bg-panel"
               style={{ color: "var(--color-text)" }}
             >
-              <ExternalLinkIcon width={15} height={15} /> <span className="hidden sm:inline">Open in</span> TradingView
+              <ExternalLinkIcon width={15} height={15} /> <span className="hidden sm:inline">Open in</span> TV
             </a>
             <button
               type="button"

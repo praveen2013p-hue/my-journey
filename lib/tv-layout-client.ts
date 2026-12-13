@@ -28,16 +28,3 @@ export function pointAtMyLayout(a: HTMLAnchorElement, t: ChartTarget): void {
 export function myTvLayout(): string | null {
   return layoutId;
 }
-
-/**
- * Dec 2026 ask: "only my TradingView layout should load when I click a
- * stock". With a saved layout, opens it on tradingview.com for this stock
- * in a new tab and returns true; returns false when no layout is saved, so
- * the caller can show the in-site chart instead. Call it straight from a
- * click so the browser doesn't block the new tab.
- */
-export function openMyLayout(t: ChartTarget): boolean {
-  if (!layoutId) return false;
-  window.open(myTradingViewUrl(t), "_blank", "noopener,noreferrer");
-  return true;
-}

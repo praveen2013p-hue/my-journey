@@ -5,6 +5,7 @@ import { PullToRefresh } from "@/components/mobile/PullToRefresh";
 import { Sidebar } from "@/components/Sidebar";
 import { DialogManager } from "@/components/DialogManager";
 import { ChartViewer } from "@/components/chart/ChartViewer";
+import { StockChartHost } from "@/components/chart/StockChart";
 import { Toaster } from "@/components/Toaster";
 import { IdlePrivacy } from "@/components/IdlePrivacy";
 import { SyncThemeFromSettings } from "@/components/SyncThemeFromSettings";
@@ -51,6 +52,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         </main>
       </div>
       <ChartViewer layoutId={navLayout.tvLayout ?? null} />
+      <StockChartHost />
       <DialogManager />
       <Toaster />
       <IdlePrivacy />

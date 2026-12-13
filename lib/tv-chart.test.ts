@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { alternateExchange, chartWidgetUrl, intervalsFor, parseChartQuery, parseLayoutId, readLayoutLink, tradingViewChartUrl, widgetTarget } from "./tv-chart";
+import { alternateExchange, chartSymbol, chartWidgetUrl, intervalsFor, parseChartQuery, parseLayoutId, readLayoutLink, siteChartFor, stockChartTarget, tradingViewChartUrl, widgetTarget } from "./tv-chart";
 
 describe("parseChartQuery", () => {
   it("defaults a bare name to NSE", () => {
@@ -72,5 +72,35 @@ describe("parseLayoutId", () => {
     expect(parseLayoutId("https://www.tradingview.com/chart/")).toBeNull();
     expect(parseLayoutId("javascript:alert(1)")).toBeNull();
     expect(parseLayoutId(null)).toBeNull();
+  });
+});
+
+describe("TradingView names for saved stocks (in-site chart on every stock click)", () => {
+  const embedSymbol = (t: { exchange: string; ticker: string }) =>
+    JSON.parse(decodeURIComponent(new URL(chartWidgetUrl(t, { interval: "D", theme: "dark", timezone: "Asia/Kolkata" })).hash.slice(1))).symbol;
+
+  it("maps Indian trade-log names to NSE (full chart) and BSE (in-site chart)", () => {
+    const mm = stockChartTarget("IN", "M&M");
+    expect(chartSymbol(mm)).toBe("NSE:M&M");
+    expect(embedSymbol(mm)).toBe("BSE:M_M");
+    const bajaj = stockChartTarget("IN", "bajaj-auto");
+    expect(chartSymbol(bajaj)).toBe("NSE:BAJAJ_AUTO");
+    expect(embedSymbol(bajaj)).toBe("BSE:BAJAJ_AUTO");
+    expect(embedSymbol(stockChartTarget("IN", "SBIN.NS"))).toBe("BSE:SBIN");
+    expect(stockChartTarget("IN", "RELIANCE.BO")).toEqual({ exchange: "BSE", ticker: "RELIANCE" });
+    expect(stockChartTarget("IN", "nse:tcs")).toEqual({ exchange: "NSE", ticker: "TCS" });
+  });
+  it("sends US tickers bare, with TradingView's dot for class shares", () => {
+    expect(chartSymbol(stockChartTarget("US", "aapl"))).toBe("AAPL");
+    expect(embedSymbol(stockChartTarget("US", "BRK-B"))).toBe("BRK.B");
+    expect(chartSymbol(stockChartTarget("US", "NASDAQ:MSFT"))).toBe("NASDAQ:MSFT");
+    expect(tradingViewChartUrl(stockChartTarget("US", "AAPL"))).toBe("https://www.tradingview.com/chart/?symbol=AAPL");
+  });
+  it("knows which site chart can stand in when TradingView says Invalid symbol", () => {
+    expect(siteChartFor({ exchange: "NSE", ticker: "BAJAJ_AUTO" })).toEqual({ market: "IN", symbol: "BAJAJ-AUTO" });
+    expect(siteChartFor({ exchange: "NSE", ticker: "M&M" })).toEqual({ market: "IN", symbol: "M&M" });
+    expect(siteChartFor({ exchange: "", ticker: "BRK.B" })).toEqual({ market: "US", symbol: "BRK-B" });
+    expect(siteChartFor({ exchange: "BATS", ticker: "AMGN" })).toEqual({ market: "US", symbol: "AMGN" });
+    expect(siteChartFor({ exchange: "BINANCE", ticker: "BTCUSDT" })).toBeNull();
   });
 });

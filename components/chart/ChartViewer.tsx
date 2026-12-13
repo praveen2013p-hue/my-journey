@@ -1,13 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { CloseIcon, ExternalLinkIcon } from "@/components/icons";
+import { ChartIcon, CloseIcon, ExternalLinkIcon } from "@/components/icons";
 import {
   CHART_INTERVALS,
   chartSymbol,
   chartWidgetUrl,
   intervalsFor,
   isIndian,
+  siteChartFor,
   tradingViewChartUrl,
   usableInterval,
   widgetTarget,
@@ -16,13 +17,18 @@ import {
 } from "@/lib/tv-chart";
 import { currentTheme } from "@/lib/theme-client";
 import { setMyTvLayout } from "@/lib/tv-layout-client";
+import { openStockChart } from "@/components/chart/StockChart";
 
 /*
  * One chart pop-up for the whole site. Any page opens it with
  * openChart({ exchange, ticker }) - no provider to wrap pages in - and it
  * shows TradingView's free chart widget inside the site (BSE for Indian
- * stocks - TradingView refuses NSE there), and a main button that opens
- * the stock in Praveen's own TradingView layout (Settings > Trading data).
+ * stocks - TradingView refuses NSE there). Every stock click on the site
+ * lands here (Dec 13 2026: "i want chart to open in the website itself").
+ * Small secondary buttons open his own TradingView layout (Settings >
+ * Trading data) or plain TradingView in a new tab, and "Site chart" swaps to
+ * our own Yahoo-drawn chart (components/chart/StockChart.tsx) for when the
+ * widget says "Invalid symbol" or he wants his buys/sells and live prices.
  */
 
 const OPEN_EVENT = "mj:open-chart";
@@ -41,6 +47,11 @@ function savedInterval(): ChartInterval {
   }
   return "D";
 }
+
+// The site-wide `a { color }` rule is unlayered and beats Tailwind's text-* on links.
+const secondary =
+  "mj-press inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-border-strong bg-panel-alt px-2.5 text-xs font-semibold hover:bg-panel";
+const secondaryStyle = { color: "var(--color-text)" } as const;
 
 export function ChartViewer({ layoutId }: { layoutId: string | null }) {
   const [target, setTarget] = useState<ChartTarget | null>(null);
@@ -66,8 +77,13 @@ export function ChartViewer({ layoutId }: { layoutId: string | null }) {
     if (!target) return;
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setTarget(null);
+    };
+    window.addEventListener("keydown", onKey);
     return () => {
       document.body.style.overflow = prev;
+      window.removeEventListener("keydown", onKey);
     };
   }, [target]);
 
@@ -75,7 +91,7 @@ export function ChartViewer({ layoutId }: { layoutId: string | null }) {
   const indian = isIndian(target);
   const shown = widgetTarget(target);
   const shownInterval = usableInterval(target, interval);
-  const fullChartUrl = tradingViewChartUrl(target, layoutId);
+  const site = siteChartFor(target);
 
   function pickInterval(v: ChartInterval) {
     setChartInterval(v);
@@ -113,16 +129,30 @@ export function ChartViewer({ layoutId }: { layoutId: string | null }) {
               </button>
             ))}
           </div>
-          <a
-            href={fullChartUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="mj-press inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-gold px-3 text-xs font-semibold hover:bg-gold-hover"
-            // The site-wide `a { color }` rule is unlayered and beats Tailwind's text-* here.
-            style={{ color: "var(--color-bg)" }}
-          >
-            <ExternalLinkIcon width={16} height={16} /> {layoutId ? "Open my TradingView chart" : "Open in TradingView"}
-          </a>
+          <div className="flex items-center gap-1.5">
+            {layoutId && (
+              <a href={tradingViewChartUrl(target, layoutId)} target="_blank" rel="noopener noreferrer" className={secondary} style={secondaryStyle} title="Opens your own TradingView layout in a new tab">
+                <ExternalLinkIcon width={14} height={14} /> My layout
+              </a>
+            )}
+            <a href={tradingViewChartUrl(target)} target="_blank" rel="noopener noreferrer" className={secondary} style={secondaryStyle} title="Opens TradingView in a new tab">
+              <ExternalLinkIcon width={14} height={14} /> TradingView
+            </a>
+            {site && (
+              <button
+                type="button"
+                className={secondary}
+                style={secondaryStyle}
+                title="Our own chart: live prices, your buys and sells"
+                onClick={() => {
+                  setTarget(null);
+                  openStockChart(site.market, site.symbol);
+                }}
+              >
+                <ChartIcon width={14} height={14} /> Site chart
+              </button>
+            )}
+          </div>
           <button
             type="button"
             aria-label="Close chart"
@@ -141,23 +171,23 @@ export function ChartViewer({ layoutId }: { layoutId: string | null }) {
           sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms"
         />
         <p className="border-t border-border px-4 py-2 text-[11px] leading-relaxed text-muted">
-          {indian && (
+          {indian ? (
             <>
-              Small chart: <b>{shown.exchange}</b> prices, end of day. TradingView doesn&apos;t allow NSE or your own indicators in charts
-              on other websites.{" "}
+              <b className="text-text">India charts are BSE, end of day</b> (TradingView doesn&apos;t allow NSE on other websites).{" "}
             </>
-          )}
+          ) : null}
+          {site ? (
+            <>
+              Says &ldquo;Invalid symbol&rdquo;? Tap <b>Site chart</b>.{" "}
+            </>
+          ) : null}
           {layoutId ? (
             <>
-              <b>Open my TradingView chart</b> shows {chartSymbol(target)} in your own layout, with your indicators. Not opening?{" "}
-              <a href="/settings#trading" className="font-semibold underline" onClick={() => setTarget(null)}>
-                Test it in Settings
-              </a>
-              .
+              <b>My layout</b> opens {chartSymbol(target)} with your own indicators on tradingview.com.
             </>
           ) : (
             <>
-              To open {chartSymbol(target)} with your own indicators and drawings,{" "}
+              For your own indicators,{" "}
               <a href="/settings#trading" className="font-semibold underline" onClick={() => setTarget(null)}>
                 save your TradingView layout in Settings
               </a>
