@@ -1,4 +1,6 @@
+import { leadersInStrongSectors } from "@/lib/sector-summary";
 import type { SectorRow } from "@/lib/sectors-page-data";
+import { StockLine } from "./SectorCompass";
 
 const STAGE_LABEL: Record<number, string> = { 1: "Base", 2: "Advancing", 3: "Topping", 4: "Declining" };
 
@@ -37,42 +39,65 @@ function Mover({ title, rows, tone }: { title: string; rows: SectorRow[]; tone: 
   );
 }
 
-/** Podium of the 3 strongest sectors by RS rank, plus this week's biggest risers and fallers. */
+/**
+ * The Leaders tab: first the stocks worth a look (scanner stocks with RS
+ * above zero in Leading or Improving sectors), then the three strongest
+ * sectors and this week's biggest risers and fallers.
+ */
 export function SectorLeaders({ rows }: { rows: SectorRow[] }) {
   const sectors = rows.filter((r) => r.kind === "sector" && r.rank != null);
-  if (sectors.length === 0) return null;
+  const buys = leadersInStrongSectors(rows);
   const top = [...sectors].sort((a, b) => a.rank! - b.rank!).slice(0, 3);
   const withMove = sectors.filter((r) => r.rankMove1w != null && r.rankMove1w !== 0);
   const risers = [...withMove].filter((r) => r.rankMove1w! > 0).sort((a, b) => b.rankMove1w! - a.rankMove1w!).slice(0, 3);
   const fallers = [...withMove].filter((r) => r.rankMove1w! < 0).sort((a, b) => a.rankMove1w! - b.rankMove1w!).slice(0, 3);
   const medals = ["🥇", "🥈", "🥉"];
   return (
-    <section className="mj-wealth-card rounded-2xl border p-5 sm:p-6" aria-label="Sector leaders">
-      <h2 className="mb-4 text-[11px] font-semibold uppercase tracking-[0.24em] text-gold-light">Leadership this week</h2>
-      <div className="grid gap-3 lg:grid-cols-[2fr_1fr_1fr]">
-        <div className="grid gap-3 sm:grid-cols-3">
-          {top.map((r, i) => (
-            <div key={r.sector} className="mj-idea-card rounded-xl border border-border bg-panel p-3.5" style={{ animationDelay: `${i * 90}ms` }}>
-              <div className="flex items-start justify-between gap-2">
-                <span className="text-lg" aria-label={`Rank ${r.rank}`}>{medals[i]}</span>
-                {r.stage && <span className="rounded-full border border-gold-border px-2 py-0.5 text-[11px] text-gold-light">Stage {r.stage} · {STAGE_LABEL[r.stage]}</span>}
-              </div>
-              <div className="mt-2 truncate font-serif text-base font-semibold">{r.sector}</div>
-              <div className="mt-0.5 text-xs text-muted">
-                RS {r.mrs != null ? r.mrs.toFixed(2) : "—"}
-                {r.priceChg1w != null && (
-                  <>
-                    {" "}· 1W <span className={r.priceChg1w >= 0 ? "text-pos" : "text-neg"}>{r.priceChg1w >= 0 ? "+" : ""}{r.priceChg1w.toFixed(1)}%</span>
-                  </>
-                )}
-              </div>
-              <Spark values={r.sparkline} />
+    <div className="grid gap-5 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+      <section className="mj-wealth-card rounded-2xl border p-5 sm:p-7" aria-label="Your stocks in strong sectors">
+        <h2 className="font-serif text-xl font-semibold">Your stocks in strong sectors</h2>
+        <p className="mt-1 text-xs text-muted">Scanner stocks with RS above zero in a Leading or Improving sector. Strongest first.</p>
+        {buys.length === 0 ? (
+          <p className="mt-4 text-sm text-muted">No scanner stock sits in a Leading or Improving sector right now.</p>
+        ) : (
+          <ul className="mt-3">
+            {buys.slice(0, 10).map(({ stock, sector }) => (
+              <StockLine key={stock.ticker} stock={stock} sector={sector} />
+            ))}
+          </ul>
+        )}
+        {buys.length > 10 && <p className="mt-2 text-xs text-muted">+{buys.length - 10} more on the Compass tab, under each sector.</p>}
+      </section>
+
+      {sectors.length > 0 && (
+        <section className="mj-wealth-card flex flex-col gap-5 rounded-2xl border p-5 sm:p-7" aria-label="Sector leaders">
+          <div>
+            <h2 className="font-serif text-xl font-semibold">Strongest sectors</h2>
+            <p className="mt-1 text-xs text-muted">Top three by RS rank this week, with their 13-week RS line.</p>
+          </div>
+          <ol className="flex flex-col gap-3">
+            {top.map((r, i) => (
+              <li key={r.sector} className="mj-idea-card grid grid-cols-[auto_minmax(0,1fr)_88px] items-center gap-3 rounded-xl border border-border bg-panel px-4 py-3" style={{ animationDelay: `${i * 90}ms` }}>
+                <span className="text-xl" aria-label={`Rank ${r.rank}`}>{medals[i]}</span>
+                <span className="min-w-0">
+                  <span className="block truncate font-serif text-base font-semibold">{r.sector}</span>
+                  <span className="block truncate text-xs text-muted">
+                    RS {r.mrs != null ? r.mrs.toFixed(1) : "—"}
+                    {r.stage && <> · Stage {r.stage} {STAGE_LABEL[r.stage]}</>}
+                  </span>
+                </span>
+                <Spark values={r.sparkline} />
+              </li>
+            ))}
+          </ol>
+          {(risers.length > 0 || fallers.length > 0) && (
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Mover title="Rising fastest" rows={risers} tone="pos" />
+              <Mover title="Losing ground" rows={fallers} tone="neg" />
             </div>
-          ))}
-        </div>
-        <Mover title="Rising fastest" rows={risers} tone="pos" />
-        <Mover title="Losing ground" rows={fallers} tone="neg" />
-      </div>
-    </section>
+          )}
+        </section>
+      )}
+    </div>
   );
 }
