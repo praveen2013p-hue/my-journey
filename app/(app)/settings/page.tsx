@@ -1,11 +1,9 @@
 import "@/components/nps/nps.css";
 import "@/components/settings/settings.css";
-import { Suspense } from "react";
 import { QuotesManager } from "@/components/settings/QuotesManager";
 import { RenamePanel } from "@/components/settings/RenamePanel";
 import { StrategyTagsManager } from "@/components/settings/StrategyTagsManager";
 import { SystemStatus } from "@/components/settings/SystemStatus";
-import { UnresolvedSectorSymbols } from "@/components/settings/UnresolvedSectorSymbols";
 import { DataFreshnessStrip } from "@/components/DataFreshnessStrip";
 import { PageHeader } from "@/components/PageHeader";
 import { AutoHideSetting } from "@/components/settings/AutoHideSetting";
@@ -688,7 +686,7 @@ export default async function SettingsPage({
             ))}
           </ul>
         )}
-        <MoreInfo label="Why can't I edit these?">Editing a mapping (Kite/Yahoo symbol) is coming with the live-provider wiring.</MoreInfo>
+        <MoreInfo label="Why can't I edit these?">These are filled in automatically from your TradingView alerts.</MoreInfo>
       </SettingCard>
 
       </div>
@@ -731,10 +729,6 @@ export default async function SettingsPage({
           </button>
         </form>
         <p className="mt-2 text-xs text-muted">Replaces that sector&apos;s whole list.</p>
-
-        <Suspense fallback={<div className="mt-4 border-t border-border pt-4 text-xs text-muted">Checking sector symbols…</div>}>
-          <UnresolvedSectorSymbols email={session.email} q={sp.q} resolveStatus={sp.resolve} />
-        </Suspense>
       </SettingCard>
 
       <SettingCard
@@ -925,7 +919,7 @@ export default async function SettingsPage({
           </div>
         )}
         <MoreInfo>
-          Fetches 2 years of weekly index history (plus a 52-week warm-up for Mansfield RS) from Kite/Yahoo for every
+          Fetches 2 years of weekly index history (plus a 52-week warm-up for Mansfield RS) from Yahoo for every
           sector with a resolved index symbol, and stores it as source=&quot;backfill&quot; so Δ4/Δ13/Δ26/Δ52 trend numbers
           have real history (BRIEF.md §7.2). Never overwrites a week that already came from a real alert.
         </MoreInfo>

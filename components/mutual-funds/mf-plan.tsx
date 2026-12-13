@@ -39,7 +39,7 @@ export interface MfPlan {
   swpStepUp: boolean;
 }
 
-export const DEFAULT_MF_PLAN: MfPlan = {
+const DEFAULT_MF_PLAN: MfPlan = {
   returnPct: null,
   swpReturnPct: 9,
   inflationPct: 6,
@@ -88,7 +88,7 @@ const EQUITY_VOL_PCT = 16;
 
 const Ctx = createContext<Derived | null>(null);
 
-export function suggestedReturn(xirrPct: number | null): number {
+function suggestedReturn(xirrPct: number | null): number {
   return Math.round(Math.min(13, Math.max(8, xirrPct ?? 11)) * 2) / 2;
 }
 

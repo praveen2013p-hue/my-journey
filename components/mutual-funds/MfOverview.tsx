@@ -22,7 +22,7 @@ function Stat({ label, value, tone, hint }: { label: string; value: string; tone
 }
 
 /** How big the snowball is drawn: log scale from ₹1 L to the ₹50 Cr goal. */
-export function snowballSize(value: number): number {
+function snowballSize(value: number): number {
   if (value <= 1e5) return 0;
   return Math.min(1, Math.log10(value / 1e5) / Math.log10(GOAL_FOR_SIZE / 1e5));
 }

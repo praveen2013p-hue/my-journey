@@ -21,7 +21,7 @@ const money = (n: number) => formatMoney("IN", n);
 type Mf = ReturnType<typeof useMf>;
 
 /** SWP wanted per month in today's money: your figure, else what the projected corpus can pay for ever. */
-export function plannerSwpToday(mf: Mf): number {
+function plannerSwpToday(mf: Mf): number {
   const { plan, base, returnPct } = mf;
   if (plan.swpToday !== null) return plan.swpToday;
   const grown = runPlan({

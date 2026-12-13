@@ -1,19 +1,17 @@
 import type { Market, SymbolMapRow } from "../db/schema-types";
-import { KiteMarketDataProvider } from "./kite";
 import { MockMarketDataProvider } from "./mock";
 import type { MarketDataProvider } from "./types";
 import { YahooMarketDataProvider } from "./yahoo";
 
 const mock = new MockMarketDataProvider();
 const yahoo = new YahooMarketDataProvider();
-const kite = new KiteMarketDataProvider();
 
 /**
  * India stocks always use free, delayed Yahoo quotes (SYMBOL.NS). Praveen
  * decided on 2026-12-13 he does not want a Zerodha connection: before this,
  * having KITE_API_KEY set sent India quotes to Kite only, and once the
  * daily Kite login lapsed (26 Nov 2026) every India price went blank.
- * KITE_API_KEY is now ignored for stock quotes.
+ * KITE_API_KEY is no longer read anywhere.
  *
  * US uses the real Yahoo provider by default since it's free; set
  * `FORCE_MOCK_US=true` to use the mock instead (e.g. for an offline demo,
@@ -24,13 +22,9 @@ const kite = new KiteMarketDataProvider();
  * falling back to mock now need to say so explicitly, since that
  * fallback is Yahoo (a real network call) instead.
  *
- * Index-level data (Dashboard market snapshot, sector board) still needs
- * Kite specifically - Yahoo has no reliable mapping for most of the 28
- * NSE sector indices this app tracks, and Nifty Midcap/Smallcap 100 have
- * no Yahoo ticker either - so those stay on Kite/unavailable, unaffected
- * by this function. Nifty 50 and Sensex are the exception
- * (getIndiaIndexFallbackProvider below) since Yahoo does have fixed,
- * reliable tickers for those two specifically (^NSEI, ^BSESN).
+ * Index levels (Dashboard market snapshot) use Yahoo's fixed index
+ * tickers via getIndiaIndexFallbackProvider below. The Kite provider and
+ * Zerodha login were removed entirely in Dec 2026.
  */
 export function getProviderForMarket(market: Market): MarketDataProvider {
   if (market === "IN") {
@@ -63,7 +57,6 @@ export function getIndiaIndexFallbackProvider(): MarketDataProvider {
 export function resolveProviderSymbol(market: Market, mapping: SymbolMapRow | undefined | null): string | null {
   if (mapping?.status !== "mapped") return null;
   const provider = getProviderForMarket(market);
-  if (provider.name === "kite") return mapping.kite_symbol;
   if (provider.name === "yahoo" && market === "IN") return toYahooIndiaSymbol(mapping.yahoo_symbol);
   return mapping.yahoo_symbol;
 }
@@ -83,5 +76,3 @@ export function toYahooIndiaSymbol(symbol: string | null): string | null {
   return `${s}.NS`;
 }
 
-/** The concrete Kite/Yahoo singletons, for callers that need provider-specific methods (e.g. Dashboard's market-snapshot indices) beyond the shared MarketDataProvider interface. */
-export { kite, yahoo };

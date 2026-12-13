@@ -23,7 +23,7 @@ export function yearsText(years: number): string {
   return m ? `${y} yrs ${m} mo` : `${y} yrs`;
 }
 
-export const fieldCls = "h-10 w-full rounded-lg border border-border-strong bg-field px-2.5 text-sm tabular-nums text-text";
+const fieldCls = "h-10 w-full rounded-lg border border-border-strong bg-field px-2.5 text-sm tabular-nums text-text";
 
 export function NumberField({
   label,
@@ -108,18 +108,6 @@ export function Readout({ label, value, hint, tone }: { label: string; value: st
   );
 }
 
-export function Row({ label, value, hint, tone }: { label: string; value: string; hint?: string; tone?: "pos" | "neg" | "warn" }) {
-  return (
-    <div className="flex items-baseline justify-between gap-3 border-t border-row-border py-2 first:border-t-0">
-      <div className="min-w-0">
-        <div className="text-sm">{label}</div>
-        {hint && <div className="text-[11px] text-muted">{hint}</div>}
-      </div>
-      <div className={`shrink-0 text-right font-semibold tabular-nums ${tone === "pos" ? "text-pos" : tone === "neg" ? "text-neg" : tone === "warn" ? "text-warn" : ""}`}>{value}</div>
-    </div>
-  );
-}
-
 const boxCls =
   "inline-flex h-10 items-center gap-1 rounded-lg border border-border-strong bg-field px-2.5 text-text focus-within:border-gold-border focus-within:ring-1 focus-within:ring-gold-border";
 /** 16px text so phones don't zoom in when the box is tapped. */
@@ -130,7 +118,7 @@ const boxInputCls = "min-w-0 bg-transparent text-right text-base font-semibold t
  * stays after the digit you just typed. Phones get the number keypad.
  * Blurred in privacy mode except while you are typing in it.
  */
-export function MoneyInput({ value, onChange, label, width = "w-[8.5rem]" }: { value: number; onChange: (v: number) => void; label: string; width?: string }) {
+function MoneyInput({ value, onChange, label, width = "w-[8.5rem]" }: { value: number; onChange: (v: number) => void; label: string; width?: string }) {
   const ref = useRef<HTMLInputElement>(null);
   const caret = useRef<number | null>(null);
   const [text, setText] = useState<string | null>(null);

@@ -41,7 +41,7 @@ export function NavSections(props: Props) {
 }
 
 /** Same markup as NavLayoutEditor's sections at rest (see SectionBlock / SortableItem there). */
-export function StaticNavSections({ initialLayout, collapsed, pathname, onNavigate }: Props) {
+function StaticNavSections({ initialLayout, collapsed, pathname, onNavigate }: Props) {
   function renderItem(itemId: string) {
     const Icon = ICON_BY_ITEM_ID[itemId as NavItemId];
     const meta = NAV_ITEM_REGISTRY[itemId as NavItemId];

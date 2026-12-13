@@ -6,7 +6,7 @@ import { tradingViewChartUrl } from "@/lib/tv-chart";
 import { pointAtMyLayout } from "@/lib/tv-layout-client";
 
 /** BRIEF.md §14.1: opens in a NEW tab, in the user's own signed-in TradingView (the saved layout once the page has loaded it). */
-export function tradingViewUrl(exchange: string, ticker: string): string {
+function tradingViewUrl(exchange: string, ticker: string): string {
   return tradingViewChartUrl({ exchange, ticker });
 }
 

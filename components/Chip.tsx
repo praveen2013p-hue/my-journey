@@ -21,12 +21,6 @@ export function Chip({ variant, children }: { variant: ChipVariant; children: Re
   );
 }
 
-export function gradeVariant(grade: "A" | "B" | "C"): ChipVariant {
-  if (grade === "A") return "green";
-  if (grade === "B") return "amber";
-  return "red";
-}
-
 export function stageVariant(stage: 1 | 2 | 3 | 4 | null): ChipVariant {
   if (stage === 1) return "yellow";
   if (stage === 2) return "green";

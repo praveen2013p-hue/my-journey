@@ -68,7 +68,7 @@ export default async function DashboardPage() {
       listLifeEntries(me.userId),
       listActiveQuotes().catch(() => []),
       listWordSentences(me.userId),
-      // Speed (Dec 2026): the market snapshot is a live Kite/Yahoo call.
+      // Speed (Dec 2026): the market snapshot is a live Yahoo call.
       // It starts now with everything else but the page no longer waits
       // for it - its card streams in on its own (MarketSnapshotSection).
       Promise.resolve(startMarketSnapshot()),

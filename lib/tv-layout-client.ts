@@ -14,7 +14,7 @@ export function setMyTvLayout(id: string | null): void {
   layoutId = id;
 }
 
-export function myTradingViewUrl(t: ChartTarget): string {
+function myTradingViewUrl(t: ChartTarget): string {
   return tradingViewChartUrl(t, layoutId);
 }
 

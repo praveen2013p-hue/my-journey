@@ -5,7 +5,7 @@ import { WITHDRAWAL_KIND_LABEL } from "@/lib/nps-withdrawal";
 
 const KINDS = Object.keys(WITHDRAWAL_KIND_LABEL) as NpsWithdrawalKind[];
 
-export function isWithdrawalKind(v: string): v is NpsWithdrawalKind {
+function isWithdrawalKind(v: string): v is NpsWithdrawalKind {
   return (KINDS as string[]).includes(v);
 }
 

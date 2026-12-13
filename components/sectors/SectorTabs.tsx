@@ -13,13 +13,6 @@ const TABS: Array<{ id: SectorTabId; label: string; emoji: string }> = [
 
 const isTab = (v: string): v is SectorTabId => TABS.some((t) => t.id === v);
 
-/** Lets any button inside the page jump to a tab: `goToSectorTab("planner")`. */
-export function goToSectorTab(id: SectorTabId) {
-  if (window.location.hash !== `#${id}`) history.replaceState(null, "", `#${id}`);
-  window.dispatchEvent(new HashChangeEvent("hashchange"));
-  window.scrollTo({ top: 0, behavior: "smooth" });
-}
-
 /**
  * Sectors as four tabs, the same pattern as Net Worth, NPS and Mutual
  * Funds (nps.css classes): the open tab lives in the URL hash so a refresh

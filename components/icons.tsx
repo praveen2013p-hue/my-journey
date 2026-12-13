@@ -146,15 +146,6 @@ export function PencilIcon(props: SVGProps<SVGSVGElement>) {
   );
 }
 
-export function TradingIcon(props: SVGProps<SVGSVGElement>) {
-  return (
-    <Icon {...props}>
-      <path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z" />
-      <path d="M5 17a3 3 0 0 1 3-3h11" />
-    </Icon>
-  );
-}
-
 export function SettingsIcon(props: SVGProps<SVGSVGElement>) {
   return (
     <Icon {...props}>
@@ -235,15 +226,6 @@ export function ExternalLinkIcon(props: SVGProps<SVGSVGElement>) {
   return (
     <Icon width={16} height={16} {...props}>
       <path d="M7 17L17 7M9 7h8v8" />
-    </Icon>
-  );
-}
-
-export function CalendarIcon(props: SVGProps<SVGSVGElement>) {
-  return (
-    <Icon {...props}>
-      <rect x="3" y="5" width="18" height="16" rx="2" />
-      <path d="M3 10h18M8 3v4M16 3v4" />
     </Icon>
   );
 }

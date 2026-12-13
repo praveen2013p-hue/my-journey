@@ -177,26 +177,3 @@ export async function setUserLabels(userId: string, labels: unknown): Promise<Cu
   return clean;
 }
 
-/**
- * Returns the cutoff that was in effect *before* this call, then advances
- * `last_seen_alerts_at` to now — matching BRIEF.md §7.1's "New" badge rule:
- * the cutoff stays fixed for the session that first sees it, so call this
- * once per page view, not once per render.
- */
-export async function bumpLastSeenAlerts(userId: string): Promise<string | null> {
-  const { previousCutoff, saved } = startLastSeenAlertsBump(userId);
-  await saved;
-  return previousCutoff;
-}
-
-/**
- * Same as bumpLastSeenAlerts, but hands back the previous cutoff as soon as
- * it has been read, while the new one is still being saved - so a page can
- * use the cutoff without waiting for the write. Await `saved` before
- * finishing (it rejects if the save fails).
- */
-export function startLastSeenAlertsBump(userId: string): { previousCutoff: Promise<string | null>; saved: Promise<void> } {
-  const previousCutoff = getUserSettings(userId).then((settings) => settings.last_seen_alerts_at);
-  const saved = previousCutoff.then(() => patchUserSettings(userId, { last_seen_alerts_at: new Date().toISOString() }));
-  return { previousCutoff, saved };
-}

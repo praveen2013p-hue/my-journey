@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
  * Full data export (owner only): every table, right now, as one readable
  * JSON file. Same shape as a nightly backup once decrypted, so it can be
  * restored the same way. Encrypted fields (vault numbers, two-step
- * secrets, Kite token) stay encrypted inside it.
+ * secrets) stay encrypted inside it.
  */
 export async function GET(request: Request): Promise<NextResponse> {
   const session = await getOptionalSession();

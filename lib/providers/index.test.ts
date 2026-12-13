@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { getProviderForMarket, kite, resolveProviderSymbol, toYahooIndiaSymbol, yahoo } from "./index";
+import { getProviderForMarket, resolveProviderSymbol, toYahooIndiaSymbol } from "./index";
 import type { SymbolMapRow } from "../db/schema-types";
 
 const ORIGINAL_KITE_KEY = process.env.KITE_API_KEY;
@@ -29,19 +29,18 @@ function mapping(overrides: Partial<SymbolMapRow> = {}): SymbolMapRow {
 describe("getProviderForMarket", () => {
   it("uses Yahoo for India when KITE_API_KEY is unset (direct ask: don't require a paid Kite plan)", () => {
     delete process.env.KITE_API_KEY;
-    expect(getProviderForMarket("IN")).toBe(yahoo);
+    expect(getProviderForMarket("IN").name).toBe("yahoo");
   });
 
   it("still uses Yahoo for India when KITE_API_KEY is set (2026-12-13: no Zerodha connection wanted)", () => {
     process.env.KITE_API_KEY = "test-key";
-    expect(getProviderForMarket("IN")).toBe(yahoo);
+    expect(getProviderForMarket("IN").name).toBe("yahoo");
   });
 
-  it("FORCE_MOCK_IN overrides Kite even when configured", () => {
+  it("FORCE_MOCK_IN switches India to the mock", () => {
     process.env.KITE_API_KEY = "test-key";
     process.env.FORCE_MOCK_IN = "true";
-    expect(getProviderForMarket("IN")).not.toBe(kite);
-    expect(getProviderForMarket("IN")).not.toBe(yahoo);
+    expect(getProviderForMarket("IN").name).not.toBe("yahoo");
   });
 });
 

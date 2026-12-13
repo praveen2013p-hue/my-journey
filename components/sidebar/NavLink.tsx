@@ -29,7 +29,7 @@ export function NavLink({
       // layout), so Next's default viewport prefetch was silently
       // re-rendering and re-fetching every other tab's server data in
       // the background on every single page view - including live
-      // Yahoo/Kite calls - well before the user ever clicked it
+      // Yahoo calls - well before the user ever clicked it
       // (DECISIONS.md). Off by default; a real click still navigates
       // immediately, it just isn't pre-warmed.
       prefetch={false}

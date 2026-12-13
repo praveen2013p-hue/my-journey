@@ -19,7 +19,7 @@ export const SORT_LABELS: Record<BookSort, string> = {
   progress: "Reading progress",
 };
 
-export const UNSORTED_COLLECTION = "Others";
+const UNSORTED_COLLECTION = "Others";
 
 /** Percent read (0-100) while a book is being read and has page numbers; else null. */
 export function readingProgress(book: Pick<BookRow, "status" | "current_page" | "total_pages">): number | null {

@@ -13,6 +13,7 @@ export const BACKUP_TABLES = [
   "allowed_users",
   "app_settings",
   "auth_mfa",
+  "auth_passwords",
   "backup_log",
   "books",
   "cash_flows",

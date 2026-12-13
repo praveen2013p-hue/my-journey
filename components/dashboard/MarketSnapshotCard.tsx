@@ -52,7 +52,6 @@ export function MarketSnapshotCard({
   indiaDistributionDays: number | null;
   usDistributionDays: number | null;
 }) {
-  const anyIndiaUnavailable = india.some((i) => i.unavailable);
   return (
     <section className="mj-card-hover rounded-xl border border-border bg-panel p-4.5" aria-label="Market snapshot">
       <h2 className="mb-3.5 text-xs font-semibold uppercase tracking-wider text-muted">Market snapshot</h2>
@@ -64,9 +63,6 @@ export function MarketSnapshotCard({
               <IndexRow key={item.label} item={item} />
             ))}
           </div>
-          {anyIndiaUnavailable && (
-            <p className="mt-2 text-xs text-muted">Connect Zerodha in Settings to see India index levels.</p>
-          )}
           <DistributionDaysLine count={indiaDistributionDays} />
         </div>
         <div className="flex-1">

@@ -12,4 +12,12 @@ describe("compactInr", () => {
       "-₹15 L",
     ]);
   });
+
+  it("keeps whole-number zeros (₹100 Cr used to show as ₹1 Cr)", () => {
+    expect(compactInr(1_000_000_000)).toBe("₹100 Cr");
+    expect(compactInr(5_000_000_000)).toBe("₹500 Cr");
+    expect(compactInr(10_000_000_000)).toBe("₹1000 Cr");
+    expect(compactInr(100_000_000)).toBe("₹10 Cr");
+    expect(compactInr(10_000)).toBe("₹10K");
+  });
 });

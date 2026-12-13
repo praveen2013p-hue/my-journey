@@ -9,7 +9,7 @@
 // Crockford-style alphabet: no 0/O or 1/I/L to mix up when typing from paper.
 const ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
 
-export const RECOVERY_CODE_COUNT = 10;
+const RECOVERY_CODE_COUNT = 10;
 
 function randomChars(n: number): string {
   const bytes = crypto.getRandomValues(new Uint8Array(n * 2));

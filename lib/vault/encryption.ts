@@ -23,7 +23,7 @@ export const decryptVaultField = cipher.decrypt;
 // as plain text, so nothing breaks before old rows are converted
 // (lib/vault/encrypt-existing.ts).
 
-export const SEALED_PREFIX = "enc:v1:";
+const SEALED_PREFIX = "enc:v1:";
 
 export function isSealed(value: string | null | undefined): boolean {
   return typeof value === "string" && value.startsWith(SEALED_PREFIX);

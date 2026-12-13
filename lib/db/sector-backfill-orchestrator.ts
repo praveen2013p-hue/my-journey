@@ -71,10 +71,8 @@ export async function backfillSectorIndexHistory(market: Market): Promise<Sector
 
   // Bounded-concurrency batches, not fully sequential: a ~29-sector market
   // (BRIEF.md backfill, §7.2) run one-at-a-time risks the route's 60s
-  // maxDuration on a slow day for a provider with no shared rate limiter
-  // of its own (Yahoo/US) - Kite's shared limiter (lib/rate-limiter.ts)
-  // already queues safely under concurrent calls, so this only ever
-  // speeds things up, never over-fetches. Each sector still writes its
+  // maxDuration on a slow day, and small batches keep the load on Yahoo
+  // polite. Each sector still writes its
   // own bulk upsert as soon as it's ready (not batched into one giant
   // write at the end), so a run that times out mid-way has already
   // persisted every sector processed before that point - the next
