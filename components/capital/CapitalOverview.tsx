@@ -9,6 +9,7 @@ import type { CashFlowRow, Market } from "@/lib/db/schema-types";
 import { formatMoney, formatPct } from "@/lib/format-money";
 import { quoteKey, useQuotes } from "@/lib/use-quotes";
 import { InlineSellForm } from "./InlineSellForm";
+import { StockName } from "@/components/chart/StockChart";
 
 function colorFor(value: number): string {
   return value > 0 ? "text-pos" : value < 0 ? "text-neg" : "text-muted";
@@ -147,7 +148,9 @@ export function CapitalOverview({
                   const closing = closingSymbol === p.symbol;
                   return [
                     <tr key={p.symbol} className="border-b border-border/60">
-                      <td className="whitespace-nowrap px-3 py-2.5 font-semibold">{p.symbol}</td>
+                      <td className="whitespace-nowrap px-3 py-2.5 font-semibold">
+                        <StockName market={market} symbol={p.symbol} />
+                      </td>
                       <td className="whitespace-nowrap px-3 py-2.5 text-right">{p.qty}</td>
                       <td className="whitespace-nowrap px-3 py-2.5 text-right">{formatMoney(market, p.avgCost)}</td>
                       <td className="whitespace-nowrap px-3 py-2.5 text-right">
