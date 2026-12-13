@@ -86,6 +86,7 @@ const ERROR_TEXT: Record<string, { tab: SettingsTabId; text: string }> = {
   empty_name: { tab: "general", text: "The site name can't be empty - nothing was changed." },
   invalid_birth_year: { tab: "general", text: "That birth year doesn't look right - nothing was changed." },
   invalid_upload: { tab: "trading", text: "That file couldn't be read. Pick a sector and a .csv file, then try again." },
+  invalid_tv_layout: { tab: "trading", text: "That doesn't look like a TradingView chart link - nothing was changed. Copy the address from your chart's browser tab." },
   empty_csv: { tab: "trading", text: "The file had no tickers in it - nothing was changed." },
 };
 
@@ -94,7 +95,7 @@ function fallbackTab(sp: Record<string, string | undefined>): SettingsTabId {
   if (sp.error && ERROR_TEXT[sp.error]) return ERROR_TEXT[sp.error].tab;
   if (sp.vaultEnc || sp.recoveryCodesLeft) return "security";
   if (sp.backup || sp.backfill) return "maintenance";
-  if (sp.zerodha || sp.resolve || sp.stockImport || sp.uploaded || sp.q) return "trading";
+  if (sp.tvLayout || sp.zerodha || sp.resolve || sp.stockImport || sp.uploaded || sp.q) return "trading";
   return "overview";
 }
 
@@ -113,6 +114,7 @@ const COLORS = {
   directory: "#e3a76f",
   zerodha: "#e07b5f",
   tags: "#9b8cd9",
+  tvLayout: "#5f9fe0",
   alerts: "#d9a441",
   backups: "#5fbf8a",
   downloads: "#7fb0d9",
@@ -133,6 +135,7 @@ export default async function SettingsPage({
     vaultEnc?: string;
     error?: string;
     uploaded?: string;
+    tvLayout?: string;
   }>;
 }) {
   const sp = await searchParams;
@@ -201,6 +204,7 @@ export default async function SettingsPage({
   const lastBackup = backupLog[0];
   const backupsHealthy = backupStorageReady && lastBackup?.status === "success";
   const activeQuotes = quotes.filter((q) => q.active).length;
+  const tvLayoutId = resolveNavLayout(userSettings).tvLayout ?? null;
   const renamedCount = Object.values(resolveNavLayout(userSettings).labels ?? {}).filter(Boolean).length;
 
   /** The five things that keep the family's money pages safe - shown as a score on Overview and Security. */
@@ -615,6 +619,41 @@ export default async function SettingsPage({
           )}
         </SettingCard>
       </div>
+
+      <SettingCard
+        emoji="📈"
+        title="My TradingView chart"
+        help="The chart buttons on this site open this layout of yours on TradingView, switched to the stock you tapped - with your indicators and drawings."
+        status={tvLayoutId ? <StatusPill tone="ok">Layout saved</StatusPill> : <StatusPill tone="warn">Not set</StatusPill>}
+        color={COLORS.tvLayout}
+        delay={80}
+      >
+        {sp.tvLayout === "saved" && <Notice tone="ok">Saved. Chart buttons now open your TradingView layout.</Notice>}
+        {sp.tvLayout === "cleared" && <Notice tone="ok">Cleared. Chart buttons open a plain TradingView chart.</Notice>}
+        <form action="/api/settings/tv-layout" method="POST" className="flex flex-wrap items-center gap-2.5">
+          <label htmlFor="tv_layout" className="sr-only">
+            TradingView chart link
+          </label>
+          <input
+            id="tv_layout"
+            name="tv_layout"
+            type="text"
+            inputMode="url"
+            autoComplete="off"
+            spellCheck={false}
+            defaultValue={tvLayoutId ? `https://www.tradingview.com/chart/${tvLayoutId}/` : ""}
+            placeholder="https://www.tradingview.com/chart/AbCd1234/"
+            className={`${inputCls} min-w-0 flex-1 basis-72`}
+          />
+          <button type="submit" className={goldBtn}>
+            Save
+          </button>
+        </form>
+        <p className="mt-2.5 text-xs text-muted">
+          How: open tradingview.com, signed in, with the chart layout you like. Copy the address from the browser bar (it looks like
+          tradingview.com/chart/AbCd1234/) and paste it here. Empty it and save to go back to a plain chart.
+        </p>
+      </SettingCard>
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
       <SettingCard

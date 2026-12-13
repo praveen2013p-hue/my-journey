@@ -5,6 +5,7 @@ import { Chip, gradeVariant, stageVariant } from "@/components/Chip";
 import { CloseIcon, ExternalLinkIcon } from "@/components/icons";
 import { AddToButton } from "@/components/trades/AddToButton";
 import { ChartButton, TradingViewLink, tradingViewUrl } from "@/components/TradingViewLink";
+import { pointAtMyLayout } from "@/lib/tv-layout-client";
 import type { BreakoutRow } from "@/lib/breakouts-data";
 import type { SignalType } from "@/lib/db/schema-types";
 import type { SectorContextDetail } from "@/lib/sector-context";
@@ -152,6 +153,9 @@ export function SidePanel({
         />
         <a
           href={tradingViewUrl(row.exchange, row.ticker)}
+          onMouseDown={(e) => pointAtMyLayout(e.currentTarget, { exchange: row.exchange, ticker: row.ticker })}
+          onKeyDown={(e) => pointAtMyLayout(e.currentTarget, { exchange: row.exchange, ticker: row.ticker })}
+          onClick={(e) => pointAtMyLayout(e.currentTarget, { exchange: row.exchange, ticker: row.ticker })}
           target="_blank"
           rel="noopener noreferrer"
           className="flex min-h-[44px] items-center gap-2 rounded-lg border border-border-strong bg-panel px-3.5 text-text hover:bg-panel-alt"

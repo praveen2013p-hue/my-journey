@@ -197,6 +197,8 @@ export interface NavLayout {
   labels?: Record<string, string>;
   /** Full-site look id (lib/looks.ts) - kept here so picking a look needs no migration. Absent = follow `theme`. */
   look?: string;
+  /** Your TradingView chart layout id (lib/tv-chart.ts parseLayoutId) - "Open my TradingView chart" opens it. Kept here so it needs no migration. */
+  tvLayout?: string;
 }
 
 export interface StrategyTagRow {

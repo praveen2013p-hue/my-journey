@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { alternateExchange, chartWidgetUrl, parseChartQuery, tradingViewChartUrl } from "./tv-chart";
+import { alternateExchange, chartWidgetUrl, intervalsFor, parseChartQuery, parseLayoutId, tradingViewChartUrl, widgetTarget } from "./tv-chart";
 
 describe("parseChartQuery", () => {
   it("defaults a bare name to NSE", () => {
@@ -26,9 +26,41 @@ describe("chart URLs", () => {
   });
   it("builds the TradingView links", () => {
     expect(tradingViewChartUrl({ exchange: "NSE", ticker: "M&M" })).toBe("https://www.tradingview.com/chart/?symbol=NSE%3AM%26M");
-    const w = new URL(chartWidgetUrl({ exchange: "NSE", ticker: "SBIN" }, { interval: "D", theme: "dark", timezone: "Asia/Kolkata" }));
-    expect(w.host).toBe("s.tradingview.com");
-    expect(w.searchParams.get("symbol")).toBe("NSE:SBIN");
-    expect(w.searchParams.get("interval")).toBe("D");
+    expect(tradingViewChartUrl({ exchange: "NSE", ticker: "SBIN" }, "AbCd1234")).toBe("https://www.tradingview.com/chart/AbCd1234/?symbol=NSE%3ASBIN");
+    expect(tradingViewChartUrl({ exchange: "NSE", ticker: "SBIN" }, "../evil")).toBe("https://www.tradingview.com/chart/?symbol=NSE%3ASBIN");
+  });
+  it("builds the embed URL the way TradingView's own script does (settings in the hash)", () => {
+    const w = new URL(chartWidgetUrl({ exchange: "NASDAQ", ticker: "AAPL" }, { interval: "60", theme: "dark", timezone: "Asia/Kolkata" }));
+    expect(w.origin).toBe("https://www.tradingview-widget.com");
+    expect(w.pathname).toBe("/embed-widget/advanced-chart/");
+    expect(w.searchParams.get("locale")).toBe("en");
+    const cfg = JSON.parse(decodeURIComponent(w.hash.slice(1)));
+    expect(cfg.symbol).toBe("NASDAQ:AAPL");
+    expect(cfg.interval).toBe("60");
+    expect(cfg.hotlist).toBe(false);
+  });
+  it("shows Indian stocks from BSE, Day/Week/Month only (NSE is refused in embeds)", () => {
+    expect(widgetTarget({ exchange: "NSE", ticker: "TCS" })).toEqual({ exchange: "BSE", ticker: "TCS" });
+    expect(widgetTarget({ exchange: "NASDAQ", ticker: "AAPL" })).toEqual({ exchange: "NASDAQ", ticker: "AAPL" });
+    const w = new URL(chartWidgetUrl({ exchange: "NSE", ticker: "SBIN" }, { interval: "15", theme: "light", timezone: "Asia/Kolkata" }));
+    const cfg = JSON.parse(decodeURIComponent(w.hash.slice(1)));
+    expect(cfg.symbol).toBe("BSE:SBIN");
+    expect(cfg.interval).toBe("D");
+    expect(intervalsFor({ exchange: "NSE", ticker: "SBIN" }).map((i) => i.value)).toEqual(["D", "W", "M"]);
+    expect(intervalsFor({ exchange: "NYSE", ticker: "KO" })).toHaveLength(5);
+  });
+});
+
+describe("parseLayoutId", () => {
+  it("takes a pasted chart link or a bare id", () => {
+    expect(parseLayoutId("https://in.tradingview.com/chart/AbCd1234/?symbol=NSE%3ASBIN")).toBe("AbCd1234");
+    expect(parseLayoutId(" https://www.tradingview.com/chart/Xy9Zq8Wv/ ")).toBe("Xy9Zq8Wv");
+    expect(parseLayoutId("AbCd1234")).toBe("AbCd1234");
+  });
+  it("refuses anything else", () => {
+    expect(parseLayoutId("")).toBeNull();
+    expect(parseLayoutId("https://www.tradingview.com/chart/")).toBeNull();
+    expect(parseLayoutId("javascript:alert(1)")).toBeNull();
+    expect(parseLayoutId(null)).toBeNull();
   });
 });

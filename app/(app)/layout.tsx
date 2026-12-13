@@ -50,7 +50,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           {children}
         </main>
       </div>
-      <ChartViewer />
+      <ChartViewer layoutId={navLayout.tvLayout ?? null} />
       <DialogManager />
       <Toaster />
       <IdlePrivacy />
