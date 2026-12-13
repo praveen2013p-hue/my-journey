@@ -98,10 +98,14 @@ export async function processWebhookQuickPath(
   // "secret" field without editing a live indicator shared with other
   // alerts - e.g. one that also still feeds a Google Sheet, BRIEF.md §2).
   // For those, the webhook URL itself carries the secret as a query
-  // param instead. The body wins when it actually has one.
+  // param instead. Either one being right is enough (Dec 2026): a Pine
+  // script with a stale or placeholder "secret" in its message still gets
+  // through once its webhook URL carries the right one.
   const bodySecret = typeof parsed.secret === "string" ? parsed.secret : "";
-  const providedSecret = bodySecret.length > 0 ? bodySecret : (querySecret ?? "");
-  const secretOk = expectedSecret.length > 0 && safeCompare(providedSecret, expectedSecret);
+  const secretOk =
+    expectedSecret.length > 0 &&
+    ((bodySecret.length > 0 && safeCompare(bodySecret, expectedSecret)) ||
+      (typeof querySecret === "string" && querySecret.length > 0 && safeCompare(querySecret, expectedSecret)));
 
   // Secret is never stored or echoed back, valid or not (BRIEF.md §17.1/§5).
   const { secret: _secret, ...bodyWithoutSecret } = parsed;
