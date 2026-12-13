@@ -13,6 +13,8 @@ import {
   listRecentSectorSnapshotHistory,
 } from "./db/sectors";
 import { computeSectorRsRankHistory } from "./sector-rs-rank-history";
+import { canonicalSectorName, compassQuadrant, groupStocksBySector, type CompassQuadrant, type SectorStock } from "./sector-compass";
+import { listWatchlist } from "./db/watchlist";
 import type { Market } from "./db/schema-types";
 import type { Stage } from "./weinstein";
 
@@ -51,17 +53,32 @@ export interface SectorRow {
    * among industries" is a different, unbuilt population (DECISIONS.md).
    */
   rsRankHistory: (number | null)[];
+  /** The sector board's own "RS rising" flag for this week. */
+  rsUp: boolean | null;
+  /** Sector index change over the last 4 weeks, % (from the board). */
+  chg4: number | null;
+  /** Leading / Improving / Weakening / Lagging (lib/sector-compass.ts). */
+  quadrant: CompassQuadrant | null;
+  /** The user's scanner + watchlist stocks that belong to this sector, strongest RS first. */
+  myStocks: SectorStock[];
 }
+
+/** How far back scanner alerts count as "my stocks" in a sector. */
+const MY_STOCKS_LOOKBACK_WEEKS = 8;
 
 export interface SectorsPageData {
   weekEnding: string | null;
   rows: SectorRow[];
+  /** How many distinct weekly boards (or backfill weeks) are saved in the sparkline window. */
+  historyWeeks: number;
 }
 
 export async function getSectorsPageData(
   market: Market,
   /** Resolves once the sector map is known to be seeded (the page starts that check in parallel). */
   sectorMapReady: Promise<unknown> = Promise.resolve(),
+  /** Signed-in user, for their watchlist; left out in tests. */
+  userId?: string,
 ): Promise<SectorsPageData> {
   // Speed (Dec 2026): the constituent list and their latest MRS don't
   // depend on the week, so they start now instead of after three other
@@ -73,7 +90,7 @@ export async function getSectorsPageData(
   latestMrsPromise.catch(() => {}); // surfaced when awaited below
 
   const weekEnding = await getLatestSectorWeekEnding(market);
-  if (!weekEnding) return { weekEnding: null, rows: [] };
+  if (!weekEnding) return { weekEnding: null, rows: [], historyWeeks: 0 };
 
   // The webhook already recomputes sector_metrics (rank/focus/1W-price/
   // traded-value - each of those needing its own provider call) every time
@@ -87,19 +104,30 @@ export async function getSectorsPageData(
   }
 
   const sinceWeekEnding = format(subWeeks(new Date(`${weekEnding}T00:00:00Z`), SPARKLINE_LOOKBACK_WEEKS), "yyyy-MM-dd");
-  const [sectorMapRows, history, alertsThisWeek, constituentsBySector, latestMrsByTicker] = await Promise.all([
+  const alertsSince = format(subWeeks(new Date(`${weekEnding}T00:00:00Z`), MY_STOCKS_LOOKBACK_WEEKS), "yyyy-MM-dd");
+  const [sectorMapRows, history, recentAlerts, constituentsBySector, latestMrsByTicker, watchlist] = await Promise.all([
     sectorMapReady.then(() => listSectorMap(market)),
     listRecentSectorSnapshotHistory(market, sinceWeekEnding),
-    listAlerts({ weekEnding }),
+    listAlerts({ market, dateFrom: alertsSince }),
     constituentsPromise,
     latestMrsPromise,
+    userId ? listWatchlist(userId).catch(() => []) : Promise.resolve([]),
   ]);
+  const alertsThisWeek = recentAlerts.filter((a) => a.week_ending === weekEnding);
+  const knownSectors = new Set(sectorMapRows.map((r) => r.display_name));
+  const stocksBySector = groupStocksBySector(
+    market,
+    recentAlerts,
+    watchlist.filter((w) => w.market === market),
+    knownSectors,
+  );
 
   const historyBySector = new Map<string, typeof history>();
   for (const snap of history) {
-    const list = historyBySector.get(snap.sector) ?? [];
+    const name = canonicalSectorName(snap.sector);
+    const list = historyBySector.get(name) ?? [];
     list.push(snap);
-    historyBySector.set(snap.sector, list);
+    historyBySector.set(name, list);
   }
 
   // RS Rank History is a sectors-only concept (DECISIONS.md) - same
@@ -113,14 +141,14 @@ export async function getSectorsPageData(
   }
   const rsRankHistoryBySector = computeSectorRsRankHistory(sectorOnlyHistory, weekEnding);
 
+  // Alerts carry TradingView's sector names ("Finance"), the board uses
+  // index names ("Bank"), so translate before counting (lib/sector-compass.ts).
   const triggerCountBySector = new Map<string, number>();
-  for (const alert of alertsThisWeek) {
-    if (!alert.sector) continue;
-    triggerCountBySector.set(alert.sector, (triggerCountBySector.get(alert.sector) ?? 0) + 1);
-  }
+  const thisWeekBySector = groupStocksBySector(market, alertsThisWeek, [], knownSectors);
+  for (const [sector, stocks] of thisWeekBySector) triggerCountBySector.set(sector, stocks.length);
 
   const rows: SectorRow[] = sectorMapRows.map((mapRow) => {
-    const metric = metricsRows.find((m) => m.sector === mapRow.display_name);
+    const metric = metricsRows.find((m) => canonicalSectorName(m.sector) === mapRow.display_name);
     const sectorHistory = (historyBySector.get(mapRow.display_name) ?? []).sort((a, b) =>
       a.week_ending < b.week_ending ? -1 : 1,
     );
@@ -159,8 +187,13 @@ export async function getSectorsPageData(
       rsAbove0,
       sparkline,
       rsRankHistory: mapRow.kind === "sector" ? (rsRankHistoryBySector[mapRow.display_name] ?? [null, null, null, null]) : [],
+      rsUp: currentSnapshot?.rs_up ?? null,
+      chg4: currentSnapshot?.chg4 ?? null,
+      quadrant: compassQuadrant(metric?.mrs ?? currentSnapshot?.mrs ?? null, metric?.rs_chg_1w ?? null, currentSnapshot?.rs_up ?? null),
+      myStocks: stocksBySector.get(mapRow.display_name) ?? [],
     };
   });
 
-  return { weekEnding, rows };
+  const historyWeeks = new Set(history.filter((h) => h.week_ending <= weekEnding).map((h) => h.week_ending)).size;
+  return { weekEnding, rows, historyWeeks };
 }

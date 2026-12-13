@@ -2,6 +2,8 @@ import Link from "next/link";
 import { SectorsTable } from "@/components/sectors/SectorsTable";
 import { RotationHeatmap } from "@/components/sectors/RotationHeatmap";
 import { SectorLeaders } from "@/components/sectors/SectorLeaders";
+import { SectorCompass } from "@/components/sectors/SectorCompass";
+import { loadForSession } from "@/lib/auth/dal";
 import { EmptyState } from "@/components/EmptyState";
 import { PageHeader } from "@/components/PageHeader";
 import { seedSectorMapIfEmpty } from "@/lib/db/sector-map";
@@ -21,10 +23,12 @@ export default async function SectorsPage({
   // The seed check runs alongside the first sector reads; anything that
   // reads the sector map waits for it.
   const sectorMapReady = seedSectorMapIfEmpty(SECTOR_MAP_SEED);
-  const [data, rotation] = await Promise.all([
-    getSectorsPageData(market, sectorMapReady),
-    sectorMapReady.then(() => getSectorRotationMatrix(market)),
-  ]);
+  const [, [data, rotation]] = await loadForSession((me) =>
+    Promise.all([
+      getSectorsPageData(market, sectorMapReady, me.userId),
+      sectorMapReady.then(() => getSectorRotationMatrix(market)),
+    ]),
+  );
 
   return (
     <>
@@ -55,8 +59,9 @@ export default async function SectorsPage({
         </EmptyState>
       ) : (
         <>
+          <div className="text-xs text-muted">Latest sector board: week ending {data.weekEnding}</div>
+          <SectorCompass rows={data.rows} historyWeeks={data.historyWeeks} />
           <SectorLeaders rows={data.rows} />
-          <div className="text-xs text-muted">Week ending {data.weekEnding}</div>
           <SectorsTable rows={data.rows} showKindToggle={market === "US"} market={market} />
         </>
       )}

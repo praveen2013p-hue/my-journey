@@ -14,6 +14,7 @@
  * calls, per BRIEF.md's own testing ask.
  */
 
+import { canonicalSectorName } from "../sector-compass";
 import {
   hasRecentTwinAlert,
   insertAlertRaw,
@@ -238,7 +239,7 @@ async function processSectorBoard(body: Record<string, unknown>): Promise<void> 
     await upsertSectorSnapshot({
       market,
       week_ending: weekEnding,
-      sector: row.sector,
+      sector: canonicalSectorName(row.sector),
       stage: (row.stage ?? null) as 1 | 2 | 3 | 4 | null,
       mrs: row.rs ?? null,
       rs_up: row.rsUp ?? null,

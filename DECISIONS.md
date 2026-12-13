@@ -3570,3 +3570,9 @@ Praveen, after the full-site audit: "Except backup fix all the issue".
 - **Login**: show-password eye. Lockout counts also go to the database (`login_lockouts`) so they survive cold starts; without the table it quietly stays memory-only.
 - **PWA**: manifest shortcuts (Net Worth, Breakouts, Personal Space, Vault); offline page follows the look and reloads itself when the connection returns. (The phone status bar already followed the look.)
 - **Migration 0037** (`login_lockouts`, `vault_access_log`, RLS on, no policies): code works with or without it; vault views are only logged once it is applied.
+
+## 2026-12-13 - Sector compass (Sectors page)
+
+- Goal (Praveen): see which sectors are strong, which are turning, and which of his stocks sit in them.
+- Live data check: only one sector board saved (27 Nov); 4 Dec and 11 Dec boards refused for a missing URL secret. Scanner alerts carry TradingView sector names ("Finance"), the board uses NSE index names ("Bank"), so no stock ever showed under a sector and every "Triggers" count was 0. The board's "PSE (PSU cos)" row never matched the map's "PSE".
+- Built: `lib/sector-compass.ts` (stock-to-sector translation on top of `lib/sector-crosswalk.ts`, plus Defence/Auto industry rules and PSU bank tickers; four-box quadrant: RS sign x RS rising, using 1-week RS change or the board's rsUp flag on week one), `components/sectors/SectorCompass.tsx` (Leading / Improving / Weakening / Lagging boxes, tap a sector to see your scanner + watchlist stocks with chart buttons, "Leaders in strong sectors" list), board-name alias at webhook + read time. No DB change.
