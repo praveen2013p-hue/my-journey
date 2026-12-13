@@ -21,7 +21,7 @@ export function VaultRemindersCard({ reminders }: { reminders: VaultReminder[] }
   return (
     <section className="mj-card-hover rounded-xl border border-border bg-panel p-4.5" aria-label="Family Vault reminders">
       <div className="mb-3.5 flex items-center justify-between">
-        <h2 className="text-xs font-semibold uppercase tracking-wider text-muted">Coming up (Family Vault)</h2>
+        <h2 className="text-xs font-semibold uppercase tracking-wider text-muted">Also due in Family Vault</h2>
         <Link href="/vault" prefetch={false} className="text-xs text-gold-light hover:underline">
           Open Family Vault →
         </Link>

@@ -322,31 +322,6 @@ textarea:focus-visible {
   animation: mj-wipe-in 1.1s var(--mj-ease-in-out) 0.1s both;
 }
 
-/* --- Gold sheen that sweeps across hero bands once on load --- */
-@keyframes mj-sheen {
-  from {
-    transform: translateX(-120%) skewX(-18deg);
-  }
-  to {
-    transform: translateX(320%) skewX(-18deg);
-  }
-}
-.mj-sheen {
-  position: relative;
-  overflow: hidden;
-  isolation: isolate;
-}
-.mj-sheen::after {
-  content: "";
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: 35%;
-  background: linear-gradient(90deg, transparent, rgba(227, 193, 115, 0.14), transparent);
-  pointer-events: none;
-  z-index: -1;
-  animation: mj-sheen 1.6s var(--mj-ease-in-out) 0.35s both;
-}
-
 /* --- Richer card hover: soft gold glow on top of the existing lift --- */
 .mj-card-hover {
   transition:
@@ -412,8 +387,7 @@ textarea:focus-visible {
   .mj-stagger > *,
   .mj-chart-reveal,
   .mj-drawer,
-  .mj-backdrop,
-  .mj-sheen::after {
+  .mj-backdrop {
     animation: none;
   }
   .mj-press:active {
@@ -511,9 +485,6 @@ textarea:focus-visible {
 .mj-idea-card { animation: mj-hero-in 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both; transition: transform 0.2s ease, border-color 0.2s ease; }
 .mj-idea-card:hover { transform: translateY(-2px); border-color: var(--color-gold-border); }
 @media (prefers-reduced-motion: reduce) { .mj-idea-card { animation: none; } .mj-idea-card:hover { transform: none; } }
-@keyframes mj-donut-in { from { stroke-dasharray: 0 400; } }
-.mj-donut-seg { animation: mj-donut-in 1s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
-@media (prefers-reduced-motion: reduce) { .mj-donut-seg { animation: none; } }
 
 /* ── Premium sidebar (round 2) ─────────────────────────────────────────── */
 .mj-sidebar {

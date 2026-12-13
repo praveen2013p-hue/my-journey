@@ -76,7 +76,7 @@ export function LiveQuote({ quotes, initialClock }: { quotes: InspirationQuote[]
         </div>
 
         <div className="flex shrink-0 flex-col gap-3 lg:w-[300px]">
-          <div>
+          <div className="hidden sm:block">
             <div className="flex items-baseline justify-between text-xs text-muted">
               <span>Your day</span>
               <span className="tabular-nums text-text">{day.pct}%</span>
