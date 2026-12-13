@@ -1,5 +1,6 @@
 import type { Market, SymbolMapRow } from "../db/schema-types";
 import { KiteMarketDataProvider } from "./kite";
+import { KiteWithYahooFallbackProvider } from "./kite-with-fallback";
 import { MockMarketDataProvider } from "./mock";
 import type { MarketDataProvider } from "./types";
 import { YahooMarketDataProvider } from "./yahoo";
@@ -7,17 +8,19 @@ import { YahooMarketDataProvider } from "./yahoo";
 const mock = new MockMarketDataProvider();
 const yahoo = new YahooMarketDataProvider();
 const kite = new KiteMarketDataProvider();
+/** India stocks: Kite first, Yahoo (delayed) for anything Kite misses - e.g. the daily Zerodha login has expired. */
+const kiteWithFallback = new KiteWithYahooFallbackProvider(kite, yahoo);
 
 /**
  * India uses the real Kite provider once KITE_API_KEY/KITE_API_SECRET
  * are set (BRIEF.md §2/§10) - otherwise free, delayed Yahoo quotes
  * (direct ask: "I do not want to spend money for zerodha API, I can wait
  * for delay"), never fabricated mock numbers for individual stocks. Once
- * Kite is configured, this never falls back just because today's daily
- * Kite login has expired: KiteMarketDataProvider's own methods already
- * return empty on no/expired session, and the quotes cache's existing
- * "show the last good value, marked stale" behaviour is the correct
- * fallback for that (§10's "fall back to last close, never crash").
+ * Kite is configured, India stocks go through KiteWithYahooFallbackProvider:
+ * Kite first, and Yahoo's delayed price for anything Kite returns nothing
+ * for (most often: today's daily Zerodha login hasn't been done). Before
+ * Dec 2026 there was no such fallback, and an expired token left every
+ * India price blank for weeks.
  *
  * US uses the real Yahoo provider by default since it's free; set
  * `FORCE_MOCK_US=true` to use the mock instead (e.g. for an offline demo,
@@ -39,7 +42,7 @@ const kite = new KiteMarketDataProvider();
 export function getProviderForMarket(market: Market): MarketDataProvider {
   if (market === "IN") {
     if (process.env.FORCE_MOCK_IN === "true") return mock;
-    return process.env.KITE_API_KEY ? kite : yahoo;
+    return process.env.KITE_API_KEY ? kiteWithFallback : yahoo;
   }
   if (process.env.FORCE_MOCK_US === "true") return mock;
   return yahoo;
@@ -73,4 +76,4 @@ export function resolveProviderSymbol(market: Market, mapping: SymbolMapRow | un
 }
 
 /** The concrete Kite/Yahoo singletons, for callers that need provider-specific methods (e.g. Dashboard's market-snapshot indices) beyond the shared MarketDataProvider interface. */
-export { kite, yahoo };
+export { kite, kiteWithFallback, yahoo };
