@@ -1,12 +1,9 @@
-import Link from "next/link";
-import { Suspense, ViewTransition } from "react";
-import { ChevronLeftIcon, ChevronRightIcon } from "@/components/icons";
+import { Suspense } from "react";
 import { BusinessEarningsCard } from "@/components/dashboard/BusinessEarningsCard";
 import { DashboardHero } from "@/components/dashboard/DashboardHero";
 import { MarketSnapshotCard } from "@/components/dashboard/MarketSnapshotCard";
 import { RegimeCard } from "@/components/dashboard/RegimeCard";
 import { TopSectorsCard } from "@/components/dashboard/TopSectorsCard";
-import { TriggersCard } from "@/components/dashboard/TriggersCard";
 import { TvAlertsCard } from "@/components/dashboard/TvAlertsCard";
 import { listTvInboxAlerts } from "@/lib/db/alerts";
 import { toTvInboxItem } from "@/lib/tv-inbox";
@@ -35,12 +32,18 @@ function istToday(): string {
   return new Date(Date.now() + 330 * 60_000).toISOString().slice(0, 10);
 }
 
-export default async function DashboardPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ week?: string }>;
-}) {
-  const { week } = await searchParams;
+/** e.g. "Sunday, 13 December 2026" in India time. */
+function dashboardDate(): string {
+  return new Intl.DateTimeFormat("en-IN", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "Asia/Kolkata",
+  }).format(new Date());
+}
+
+export default async function DashboardPage() {
   const [
     ,
     [
@@ -57,7 +60,7 @@ export default async function DashboardPage({
     ],
   ] = await loadForSession((me) =>
     Promise.all([
-      getDashboardData(week),
+      getDashboardData(),
       getBusinessEarnings(me.userId, "IN"),
       getBusinessEarnings(me.userId, "US"),
       getUpcomingVaultReminders(),
@@ -80,28 +83,7 @@ export default async function DashboardPage({
 
   return (
     <>
-      <PageHeader
-        title="Dashboard"
-        subtitle={`Week ending ${data.weekEnding ?? "— none yet"}`}
-        actions={
-          <>
-            <Link
-              href={`/dashboard?week=${data.prevWeek}`}
-              transitionTypes={["week-prev"]}
-              className="mj-press flex min-h-[44px] items-center gap-2 rounded-lg border border-border-strong bg-panel-alt px-3.5 text-text hover:bg-panel"
-            >
-              <ChevronLeftIcon /> Prev week
-            </Link>
-            <Link
-              href={`/dashboard?week=${data.nextWeek}`}
-              transitionTypes={["week-next"]}
-              className="mj-press flex min-h-[44px] items-center gap-2 rounded-lg border border-border-strong bg-panel-alt px-3.5 text-text hover:bg-panel"
-            >
-              Next week <ChevronRightIcon />
-            </Link>
-          </>
-        }
-      />
+      <PageHeader title="Dashboard" subtitle={dashboardDate()} />
 
       <LiveQuote quotes={quotes} initialClock={clock} />
 
@@ -109,41 +91,28 @@ export default async function DashboardPage({
 
       <WordOfTheDay dateKey={clock.dateKey} words={wordsForDate(clock.dateKey)} initialSentences={wordSentences} />
 
-      {/* Prev/next week slides the whole week's view sideways, like turning
-          a page (app/globals.css .mj-week-*); keyed by week so React sees
-          a new "slide" each time. Cards rise in one after another. */}
-      <ViewTransition
-        key={data.weekEnding ?? "none"}
-        enter={{ "week-next": "mj-week-next", "week-prev": "mj-week-prev", default: "none" }}
-        exit={{ "week-next": "mj-week-next", "week-prev": "mj-week-prev", default: "none" }}
-        default="none"
-      >
-        <div className="mj-stagger flex flex-col gap-5">
-          <DashboardHero
-            triggers={data.triggers}
-            weekEnding={data.weekEnding}
-            earnings={{ IN: indiaEarnings, US: usEarnings }}
-            nextReminder={vaultReminders[0] ?? null}
-          />
+      <div className="mj-stagger flex flex-col gap-5">
+        <DashboardHero
+          topSector={data.topSectors[0] ?? null}
+          earnings={{ IN: indiaEarnings, US: usEarnings }}
+          nextReminder={vaultReminders[0] ?? null}
+        />
 
-          <Suspense fallback={<MarketSnapshotSkeleton />}>
-            <MarketSnapshotSection snapshot={snapshot.promise} />
-          </Suspense>
+        <Suspense fallback={<MarketSnapshotSkeleton />}>
+          <MarketSnapshotSection snapshot={snapshot.promise} />
+        </Suspense>
 
-          <BusinessEarningsCard india={indiaEarnings} us={usEarnings} />
+        <BusinessEarningsCard india={indiaEarnings} us={usEarnings} />
 
-          <VaultRemindersCard reminders={vaultReminders} />
+        <VaultRemindersCard reminders={vaultReminders} />
 
-          <TvAlertsCard items={tvAlerts.map(toTvInboxItem)} />
+        <TvAlertsCard items={tvAlerts.map(toTvInboxItem)} />
 
-          <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-            <TriggersCard triggers={data.triggers} weekEnding={data.weekEnding} />
-            <RegimeCard />
-          </div>
-
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+          <RegimeCard />
           <TopSectorsCard sectors={data.topSectors} />
         </div>
-      </ViewTransition>
+      </div>
     </>
   );
 }

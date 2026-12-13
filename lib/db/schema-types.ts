@@ -171,7 +171,7 @@ export interface UserSettingsRow {
   birth_year: number | null;
   /** Sidebar section label sitting above NPS and Mutual Funds - renameable, defaults to "Investment". */
   nav_long_term_label: string;
-  /** Sidebar section label above Breakouts/Pullbacks/Sectors - renameable, defaults to "Scanner". */
+  /** Sidebar section label above Sectors/Watchlist/TV Alerts - renameable, defaults to "Scanner". */
   nav_scanner_label: string;
   /** Sidebar section label above US Market Business/Indian Market Business - renameable, defaults to "Trading". */
   nav_trading_label: string;
@@ -629,8 +629,8 @@ export interface HabitCompletionRow {
 
 /**
  * A ticker the user is watching, independent of any specific alert -
- * added via the "Add to ▾" menu's Watchlist option on Breakouts/
- * Pullbacks/Sectors, or removed from the Watchlist tab itself. Same
+ * added via the "Add to ▾" menu's Watchlist option on Sectors, or
+ * removed from the Watchlist page itself. Same
  * composite-key convention as StockNoteRow (user_id, market, ticker).
  */
 export interface WatchlistItemRow {
@@ -648,7 +648,7 @@ export interface WatchlistItemRow {
  * alert rule inside the app itself" rather than only consuming whatever
  * TradingView's Pine boards send). This never creates or edits a
  * TradingView alert itself - it narrows/highlights the alerts that
- * already arrive (lib/alert-rules-match.ts). Each filter field is null
+ * already arrive (matching code removed with Breakouts/Pullbacks, Dec 2026; table kept). Each filter field is null
  * for "any".
  */
 export interface AlertRuleRow {
@@ -670,8 +670,9 @@ export interface AlertRuleRow {
 }
 
 /**
- * One alert a user has marked reviewed (bulk action on Breakouts/
- * Pullbacks). `alerts` has no user_id of its own (shared data both
+ * One alert a user has marked reviewed (bulk action on the old
+ * Breakouts/Pullbacks pages, removed Dec 2026; the table and its rows are
+ * kept and still backed up). `alerts` has no user_id of its own (shared data both
  * accounts see), so "reviewed" - unlike everything else about an alert -
  * is tracked per user in its own table rather than a column on `alerts`.
  */

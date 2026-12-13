@@ -135,8 +135,8 @@ export interface ConstituentQuoteRow {
 
 /**
  * A sector's constituent tickers, resolved against `symbol_map` (one
- * batched query, not one per ticker - same N+1 lesson as
- * lib/breakouts-data.ts) so the caller can fetch live quotes for them.
+ * batched query, not one per ticker - same N+1 lesson as the old
+ * Breakouts page) so the caller can fetch live quotes for them.
  * A constituent that's never appeared in an alert has no symbol_map row
  * yet, so it shows up with `providerSymbol: null` - "price unavailable,"
  * never a guess.

@@ -13,7 +13,7 @@ export default function manifest(): MetadataRoute.Manifest {
     // Long-press the home-screen icon (Android, desktop) to jump straight in.
     shortcuts: [
       { name: "Net Worth", short_name: "Net Worth", url: "/net-worth", icons: [{ src: "/api/pwa-icon-192", sizes: "192x192" }] },
-      { name: "Breakouts", short_name: "Breakouts", url: "/breakouts", icons: [{ src: "/api/pwa-icon-192", sizes: "192x192" }] },
+      { name: "Watchlist", short_name: "Watchlist", url: "/watchlist", icons: [{ src: "/api/pwa-icon-192", sizes: "192x192" }] },
       { name: "Personal Space", short_name: "Personal", url: "/personal-space", icons: [{ src: "/api/pwa-icon-192", sizes: "192x192" }] },
       { name: "Family Vault", short_name: "Vault", url: "/vault", icons: [{ src: "/api/pwa-icon-192", sizes: "192x192" }] },
     ],

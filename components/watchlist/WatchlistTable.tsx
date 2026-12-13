@@ -92,7 +92,7 @@ export function WatchlistTable({ rows }: { rows: WatchlistRow[] }) {
     return (
       <EmptyState>
         No tickers watchlisted yet - use the &ldquo;Add to ▾&rdquo; menu on
-        Breakouts/Pullbacks/Sectors to add one.
+        the Sectors page to add one.
       </EmptyState>
     );
   }

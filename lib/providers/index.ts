@@ -55,7 +55,7 @@ export function getIndiaIndexFallbackProvider(): MarketDataProvider {
 /**
  * Picks the provider symbol matching whichever provider `getProviderForMarket`
  * will actually use for this market right now (Yahoo, or the mock in tests). Every quote-fetching call site
- * (Capital Tracker, Breakouts/Pullbacks, Performance, Sector constituents)
+ * (Capital Tracker, Watchlist, Sector constituents)
  * should go through this instead of its own `market === "IN" ? kite_symbol
  * : yahoo_symbol` ternary, so switching providers for India never needs a
  * matching fix in five different files again.

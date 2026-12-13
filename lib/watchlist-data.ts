@@ -1,7 +1,7 @@
 /**
  * Server-side data assembly for the Watchlist page/tab - resolves each
  * watched ticker's live-quote provider symbol the same way
- * breakouts-data.ts does for Breakouts/Pullbacks, batched per market.
+ * the Sectors page does, batched per market.
  */
 
 import { listWatchlist } from "./db/watchlist";

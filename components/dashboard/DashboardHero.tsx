@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Carousel } from "@/components/Carousel";
 import { CountUp } from "@/components/CountUp";
 import type { BusinessEarnings } from "@/lib/business-earnings-data";
-import type { TriggerCounts } from "@/lib/dashboard-data";
+import type { TopSector } from "@/lib/dashboard-data";
 import type { MarketRegime } from "@/lib/regime";
 import { formatPct } from "@/lib/format-money";
 import { useMarketRegimes } from "@/lib/use-regime";
@@ -17,30 +17,33 @@ function dotClass(stage: number | null): string {
   return "bg-border-strong";
 }
 
-function RegimeDot({ label, regime }: { label: string; regime: MarketRegime }) {
-  return (
-    <div className="flex items-center gap-2">
-      <span
-        className={`inline-block h-2.5 w-2.5 rounded-full ${dotClass(regime.stage)}`}
-      />
-      <span className="text-xs text-muted">{label}</span>
-      <span className="text-xs font-semibold">
-        {regime.stage !== null ? `Stage ${regime.stage}` : "—"}
-      </span>
-    </div>
-  );
+const STAGE_WORD: Record<number, string> = {
+  1: "Basing",
+  2: "Uptrend",
+  3: "Topping",
+  4: "Downtrend",
+};
+
+function textClass(stage: number | null): string {
+  if (stage === 2) return "text-pos";
+  if (stage === 1) return "text-stage1";
+  if (stage === 3 || stage === 4) return "text-neg";
+  return "text-muted";
 }
 
-function totalFor(triggers: TriggerCounts): number {
-  const breakouts =
-    triggers.breakout.IN.A +
-    triggers.breakout.IN.B +
-    triggers.breakout.IN.C +
-    triggers.breakout.US.A +
-    triggers.breakout.US.B +
-    triggers.breakout.US.C;
-  const pullbacks = triggers.pullback.IN + triggers.pullback.US;
-  return breakouts + pullbacks;
+function MarketMood({ label, regime }: { label: string; regime: MarketRegime }) {
+  return (
+    <div className="min-w-0">
+      <div className="flex items-center gap-2 text-xs text-muted">
+        <span className={`inline-block h-2.5 w-2.5 rounded-full ${dotClass(regime.stage)}`} />
+        {label}
+      </div>
+      <div className={`font-serif text-[34px] font-semibold leading-tight ${textClass(regime.stage)}`}>
+        {regime.stage !== null ? STAGE_WORD[regime.stage] : "—"}
+      </div>
+      <div className="text-xs text-muted">{regime.stage !== null ? `Stage ${regime.stage}` : "Waiting for prices"}</div>
+    </div>
+  );
 }
 
 function SlideLabel({ children }: { children: React.ReactNode }) {
@@ -52,47 +55,38 @@ function pnlClass(value: number): string {
 }
 
 /**
- * Single hero entry point above the equal-weight card grid (design review
- * feedback: a dashboard of same-size tiles has no visual hierarchy - one
- * number should earn the eye first). Slide 1 is still that number - total
- * new signals this week next to the regime dots, the go/no-go read. The
- * "premium, with slides" pass (2026-12-09) turned the band into a gentle
- * carousel: slide 2 is the business P&L headline, slide 3 the next Family
- * Vault due date (only when there is one). Every figure here is also on the
- * page below - the slides are a glance, not new data.
+ * Single hero entry point above the card grid (one number should earn the
+ * eye first). Slide 1 is the market mood - both regimes in words plus the
+ * strongest sector, the go/no-go read. Slide 2 is the business P&L
+ * headline, slide 3 the next Family Vault due date (only when there is
+ * one). Every figure here is also on the page below - a glance, not new data.
  */
 export function DashboardHero({
-  triggers,
-  weekEnding,
+  topSector,
   earnings,
   nextReminder,
 }: {
-  triggers: TriggerCounts;
-  weekEnding: string | null;
+  topSector: TopSector | null;
   earnings: { IN: BusinessEarnings; US: BusinessEarnings };
   nextReminder: VaultReminder | null;
 }) {
   const { india, us } = useMarketRegimes();
-  const total = totalFor(triggers);
 
   const slides = [
-    <div key="signals" className="flex flex-wrap items-center justify-between gap-6 px-6 py-5">
-      <div>
-        <SlideLabel>{weekEnding ? `Week ending ${weekEnding}` : "This week"}</SlideLabel>
-        <Link href="/breakouts" className="group flex items-baseline gap-3">
-          <CountUp
-            value={total}
-            className="font-serif text-[52px] font-semibold leading-none text-gold-light group-hover:text-gold-hover"
-          />
-          <span className="text-sm text-muted group-hover:text-text">
-            new signal{total === 1 ? "" : "s"} this week
-          </span>
-        </Link>
+    <div key="mood" className="flex flex-wrap items-end justify-between gap-6 px-6 py-5">
+      <div className="flex flex-wrap gap-10">
+        <MarketMood label="India market" regime={india} />
+        <MarketMood label="US market" regime={us} />
       </div>
-      <div className="flex flex-col gap-2">
-        <RegimeDot label="India ·" regime={india} />
-        <RegimeDot label="US ·" regime={us} />
-      </div>
+      <Link href="/sectors" prefetch={false} className="group min-w-0">
+        <SlideLabel>Strongest sector</SlideLabel>
+        <div className="truncate font-serif text-[26px] font-semibold leading-tight text-gold-light group-hover:text-gold-hover">
+          {topSector ? topSector.sector : "None yet"}
+        </div>
+        <div className="text-xs text-muted group-hover:text-text">
+          {topSector ? `${topSector.market === "IN" ? "India" : "US"} · open Sectors →` : "Needs a few weeks of sector boards →"}
+        </div>
+      </Link>
     </div>,
     <div key="earnings" className="flex flex-wrap items-end justify-between gap-6 px-6 py-5">
       {(["IN", "US"] as const).map((m) => (

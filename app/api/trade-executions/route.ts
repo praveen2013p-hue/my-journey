@@ -62,7 +62,7 @@ export async function POST(request: Request): Promise<NextResponse> {
   }
 
   // So the Positions view can resolve a live quote for this ticker the same
-  // way Breakouts/Sectors do for alert-derived tickers (BRIEF.md §17.7).
+  // way Sectors does for alert-derived tickers (BRIEF.md §17.7).
   // There's no exchange picker in this form, and neither Yahoo nor Kite needs
   // one to price a simple ticker - exchange is display-only metadata, so
   // leave it unset rather than asserting a specific (often wrong) exchange.

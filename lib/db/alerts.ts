@@ -450,66 +450,6 @@ export function sanitizeForOrFilter(value: string): string {
   return value.replace(/[,()]/g, "");
 }
 
-/**
- * Live ticker-search suggestions (debounced on the client). Matches on
- * ticker first; the data model has no company-name field anywhere
- * (TradingView's alert payload only ever sends ticker/exchange/sector/
- * industry - DECISIONS.md), so sector/industry text is the closest
- * "descriptive" match available, not a real company name. Narrow select
- * (no `raw`/`fundamentals`/`quality_breakdown` blobs) and a small limit -
- * this runs on every keystroke (debounced), unlike `listAlerts`.
- */
-export async function searchTickerSuggestions(
-  market: Market | "ALL",
-  query: string,
-  limit = 8,
-): Promise<TickerSuggestion[]> {
-  const needle = query.trim().toUpperCase();
-  if (!needle) return [];
-
-  let candidates: Array<Pick<AlertRow, "ticker" | "market" | "exchange" | "sector" | "industry">>;
-
-  if (isSupabaseConfigured()) {
-    const supabase = getSupabaseServiceClient();
-    const safeNeedle = sanitizeForOrFilter(needle);
-    let dbQuery = supabase
-      .from("alerts")
-      .select("ticker, market, exchange, sector, industry")
-      .or(`ticker.ilike.%${safeNeedle}%,sector.ilike.%${safeNeedle}%,industry.ilike.%${safeNeedle}%`);
-    if (market !== "ALL") dbQuery = dbQuery.eq("market", market);
-    const { data, error } = await dbQuery.limit(200);
-    if (error) throw error;
-    candidates = data as typeof candidates;
-  } else {
-    const store = await readStore();
-    candidates = store.alerts.filter(
-      (a) =>
-        (market === "ALL" || a.market === market) &&
-        (a.ticker.toUpperCase().includes(needle) ||
-          (a.sector ?? "").toUpperCase().includes(needle) ||
-          (a.industry ?? "").toUpperCase().includes(needle)),
-    );
-  }
-
-  const byTicker = new Map<string, TickerSuggestion>();
-  for (const row of candidates) {
-    const key = `${row.market}:${row.ticker}`;
-    if (!byTicker.has(key)) {
-      byTicker.set(key, { ticker: row.ticker, market: row.market, exchange: row.exchange, sector: row.sector, industry: row.industry });
-    }
-  }
-
-  // Tickers that literally start with the query sort first - the common case of typing the real ticker.
-  return Array.from(byTicker.values())
-    .sort((a, b) => {
-      const aStarts = a.ticker.toUpperCase().startsWith(needle);
-      const bStarts = b.ticker.toUpperCase().startsWith(needle);
-      if (aStarts !== bStarts) return aStarts ? -1 : 1;
-      return a.ticker.localeCompare(b.ticker);
-    })
-    .slice(0, limit);
-}
-
 /** Latest time a secret-valid alert was received, for the data-freshness strip (BRIEF.md §14.2). */
 export async function getLatestAcceptedRawReceivedAt(): Promise<string | null> {
   if (isSupabaseConfigured()) {
