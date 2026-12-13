@@ -36,20 +36,10 @@ export function DashboardIcon(props: SVGProps<SVGSVGElement>) {
   );
 }
 
-export function BreakoutsIcon(props: SVGProps<SVGSVGElement>) {
+export function WatchlistIcon(props: SVGProps<SVGSVGElement>) {
   return (
     <Icon {...props}>
-      <polyline points="3 17 9 11 13 15 21 7" />
-      <polyline points="15 7 21 7 21 13" />
-    </Icon>
-  );
-}
-
-export function PullbacksIcon(props: SVGProps<SVGSVGElement>) {
-  return (
-    <Icon {...props}>
-      <polyline points="3 7 9 13 13 9 21 17" />
-      <polyline points="15 17 21 17 21 11" />
+      <polygon points="12 3 14.8 8.8 21 9.6 16.5 14 17.6 20.2 12 17.2 6.4 20.2 7.5 14 3 9.6 9.2 8.8" />
     </Icon>
   );
 }

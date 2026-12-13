@@ -86,7 +86,7 @@ export async function resolveOrCreateSymbolMapping(
 
 /**
  * Same lookup as `getSymbolMapping`, but for many tickers in one round
- * trip - Breakouts/Pullbacks used to call `getSymbolMapping` once per
+ * trip - the old Breakouts page used to call `getSymbolMapping` once per
  * row (an N+1: one DB call per alert on the page). Returns a map keyed
  * by ticker; a ticker with no mapping row is simply absent.
  */

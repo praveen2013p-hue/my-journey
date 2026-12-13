@@ -6,7 +6,7 @@ import { PlusIcon } from "@/components/icons";
 import type { Market } from "@/lib/db/schema-types";
 
 /**
- * Per-row "Add to ▾" action for Breakouts/Pullbacks/Sectors: a small
+ * Per-row "Add to ▾" action for Sectors and Watchlist: a small
  * extensible menu, Trade Log and Watchlist. Trade Log add is a quick form
  * prefilled from the alert (ticker/market/trigger price/alert_id) logged
  * into the `trades` table (lib/db/trades.ts). Watchlist is a plain

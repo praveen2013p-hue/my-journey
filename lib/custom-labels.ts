@@ -16,7 +16,6 @@ export const DEFAULT_LABELS: Record<string, string> = {
   dashboard: "Dashboard",
   ...Object.fromEntries(NAV_ITEM_IDS.map((id) => [id, NAV_ITEM_REGISTRY[id].label])),
   watchlist: "Watchlist",
-  alert_rules: "Alert Rules",
   settings: "Settings",
 };
 

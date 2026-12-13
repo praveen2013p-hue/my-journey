@@ -250,11 +250,6 @@ textarea:focus-visible {
     transform: translateY(14px);
   }
 }
-@keyframes mj-vt-slide {
-  from {
-    translate: var(--mj-slide-offset);
-  }
-}
 
 ::view-transition {
   pointer-events: none;
@@ -290,32 +285,6 @@ textarea:focus-visible {
   animation:
     170ms ease-out 50ms both mj-vt-fade-in,
     260ms var(--mj-ease-out) 50ms both mj-vt-rise;
-}
-
-/* Dashboard prev/next week: slide like turning a page. */
-::view-transition-old(.mj-week-next) {
-  --mj-slide-offset: -48px;
-  animation:
-    160ms ease-in both mj-vt-fade-out,
-    360ms var(--mj-ease-in-out) both reverse mj-vt-slide;
-}
-::view-transition-new(.mj-week-next) {
-  --mj-slide-offset: 48px;
-  animation:
-    240ms ease-out 120ms both mj-vt-fade-in,
-    380ms var(--mj-ease-out) both mj-vt-slide;
-}
-::view-transition-old(.mj-week-prev) {
-  --mj-slide-offset: 48px;
-  animation:
-    160ms ease-in both mj-vt-fade-out,
-    360ms var(--mj-ease-in-out) both reverse mj-vt-slide;
-}
-::view-transition-new(.mj-week-prev) {
-  --mj-slide-offset: -48px;
-  animation:
-    240ms ease-out 120ms both mj-vt-fade-in,
-    380ms var(--mj-ease-out) both mj-vt-slide;
 }
 
 /* --- Staggered entrance: children rise in one after another --- */
@@ -538,7 +507,7 @@ textarea:focus-visible {
   .mj-spark-line, .mj-spark-area { animation: none; }
 }
 
-/* Scanner idea cards (components/breakouts/SignalSpotlight.tsx) */
+/* Idea cards (components/sectors/SectorLeaders.tsx) */
 .mj-idea-card { animation: mj-hero-in 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both; transition: transform 0.2s ease, border-color 0.2s ease; }
 .mj-idea-card:hover { transform: translateY(-2px); border-color: var(--color-gold-border); }
 @media (prefers-reduced-motion: reduce) { .mj-idea-card { animation: none; } .mj-idea-card:hover { transform: none; } }

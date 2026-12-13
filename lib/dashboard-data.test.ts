@@ -38,26 +38,9 @@ beforeEach(async () => {
 });
 
 describe("getDashboardData", () => {
-  it("defaults to the latest week with any alert and returns an empty state before that", async () => {
+  it("returns no top sectors before any sector board exists", async () => {
     const empty = await getDashboardData();
-    expect(empty.weekEnding).toBeNull();
-
-    await upsertAlert(alertInput({ week_ending: "2026-11-20" }));
-    const data = await getDashboardData();
-    expect(data.weekEnding).toBe("2026-11-20");
-  });
-
-  it("counts breakout triggers by market and grade, and pullbacks by market", async () => {
-    await upsertAlert(alertInput({ ticker: "SBIN", market: "IN", grade: "A", signal_type: "breakout" }));
-    await upsertAlert(alertInput({ ticker: "TCS", market: "IN", grade: "A", signal_type: "breakout" }));
-    await upsertAlert(alertInput({ ticker: "AAPL", market: "US", exchange: "NASDAQ", grade: "B", signal_type: "breakout" }));
-    await upsertAlert(alertInput({ ticker: "AXISBANK", market: "IN", grade: "A", signal_type: "pullback" }));
-
-    const data = await getDashboardData("2026-11-20");
-    expect(data.triggers.breakout.IN.A).toBe(2);
-    expect(data.triggers.breakout.US.B).toBe(1);
-    expect(data.triggers.pullback.IN).toBe(1);
-    expect(data.triggers.pullback.US).toBe(0);
+    expect(empty.topSectors).toEqual([]);
   });
 
   it("lists focus-starred sectors from both markets, sorted by RS descending", async () => {
@@ -84,7 +67,7 @@ describe("getDashboardData", () => {
       });
     }
 
-    const data = await getDashboardData("2026-11-20");
+    const data = await getDashboardData();
     expect(data.topSectors.some((s) => s.sector === "PSU Bank" && s.market === "IN")).toBe(true);
   });
 });

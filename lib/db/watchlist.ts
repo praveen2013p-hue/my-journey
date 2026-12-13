@@ -1,7 +1,7 @@
 /**
  * Repository for `watchlist_items` - tickers a user is watching
  * independent of any specific alert, added via the "Add to ▾" menu
- * on Breakouts/Pullbacks/Sectors or the Watchlist tab itself. Same dual
+ * on Sectors or the Watchlist page itself. Same dual
  * Supabase/local-store pattern as `notes.ts`, same composite-key upsert
  * convention (user_id, market, ticker).
  */
@@ -36,7 +36,7 @@ export async function listWatchlist(userId: string): Promise<WatchlistItemRow[]>
     .sort((a, b) => (a.added_at < b.added_at ? 1 : -1));
 }
 
-/** `"market:ticker"` keys only, for a cheap per-row "is this watchlisted?" lookup on Breakouts/Pullbacks/Sectors. */
+/** `"market:ticker"` keys only, for a cheap per-row "is this watchlisted?" lookup on Sectors/Watchlist. */
 export async function listWatchlistKeys(userId: string): Promise<Set<string>> {
   const rows = await listWatchlist(userId);
   return new Set(rows.map((r) => `${r.market}:${r.ticker}`));

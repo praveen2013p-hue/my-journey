@@ -56,7 +56,7 @@ async function listSectorMapUncached(market: Market): Promise<SectorMapRow[]> {
 }
 
 /**
- * Nearly every page (Breakouts, Pullbacks, Sectors, Dashboard) reads this
+ * Nearly every page (Sectors, Watchlist, Dashboard) reads this
  * on every render, but it only ever changes via a handful of rare Settings
  * actions (confirming a sector's symbol) - each of those calls
  * `invalidateSectorMapCache()` below, so this is safe to cache for a full

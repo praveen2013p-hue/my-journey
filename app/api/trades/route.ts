@@ -9,7 +9,7 @@ function parseMarket(value: unknown): Market | null {
   return value === "IN" || value === "US" ? value : null;
 }
 
-/** Logs a trade - called by components/trades/AddToButton.tsx (Breakouts/Pullbacks/Sectors' quick "Add to Trade Log" action). */
+/** Logs a trade - called by components/trades/AddToButton.tsx (Sectors/Watchlist quick "Add to Trade Log" action). */
 export async function POST(request: Request): Promise<NextResponse> {
   const session = await getOptionalSession();
   if (!session) return NextResponse.json({ error: "unauthorized" }, { status: 401 });

@@ -10,7 +10,7 @@ import type { MutualFundProfileRow } from "@/lib/db/schema-types";
  * not like the tree hierarchy") - "Mutual Funds" is now a flat sidebar
  * link like every other item, and switching between profiles (Self,
  * spouse, ...) happens here instead, reusing the same underline-tab
- * pattern Breakouts/Pullbacks/Watchlist/Rules already use for "a few named
+ * pattern the Sectors tabs already use for "a few named
  * views of one page" - no new UI pattern invented for this.
  */
 export function ProfileTabs({

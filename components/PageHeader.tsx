@@ -9,11 +9,8 @@ import { PageTitleText } from "./LabelsProvider";
  */
 const SECTIONS: Record<string, { eyebrow: string; emblem: string }> = {
   Dashboard: { eyebrow: "Overview", emblem: "◈" },
-  Breakouts: { eyebrow: "Scanner", emblem: "↗" },
-  Pullbacks: { eyebrow: "Scanner", emblem: "↘" },
   Sectors: { eyebrow: "Scanner", emblem: "◔" },
   Watchlist: { eyebrow: "Scanner", emblem: "☆" },
-  "Alert Rules": { eyebrow: "Scanner", emblem: "◎" },
   "TV Alerts": { eyebrow: "Scanner", emblem: "⚑" },
   "US Market Business": { eyebrow: "Trading", emblem: "$" },
   "Indian Market Business": { eyebrow: "Trading", emblem: "₹" },

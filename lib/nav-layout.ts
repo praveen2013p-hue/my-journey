@@ -16,9 +16,8 @@ import type { NavLayout, NavLayoutSection } from "./db/schema-types";
 export type { NavLayout, NavLayoutSection };
 
 export const NAV_ITEM_IDS = [
-  "breakouts",
-  "pullbacks",
   "sectors",
+  "watchlist",
   "tv_alerts",
   "us_market_business",
   "in_market_business",
@@ -42,9 +41,8 @@ export interface NavItemMeta {
 
 /** href/label only - `components/Sidebar.tsx` pairs each id with its icon component. */
 export const NAV_ITEM_REGISTRY: Record<NavItemId, NavItemMeta> = {
-  breakouts: { href: "/breakouts", label: "Breakouts" },
-  pullbacks: { href: "/pullbacks", label: "Pullbacks" },
   sectors: { href: "/sectors", label: "Sectors" },
+  watchlist: { href: "/watchlist", label: "Watchlist" },
   tv_alerts: { href: "/tv-alerts", label: "TV Alerts" },
   us_market_business: { href: "/us-market-business", label: "US Market Business" },
   in_market_business: { href: "/in-market-business", label: "Indian Market Business" },
@@ -70,7 +68,7 @@ export interface LegacyNavLabels {
 export function defaultNavLayout(labels: LegacyNavLabels): NavLayout {
   return {
     sections: [
-      { id: "scanner", label: labels.scanner, itemIds: ["breakouts", "pullbacks", "sectors", "tv_alerts"] },
+      { id: "scanner", label: labels.scanner, itemIds: ["sectors", "watchlist", "tv_alerts"] },
       { id: "trading", label: labels.trading, itemIds: ["us_market_business", "in_market_business", "zerodha"] },
       { id: "investment", label: labels.longTerm, itemIds: ["net_worth", "mutual_funds", "nps", "provident_fund"] },
       { id: "journals", label: labels.journals, itemIds: ["personal_space"] },

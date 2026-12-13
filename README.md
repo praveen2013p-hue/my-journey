@@ -7,7 +7,7 @@ A private swing-trading workspace for Praveen and his wife — built from
 
 - Private sign-in: username + password per account (`LOGIN_USERS`, scrypt
   hashes, never plain passwords), tied to the two emails in `ALLOWED_EMAILS`
-- Trading: Dashboard, Breakouts, Pullbacks, Sectors, Watchlist, Alert rules,
+- Trading: Dashboard, Sectors (sector compass), Watchlist, TV Alerts,
   fed by your TradingView webhook alerts and live/last prices
 - Money: Net Worth, Mutual Funds, NPS, Zerodha, India and US market
   business (India ₹ and US $ are never added together)
@@ -78,8 +78,8 @@ WEBHOOK_SECRET=pick-any-long-random-text node scripts/seed-sample-alerts.mjs
 ```
 
 (Use the exact same value you put in `.env.local`.) This posts a handful
-of sample alerts — open **Breakouts** and **Pullbacks** in the app to see
-them appear, filter by week, and open a stock's detail panel.
+of sample alerts — open **Sectors** in the app to see the stocks appear
+under their sectors in the sector compass.
 
 You can also post your own, by hand, exactly like TradingView will:
 
@@ -280,8 +280,8 @@ project:
 ## Project layout
 
 ```
-app/(app)/         Signed-in pages (Dashboard, Breakouts, Pullbacks, Sectors,
-                   Watchlist, money pages, Personal Space, Vault, Settings)
+app/(app)/         Signed-in pages (Dashboard, Sectors, Watchlist, TV Alerts,
+                   money pages, Personal Space, Vault, Settings)
 app/api/           API routes (all check the session; webhooks check the secret)
 app/api/export/    CSV/.xlsx download endpoints (Settings -> Data downloads)
 components/        React components, one subfolder per page
