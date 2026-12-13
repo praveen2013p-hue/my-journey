@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { isOwnerEmail } from "@/lib/auth/allowed-emails";
+import { isEmailAllowed } from "@/lib/auth/allowed-emails";
 import { getOptionalSession } from "@/lib/auth/dal";
 
 export const dynamic = "force-dynamic";
@@ -8,14 +8,15 @@ export const dynamic = "force-dynamic";
 const KINDS = new Set(["sector", "stocks"]);
 
 /**
- * Owner-only: the full TradingView webhook URL including ?secret=, so
+ * Both signed-in accounts (Dec 2026: Praveen counts both as owners of the
+ * alerts): the full TradingView webhook URL including ?secret=, so
  * Settings > Alert health and the TV Alerts page can copy it for pasting into
  * TradingView. `?for=sector|stocks` adds a matching label to the URL so the
  * two alerts are easy to tell apart; the webhook ignores it.
  */
 export async function GET(request: Request): Promise<NextResponse> {
   const session = await getOptionalSession();
-  if (!session || !isOwnerEmail(session.email)) {
+  if (!session || !isEmailAllowed(session.email)) {
     return NextResponse.json({ error: "not allowed" }, { status: 403 });
   }
   const secret = process.env.WEBHOOK_SECRET ?? "";

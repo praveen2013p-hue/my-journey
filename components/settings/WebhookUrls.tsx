@@ -30,8 +30,8 @@ const MASK = "••••••••••••";
 
 /**
  * Settings > Alert health: the two TradingView webhook URLs, each with Copy
- * and Show. The secret is masked by default, fetched only when the owner
- * presses Copy or Show (never in the page HTML), and Show is off while
+ * and Show. The secret is masked by default, fetched only when either signed-in
+ * account presses Copy or Show (never in the page HTML), and Show is off while
  * privacy mode is on.
  */
 export function WebhookUrls() {
@@ -73,12 +73,17 @@ export function WebhookUrls() {
   }
 
   return (
-    <div className="mt-4 flex flex-col gap-3" data-privacy-skip>
+    <div
+      className="mt-4 flex max-h-[340px] flex-col gap-3 overflow-y-auto overscroll-contain rounded-xl pr-1 [scrollbar-width:thin]"
+      data-privacy-skip
+      tabIndex={0}
+      aria-label="TradingView webhook URLs (scrolls)"
+    >
       {HOOKS.map((h) => {
         const masked = `${origin}${PATH}?for=${h.kind}&secret=${MASK}`;
         const url = shown[h.kind];
         return (
-          <section key={h.kind} className="min-w-0 rounded-xl border border-border bg-panel-alt/70 p-3" aria-label={h.title}>
+          <section key={h.kind} className="min-w-0 shrink-0 rounded-xl border border-border bg-panel-alt/70 p-3" aria-label={h.title}>
             <div className="flex items-center gap-2 text-sm font-semibold">
               <span aria-hidden="true">{h.emoji}</span>
               {h.title}
@@ -105,7 +110,7 @@ export function WebhookUrls() {
           </section>
         );
       })}
-      <div className="rounded-xl border border-border p-3 text-xs text-muted">
+      <div className="shrink-0 rounded-xl border border-border p-3 text-xs text-muted">
         <div className="mb-1 font-semibold text-text">How to paste it into TradingView</div>
         <ol className="list-decimal space-y-0.5 pl-4">
           <li>Press Copy URL on the card that matches your alert (Sector board or Stock alerts).</li>
