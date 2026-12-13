@@ -1,7 +1,7 @@
 import { headers } from "next/headers";
 import { PageHeader } from "@/components/PageHeader";
 import { TvAlertsInbox } from "@/components/tv-alerts/TvAlertsInbox";
-import { isOwnerEmail } from "@/lib/auth/allowed-emails";
+import { isEmailAllowed } from "@/lib/auth/allowed-emails";
 import { loadForSession } from "@/lib/auth/dal";
 import { listTvInboxAlerts } from "@/lib/db/alerts";
 import { toTvInboxItem } from "@/lib/tv-inbox";
@@ -22,7 +22,7 @@ export default async function TvAlertsPage() {
       <TvAlertsInbox
         initialItems={rows.map(toTvInboxItem)}
         webhookBase={webhookBase}
-        isOwner={isOwnerEmail(session.email)}
+        isOwner={isEmailAllowed(session.email)}
       />
     </>
   );

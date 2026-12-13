@@ -620,11 +620,7 @@ export default async function SettingsPage({
               {isOwner && <ReplayAlertsButton count={health.failedToProcess} />}
             </div>
           )}
-          {isOwner ? (
-            <WebhookUrls />
-          ) : (
-            <p className="mt-3 text-xs text-muted">Only the site owner can see the TradingView webhook URLs.</p>
-          )}
+          <WebhookUrls />
         </SettingCard>
       </div>
 
