@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { alternateExchange, chartWidgetUrl, intervalsFor, parseChartQuery, parseLayoutId, readLayoutLink, tradingViewChartUrl, widgetTarget } from "./tv-chart";
+import { alternateExchange, chartWidgetUrl, intervalsFor, parseChartQuery, parseLayoutId, readLayoutLink, stockChartTarget, tradingViewChartUrl, widgetTarget } from "./tv-chart";
 
 describe("parseChartQuery", () => {
   it("defaults a bare name to NSE", () => {
@@ -72,5 +72,24 @@ describe("parseLayoutId", () => {
     expect(parseLayoutId("https://www.tradingview.com/chart/")).toBeNull();
     expect(parseLayoutId("javascript:alert(1)")).toBeNull();
     expect(parseLayoutId(null)).toBeNull();
+  });
+});
+
+describe("stockChartTarget (stock name click -> my TradingView layout)", () => {
+  const url = (m: "IN" | "US", s: string) => tradingViewChartUrl(stockChartTarget(m, s), "GTZij2tg");
+
+  it("Indian symbols as saved in the trade log", () => {
+    expect(url("IN", "M&M")).toBe("https://www.tradingview.com/chart/GTZij2tg/?symbol=NSE%3AM%26M");
+    expect(url("IN", "BAJAJ-AUTO")).toBe("https://www.tradingview.com/chart/GTZij2tg/?symbol=NSE%3ABAJAJ_AUTO");
+    expect(url("IN", " sbin.ns ")).toBe("https://www.tradingview.com/chart/GTZij2tg/?symbol=NSE%3ASBIN");
+    expect(url("IN", "RELIANCE.BO")).toBe("https://www.tradingview.com/chart/GTZij2tg/?symbol=BSE%3ARELIANCE");
+    expect(url("IN", "NSE:TCS")).toBe("https://www.tradingview.com/chart/GTZij2tg/?symbol=NSE%3ATCS");
+    expect(url("IN", "COHANCE")).toBe("https://www.tradingview.com/chart/GTZij2tg/?symbol=NSE%3ACOHANCE");
+  });
+
+  it("US symbols go out bare unless an exchange is saved", () => {
+    expect(url("US", "aapl")).toBe("https://www.tradingview.com/chart/GTZij2tg/?symbol=AAPL");
+    expect(url("US", "BRK-B")).toBe("https://www.tradingview.com/chart/GTZij2tg/?symbol=BRK.B");
+    expect(url("US", "NASDAQ:AMGN")).toBe("https://www.tradingview.com/chart/GTZij2tg/?symbol=NASDAQ%3AAMGN");
   });
 });

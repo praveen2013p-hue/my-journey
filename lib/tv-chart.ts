@@ -46,8 +46,34 @@ function isSafePart(part: string): boolean {
   return /^[A-Z0-9&._!\-]{1,30}$/.test(part);
 }
 
+/**
+ * TradingView's own name for a stock. Indian tickers spell "-" as "_" there
+ * (BAJAJ-AUTO is NSE:BAJAJ_AUTO) while "&" stays (NSE:M&M). With no exchange
+ * (US stocks saved as plain tickers) TradingView picks the main listing itself.
+ */
 export function chartSymbol(t: ChartTarget): string {
-  return `${t.exchange}:${t.ticker}`;
+  if (!t.exchange) return t.ticker;
+  const ticker = isIndian(t) ? t.ticker.replace(/-/g, "_") : t.ticker;
+  return `${t.exchange}:${ticker}`;
+}
+
+/**
+ * Where a saved trade's symbol lives on TradingView (Dec 2026: "i want
+ * trading view chart" when clicking a stock name). Accepts what the trade
+ * log may hold: "M&M", "bajaj-auto", "SBIN.NS", "RELIANCE.BO", "NSE:TCS",
+ * and for the US "AAPL", "BRK-B" (Yahoo style, BRK.B on TradingView) or
+ * "NASDAQ:AAPL". US stocks without an exchange go out as the bare ticker.
+ */
+export function stockChartTarget(market: "IN" | "US", symbol: string): ChartTarget {
+  const text = symbol.trim().toUpperCase().replace(/\s+/g, "");
+  const colon = text.indexOf(":");
+  if (colon > 0) return { exchange: text.slice(0, colon), ticker: text.slice(colon + 1) };
+  if (market === "IN") {
+    if (text.endsWith(".NS")) return { exchange: "NSE", ticker: text.slice(0, -3) };
+    if (text.endsWith(".BO")) return { exchange: "BSE", ticker: text.slice(0, -3) };
+    return { exchange: "NSE", ticker: text };
+  }
+  return { exchange: "", ticker: text.replace(/-/g, ".") };
 }
 
 /** The other Indian exchange for the same company, if any. */

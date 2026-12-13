@@ -18,8 +18,8 @@ import {
   type ChartTrade,
   type StockChartResponse,
 } from "@/lib/stock-chart";
-import { tradingViewChartUrl } from "@/lib/tv-chart";
-import { myTvLayout } from "@/lib/tv-layout-client";
+import { stockChartTarget, tradingViewChartUrl } from "@/lib/tv-chart";
+import { myTvLayout, openMyLayout } from "@/lib/tv-layout-client";
 
 /*
  * The in-site stock chart (Dec 2026: "when I click the stock name its chart
@@ -31,6 +31,11 @@ import { myTvLayout } from "@/lib/tv-layout-client";
  *
  * Pages mount <StockChartHost market executions/> once and make names
  * clickable with <StockName>; no props need threading through tables.
+ *
+ * Dec 2026 ("i want trading view chart"): with a TradingView layout saved in
+ * Settings > Trading data, a click on a stock name opens that layout on
+ * tradingview.com for the stock instead; this pop-up is only the fallback
+ * when no layout is saved.
  */
 
 const OPEN_EVENT = "mj:open-stock-chart";
@@ -43,14 +48,19 @@ export function openStockChart(market: Market, symbol: string): void {
   window.dispatchEvent(new CustomEvent(OPEN_EVENT, { detail: { market, symbol } }));
 }
 
-/** A stock name that opens its chart. Looks like the bold symbol it replaces, with a faint underline on hover. */
+/**
+ * A stock name that opens its chart: the saved TradingView layout in a new
+ * tab when there is one, else the in-site chart. Looks like the bold symbol
+ * it replaces, with a faint underline on hover.
+ */
 export function StockName({ market, symbol, className }: { market: Market; symbol: string; className?: string }) {
   return (
     <button
       type="button"
       onClick={(e) => {
         e.stopPropagation();
-        openStockChart(market, symbol);
+        // window.open straight from the click, so the new tab isn't blocked.
+        if (!openMyLayout(stockChartTarget(market, symbol))) openStockChart(market, symbol);
       }}
       title={`Show ${symbol} chart`}
       aria-label={`Show ${symbol} chart`}
@@ -319,11 +329,7 @@ function StockChartDialog({
   const pnlPct = held && price !== null ? ((price - held.avg) / held.avg) * 100 : null;
   const cur = market === "IN" ? "₹" : "$";
   const exchange = market === "IN" ? "NSE" : "US";
-  const tvTarget = { exchange: market === "IN" ? "NSE" : "", ticker: symbol };
-  const tvUrl =
-    market === "IN"
-      ? tradingViewChartUrl(tvTarget, myTvLayout())
-      : tradingViewChartUrl(tvTarget, myTvLayout()).replace(encodeURIComponent(":"), "");
+  const tvUrl = tradingViewChartUrl(stockChartTarget(market, symbol), myTvLayout());
   const shown = hover ?? last;
   const lastTrades = [...trades].sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, 4);
 
