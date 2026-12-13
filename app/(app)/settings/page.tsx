@@ -25,6 +25,7 @@ import { getVaultEncryptionStatus } from "@/lib/vault/encrypt-existing";
 import { loadForSession } from "@/lib/auth/dal";
 import { isOwnerEmail } from "@/lib/auth/allowed-emails";
 import { getAlertHealth } from "@/lib/alert-health";
+import { ReplayAlertsButton } from "@/components/settings/ReplayAlertsButton";
 import { getConstituentCounts } from "@/lib/db/sector-constituents";
 import { listAllQuotes } from "@/lib/db/quotes";
 import { getZerodhaSession } from "@/lib/db/provider-session";
@@ -630,6 +631,15 @@ export default async function SettingsPage({
               </div>
             ))}
           </dl>
+          {health.failedToProcess > 0 && (
+            <div className="mt-3">
+              <Notice tone="warn">
+                {health.failedToProcess} alert{health.failedToProcess === 1 ? "" : "s"} reached the site but couldn&apos;t be saved
+                (for example an exchange name the site didn&apos;t know yet).
+              </Notice>
+              {isOwner && <ReplayAlertsButton count={health.failedToProcess} />}
+            </div>
+          )}
         </SettingCard>
       </div>
 

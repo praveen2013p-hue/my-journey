@@ -4,7 +4,7 @@
  * warning if nothing arrived by Saturday noon IST in a normal week.
  */
 
-import { getLatestAcceptedRawReceivedAt, listAlertsRawSince } from "./db/alerts";
+import { countReplayableAlertsRaw, getLatestAcceptedRawReceivedAt, listAlertsRawSince } from "./db/alerts";
 
 export interface AlertHealth {
   acceptedThisWeek: number;
@@ -13,6 +13,8 @@ export interface AlertHealth {
   lastAlertAt: string | null;
   /** True when it's past Saturday 12:00 IST and nothing arrived this week. */
   missingThisWeek: boolean;
+  /** Secret-valid alerts that failed processing (e.g. unknown exchange) and can be replayed. */
+  failedToProcess: number;
 }
 
 const ONE_WEEK_MS = 7 * 24 * 60 * 60 * 1000;
@@ -30,7 +32,10 @@ export async function getAlertHealth(now: Date = new Date()): Promise<AlertHealt
   const thisWeek = rows.filter((r) => r.received_at >= oneWeekAgo.toISOString());
   const lastWeek = rows.filter((r) => r.received_at < oneWeekAgo.toISOString());
 
-  const lastAlertAt = await getLatestAcceptedRawReceivedAt();
+  const [lastAlertAt, failedToProcess] = await Promise.all([
+    getLatestAcceptedRawReceivedAt(),
+    countReplayableAlertsRaw().catch(() => 0),
+  ]);
 
   const istNow = new Intl.DateTimeFormat("en-US", {
     timeZone: "Asia/Kolkata",
@@ -49,5 +54,6 @@ export async function getAlertHealth(now: Date = new Date()): Promise<AlertHealt
     rejectedThisWeek: thisWeek.filter((r) => !r.accepted).length,
     lastAlertAt,
     missingThisWeek: pastSaturdayNoon && thisWeek.filter((r) => r.accepted).length === 0,
+    failedToProcess,
   };
 }

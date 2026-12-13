@@ -97,3 +97,38 @@ export const SectorBoardPayloadSchema = z.object({
   rows: z.array(SectorRowSchema),
 });
 export type SectorBoardPayload = z.infer<typeof SectorBoardPayloadSchema>;
+
+/**
+ * Any alert Praveen sets by hand in TradingView (price cross, trendline,
+ * indicator) - Dec 2026 ask: "when TradingView fires the alert it comes to
+ * my website". TradingView fills `{{placeholders}}` as strings; a few
+ * people type plain numbers, so both are accepted. Only `ticker` is
+ * required - everything else is shown when present.
+ */
+const looseNumber = z
+  .union([z.string(), z.number()])
+  .optional()
+  .transform((v) => {
+    if (v === undefined || v === "") return null;
+    const n = typeof v === "number" ? v : Number(String(v).replace(/,/g, ""));
+    return Number.isFinite(n) ? n : null;
+  });
+
+const looseText = z
+  .union([z.string(), z.number()])
+  .optional()
+  .transform((v) => (v === undefined || String(v).trim() === "" ? null : String(v).trim().slice(0, 500)));
+
+export const PriceAlertPayloadSchema = z.object({
+  type: z.literal("price").optional(),
+  ticker: z.string().trim().min(1).max(40),
+  exchange: looseText,
+  price: looseNumber,
+  interval: looseText,
+  time: looseText,
+  note: looseText,
+  // TradingView's own wording for "message" is common in copy-pasted templates.
+  message: looseText,
+  alertName: looseText,
+});
+export type PriceAlertPayload = z.infer<typeof PriceAlertPayloadSchema>;

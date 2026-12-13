@@ -594,3 +594,109 @@ export async function recomputeQualityForWeek(market: Market, weekEnding: string
     await updateAlertQuality(row.id, quality.score, quality.breakdown as unknown as Record<string, unknown>);
   }
 }
+
+/* ---------- TV Alerts inbox (Dec 2026) ----------
+ * Hand-set TradingView alerts (type "price", or a plain-text message) need
+ * no table of their own: the webhook already keeps every body in
+ * alerts_raw (secret removed), so the inbox simply reads those rows. No
+ * migration. A repeat of the same alert within a couple of minutes is
+ * marked reason "duplicate" and hidden here.
+ */
+
+export const TV_INBOX_TYPES = ["price", "text"] as const;
+
+export interface TvInboxRow {
+  id: number;
+  received_at: string;
+  body: Record<string, unknown>;
+}
+
+export async function listTvInboxAlerts(limit = 100): Promise<TvInboxRow[]> {
+  if (isSupabaseConfigured()) {
+    const supabase = getSupabaseServiceClient();
+    const { data, error } = await supabase
+      .from("alerts_raw")
+      .select("id, received_at, body")
+      .eq("accepted", true)
+      .in("body->>type", [...TV_INBOX_TYPES])
+      .or("reason.is.null,reason.neq.duplicate")
+      .order("received_at", { ascending: false })
+      .limit(limit);
+    if (error) throw error;
+    return (data ?? []) as TvInboxRow[];
+  }
+  const store = await readStore();
+  return store.alerts_raw
+    .filter(
+      (r) =>
+        r.accepted &&
+        r.reason !== "duplicate" &&
+        (TV_INBOX_TYPES as readonly string[]).includes(String(r.body.type)),
+    )
+    .sort((a, b) => (a.received_at < b.received_at ? 1 : a.received_at > b.received_at ? -1 : b.id - a.id))
+    .slice(0, limit)
+    .map((r) => ({ id: r.id, received_at: r.received_at, body: r.body }));
+}
+
+/** Same alert (type, ticker, note/message, price) already received within `withinSeconds` before row `id`. */
+export async function hasRecentTwinAlert(
+  id: number,
+  body: Record<string, unknown>,
+  withinSeconds = 120,
+): Promise<boolean> {
+  const sinceIso = new Date(Date.now() - withinSeconds * 1000).toISOString();
+  const key = (b: Record<string, unknown>) =>
+    JSON.stringify([b.type, b.ticker ?? null, b.exchange ?? null, b.note ?? null, b.message ?? null, b.price ?? null]);
+  const target = key(body);
+  if (isSupabaseConfigured()) {
+    const supabase = getSupabaseServiceClient();
+    let q = supabase
+      .from("alerts_raw")
+      .select("id, body")
+      .eq("accepted", true)
+      .lt("id", id)
+      .gte("received_at", sinceIso)
+      .eq("body->>type", String(body.type));
+    if (typeof body.ticker === "string") q = q.eq("body->>ticker", body.ticker);
+    const { data, error } = await q.limit(20);
+    if (error) throw error;
+    return (data ?? []).some((r) => key(r.body as Record<string, unknown>) === target);
+  }
+  const store = await readStore();
+  return store.alerts_raw.some((r) => r.accepted && r.id < id && r.received_at >= sinceIso && key(r.body) === target);
+}
+
+/** Secret-valid rows whose processing failed (e.g. an exchange the site didn't know yet), for Settings -> Replay. */
+export async function listReplayableAlertsRaw(limit = 500): Promise<Array<{ id: number; body: Record<string, unknown> }>> {
+  if (isSupabaseConfigured()) {
+    const supabase = getSupabaseServiceClient();
+    const { data, error } = await supabase
+      .from("alerts_raw")
+      .select("id, body")
+      .eq("accepted", true)
+      .or("reason.like.processing_error:*,reason.like.unrecognized_type:*")
+      .order("id", { ascending: true })
+      .limit(limit);
+    if (error) throw error;
+    return (data ?? []) as Array<{ id: number; body: Record<string, unknown> }>;
+  }
+  const store = await readStore();
+  return store.alerts_raw
+    .filter((r) => r.accepted && r.reason !== null && (r.reason.startsWith("processing_error:") || r.reason.startsWith("unrecognized_type:")))
+    .slice(0, limit)
+    .map((r) => ({ id: r.id, body: r.body }));
+}
+
+export async function countReplayableAlertsRaw(): Promise<number> {
+  if (isSupabaseConfigured()) {
+    const supabase = getSupabaseServiceClient();
+    const { count, error } = await supabase
+      .from("alerts_raw")
+      .select("id", { count: "exact", head: true })
+      .eq("accepted", true)
+      .or("reason.like.processing_error:*,reason.like.unrecognized_type:*");
+    if (error) throw error;
+    return count ?? 0;
+  }
+  return (await listReplayableAlertsRaw(100_000)).length;
+}

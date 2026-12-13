@@ -1,4 +1,5 @@
 import {
+  BellIcon,
   BreakoutsIcon,
   InMarketBusinessIcon,
   MutualFundIcon,
@@ -19,6 +20,7 @@ export const ICON_BY_ITEM_ID: Record<NavItemId, React.ComponentType<React.SVGPro
   breakouts: BreakoutsIcon,
   pullbacks: PullbacksIcon,
   sectors: SectorsIcon,
+  tv_alerts: BellIcon,
   us_market_business: UsMarketBusinessIcon,
   in_market_business: InMarketBusinessIcon,
   net_worth: NetWorthIcon,

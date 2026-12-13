@@ -4,6 +4,7 @@ import { LabelsProvider } from "@/components/LabelsProvider";
 import { PullToRefresh } from "@/components/mobile/PullToRefresh";
 import { Sidebar } from "@/components/Sidebar";
 import { DialogManager } from "@/components/DialogManager";
+import { ChartViewer } from "@/components/chart/ChartViewer";
 import { Toaster } from "@/components/Toaster";
 import { IdlePrivacy } from "@/components/IdlePrivacy";
 import { SyncThemeFromSettings } from "@/components/SyncThemeFromSettings";
@@ -49,6 +50,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           {children}
         </main>
       </div>
+      <ChartViewer />
       <DialogManager />
       <Toaster />
       <IdlePrivacy />

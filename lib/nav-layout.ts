@@ -19,6 +19,7 @@ export const NAV_ITEM_IDS = [
   "breakouts",
   "pullbacks",
   "sectors",
+  "tv_alerts",
   "us_market_business",
   "in_market_business",
   "zerodha",
@@ -44,6 +45,7 @@ export const NAV_ITEM_REGISTRY: Record<NavItemId, NavItemMeta> = {
   breakouts: { href: "/breakouts", label: "Breakouts" },
   pullbacks: { href: "/pullbacks", label: "Pullbacks" },
   sectors: { href: "/sectors", label: "Sectors" },
+  tv_alerts: { href: "/tv-alerts", label: "TV Alerts" },
   us_market_business: { href: "/us-market-business", label: "US Market Business" },
   in_market_business: { href: "/in-market-business", label: "Indian Market Business" },
   zerodha: { href: "/zerodha", label: "Zerodha" },
@@ -68,7 +70,7 @@ export interface LegacyNavLabels {
 export function defaultNavLayout(labels: LegacyNavLabels): NavLayout {
   return {
     sections: [
-      { id: "scanner", label: labels.scanner, itemIds: ["breakouts", "pullbacks", "sectors"] },
+      { id: "scanner", label: labels.scanner, itemIds: ["breakouts", "pullbacks", "sectors", "tv_alerts"] },
       { id: "trading", label: labels.trading, itemIds: ["us_market_business", "in_market_business", "zerodha"] },
       { id: "investment", label: labels.longTerm, itemIds: ["net_worth", "mutual_funds", "nps", "provident_fund"] },
       { id: "journals", label: labels.journals, itemIds: ["personal_space"] },
