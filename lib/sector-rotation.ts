@@ -10,6 +10,7 @@
 import { format, subWeeks } from "date-fns";
 import { listSectorMap } from "./db/sector-map";
 import { listRecentSectorSnapshotHistory } from "./db/sectors";
+import { canonicalSectorName } from "./sector-compass";
 import type { Market } from "./db/schema-types";
 
 const ROTATION_LOOKBACK_WEEKS = 13;
@@ -34,9 +35,10 @@ export async function getSectorRotationMatrix(market: Market): Promise<SectorRot
   const sectorNameSet = new Set(sectorNames);
   const byWeek = new Map<string, Array<{ sector: string; mrs: number }>>();
   for (const snap of history) {
-    if (!sectorNameSet.has(snap.sector) || snap.mrs === null) continue;
+    const name = canonicalSectorName(snap.sector);
+    if (!sectorNameSet.has(name) || snap.mrs === null) continue;
     const list = byWeek.get(snap.week_ending) ?? [];
-    list.push({ sector: snap.sector, mrs: snap.mrs });
+    list.push({ sector: name, mrs: snap.mrs });
     byWeek.set(snap.week_ending, list);
   }
 
