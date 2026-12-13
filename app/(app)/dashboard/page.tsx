@@ -7,6 +7,9 @@ import { MarketSnapshotCard } from "@/components/dashboard/MarketSnapshotCard";
 import { RegimeCard } from "@/components/dashboard/RegimeCard";
 import { TopSectorsCard } from "@/components/dashboard/TopSectorsCard";
 import { TriggersCard } from "@/components/dashboard/TriggersCard";
+import { TvAlertsCard } from "@/components/dashboard/TvAlertsCard";
+import { listTvInboxAlerts } from "@/lib/db/alerts";
+import { toTvInboxItem } from "@/lib/tv-inbox";
 import { VaultRemindersCard } from "@/components/dashboard/VaultRemindersCard";
 import { LiveQuote } from "@/components/inspiration/LiveQuote";
 import { WordOfTheDay } from "@/components/inspiration/WordOfTheDay";
@@ -50,6 +53,7 @@ export default async function DashboardPage({
     quoteRows,
     wordSentences,
     snapshot,
+    tvAlerts,
     ],
   ] = await loadForSession((me) =>
     Promise.all([
@@ -65,6 +69,7 @@ export default async function DashboardPage({
       // It starts now with everything else but the page no longer waits
       // for it - its card streams in on its own (MarketSnapshotSection).
       Promise.resolve(startMarketSnapshot()),
+      listTvInboxAlerts(5).catch(() => []),
     ]),
   );
   const clock = istClockNow();
@@ -128,6 +133,8 @@ export default async function DashboardPage({
           <BusinessEarningsCard india={indiaEarnings} us={usEarnings} />
 
           <VaultRemindersCard reminders={vaultReminders} />
+
+          <TvAlertsCard items={tvAlerts.map(toTvInboxItem)} />
 
           <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
             <TriggersCard triggers={data.triggers} weekEnding={data.weekEnding} />

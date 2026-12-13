@@ -16,6 +16,10 @@ const csp = [
   "img-src 'self' data: blob: https:",
   "font-src 'self' data:",
   `connect-src 'self' https://openlibrary.org https://www.googleapis.com${isDev ? " ws:" : ""}`,
+  // The in-site chart viewer (components/chart/ChartViewer.tsx) embeds
+  // TradingView's free chart widget in an iframe - only framing is allowed,
+  // no TradingView script runs in this page.
+  "frame-src https://s.tradingview.com https://www.tradingview-widget.com",
   "worker-src 'self'",
   "manifest-src 'self'",
   "object-src 'none'",

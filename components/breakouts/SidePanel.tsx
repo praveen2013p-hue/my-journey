@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Chip, gradeVariant, stageVariant } from "@/components/Chip";
 import { CloseIcon, ExternalLinkIcon } from "@/components/icons";
 import { AddToButton } from "@/components/trades/AddToButton";
-import { TradingViewLink, tradingViewUrl } from "@/components/TradingViewLink";
+import { ChartButton, TradingViewLink, tradingViewUrl } from "@/components/TradingViewLink";
 import type { BreakoutRow } from "@/lib/breakouts-data";
 import type { SignalType } from "@/lib/db/schema-types";
 import type { SectorContextDetail } from "@/lib/sector-context";
@@ -116,7 +116,7 @@ export function SidePanel({
     >
       <div className="flex items-start justify-between gap-3">
         <div>
-          <TradingViewLink exchange={row.exchange} ticker={row.ticker} className="text-2xl" />
+          <TradingViewLink exchange={row.exchange} ticker={row.ticker} className="text-2xl" showChartButton={false} />
           <div className="text-xs text-muted">
             {row.sector ?? "—"} · {row.exchange}
           </div>
@@ -158,6 +158,7 @@ export function SidePanel({
         >
           <ExternalLinkIcon /> Open in TradingView
         </a>
+        <ChartButton exchange={row.exchange} ticker={row.ticker} label="Chart here" className="min-h-[44px] px-3.5 text-sm" />
       </div>
 
       <section>

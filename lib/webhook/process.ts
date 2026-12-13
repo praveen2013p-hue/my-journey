@@ -14,7 +14,14 @@
  * calls, per BRIEF.md's own testing ask.
  */
 
-import { insertAlertRaw, markAlertRawProcessed, recomputeQualityForWeek, upsertAlert } from "../db/alerts";
+import {
+  hasRecentTwinAlert,
+  insertAlertRaw,
+  listReplayableAlertsRaw,
+  markAlertRawProcessed,
+  recomputeQualityForWeek,
+  upsertAlert,
+} from "../db/alerts";
 import { computeAndStoreSectorMetrics } from "../db/sector-metrics-orchestrator";
 import { upsertSectorSnapshot } from "../db/sectors";
 import { resolveOrCreateSymbolMapping } from "../db/symbol-map";
@@ -23,6 +30,7 @@ import { parseIstAlertTime, weekEndingForAlert, weekEndingFromMonday } from "../
 import { isRateLimited, MAX_BODY_BYTES, safeCompare } from "./security";
 import {
   hasAnyFundamentals,
+  PriceAlertPayloadSchema,
   SectorBoardPayloadSchema,
   StockAlertPayloadSchema,
 } from "./schemas";
@@ -50,10 +58,21 @@ export async function processWebhookQuickPath(
   clientKey: string,
   querySecret?: string,
 ): Promise<WebhookResult> {
+  const expectedSecret = process.env.WEBHOOK_SECRET ?? "";
   let parsedUnknown: unknown;
   try {
     parsedUnknown = JSON.parse(rawBody);
   } catch {
+    // Dec 2026: a hand-set TradingView alert whose message is plain words
+    // ("SBIN crossed 800") isn't JSON. When the URL carries the right
+    // secret, keep it as a text alert for the TV Alerts inbox.
+    const urlSecretOk =
+      expectedSecret.length > 0 && typeof querySecret === "string" && safeCompare(querySecret, expectedSecret);
+    if (urlSecretOk && rawBody.trim().length > 0) {
+      const body = { type: "text", message: rawBody.trim().slice(0, 2000) };
+      const rawId = await insertAlertRaw(body, true, null);
+      return { status: 200, body: { ok: true }, deferredWork: async () => void (await processAcceptedPayload(rawId, body)) };
+    }
     if (tooLargeOrRateLimited(rawBody, clientKey)) {
       return { status: 429, body: { error: "rate_limited" } };
     }
@@ -81,7 +100,6 @@ export async function processWebhookQuickPath(
   // param instead. The body wins when it actually has one.
   const bodySecret = typeof parsed.secret === "string" ? parsed.secret : "";
   const providedSecret = bodySecret.length > 0 ? bodySecret : (querySecret ?? "");
-  const expectedSecret = process.env.WEBHOOK_SECRET ?? "";
   const secretOk = expectedSecret.length > 0 && safeCompare(providedSecret, expectedSecret);
 
   // Secret is never stored or echoed back, valid or not (BRIEF.md §17.1/§5).
@@ -96,36 +114,67 @@ export async function processWebhookQuickPath(
     return { status: 401, body: { error: "unauthorized" } };
   }
 
+  // A hand-set alert template without "type" but with a ticker is a
+  // price alert (Dec 2026) - label it so the inbox finds it.
+  if (bodyWithoutSecret.type === undefined && typeof bodyWithoutSecret.ticker === "string") {
+    bodyWithoutSecret.type = "price";
+  }
+
   // Correct secret from here on: never throttled or size-capped (§17.2).
   const rawId = await insertAlertRaw(bodyWithoutSecret, true, null);
 
   return {
     status: 200,
     body: { ok: true },
-    deferredWork: () => processAcceptedPayload(rawId, bodyWithoutSecret),
+    deferredWork: async () => void (await processAcceptedPayload(rawId, bodyWithoutSecret)),
   };
 }
 
 async function processAcceptedPayload(
   rawId: number,
   body: Record<string, unknown>,
-): Promise<void> {
+): Promise<boolean> {
   try {
     if (body.type === "stage2") {
       await processStockAlert(body);
     } else if (body.type === "sectorBoard") {
       await processSectorBoard(body);
+    } else if (body.type === "price" || body.type === "text") {
+      if (body.type === "price") PriceAlertPayloadSchema.parse(body);
+      // TradingView can fire the same alert again within seconds (e.g.
+      // "once per bar" on a fast chart) - keep one in the inbox.
+      if (await hasRecentTwinAlert(rawId, body)) {
+        await markAlertRawProcessed(rawId, "duplicate");
+        return true;
+      }
     } else {
       await markAlertRawProcessed(rawId, `unrecognized_type:${String(body.type)}`);
-      return;
+      return false;
     }
     await markAlertRawProcessed(rawId, null);
+    return true;
   } catch (err) {
     // Never throw out of deferred work - log and keep the raw row for a
     // future "Replay" (BRIEF.md §17.1: "never drop").
     console.error("[webhook] deferred processing failed", err);
     await markAlertRawProcessed(rawId, `processing_error:${(err as Error).message}`);
+    return false;
   }
+}
+
+/**
+ * Settings -> "Replay failed alerts" (BRIEF.md §17.1): runs every
+ * secret-valid row that failed before (e.g. 63 US alerts with exchange
+ * "BATS", Dec 2026) through processing again. Upserts are idempotent, so
+ * running it twice never duplicates anything.
+ */
+export async function replayFailedAlerts(): Promise<{ tried: number; fixed: number }> {
+  const rows = await listReplayableAlertsRaw();
+  let fixed = 0;
+  for (const row of rows) {
+    if (await processAcceptedPayload(row.id, row.body)) fixed++;
+  }
+  return { tried: rows.length, fixed };
 }
 
 async function processStockAlert(body: Record<string, unknown>): Promise<void> {
