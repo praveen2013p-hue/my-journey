@@ -25,7 +25,7 @@ import { generateTotpSecret, otpauthUri, verifyTotp } from "./totp";
 
 const secretCipher = createFieldCipher("VAULT_ENC_KEY", "a two-step login secret", "mj-two-step-totp");
 
-export function isTwoStepEmergencyOff(): boolean {
+function isTwoStepEmergencyOff(): boolean {
   const v = process.env.TWO_STEP_EMERGENCY_OFF;
   return v === "1" || v === "true";
 }

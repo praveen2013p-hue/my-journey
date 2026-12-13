@@ -18,7 +18,7 @@ afterEach(() => {
   delete process.env.FORCE_MOCK_IN;
 });
 
-describe("backfillSectorIndexHistory (India, uses the mock provider - no KITE_API_KEY in tests)", () => {
+describe("backfillSectorIndexHistory (India, forced to the mock provider)", () => {
   it("stores backfilled weeks for every India sector with a resolved symbol, and flags the rest as unresolved", async () => {
     const results = await backfillSectorIndexHistory("IN");
 
@@ -80,7 +80,7 @@ describe("backfillSectorIndexHistory (US, forced to the mock provider)", () => {
     const results = await backfillSectorIndexHistory("US");
     expect(results.every((r) => r.status === "stored")).toBe(true);
     expect(results.length).toBe(29); // 11 sectors + 18 industries
-  });
+  }, 30_000);
 
   it("re-running is idempotent: the same sector ends up with the same number of stored weeks, not duplicates", async () => {
     await backfillSectorIndexHistory("US");
@@ -92,5 +92,7 @@ describe("backfillSectorIndexHistory (US, forced to the mock provider)", () => {
     const technologyCountAfterSecond = historyAfterSecondRun.filter((r) => r.sector === "Technology").length;
 
     expect(technologyCountAfterSecond).toBe(technologyCountAfterFirst);
-  });
+    // Two full US backfills through the file-backed dev store take ~3.6 s
+    // alone, close to Vitest's 5 s default, so a busy machine timed it out.
+  }, 30_000);
 });

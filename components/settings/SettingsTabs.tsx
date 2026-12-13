@@ -21,7 +21,7 @@ function toTab(v: string): SettingsTabId | null {
 }
 
 /** Lets any button inside the page jump to a tab: `goToSettingsTab("security")`. */
-export function goToSettingsTab(id: SettingsTabId) {
+function goToSettingsTab(id: SettingsTabId) {
   if (window.location.hash !== `#${id}`) history.replaceState(null, "", `${window.location.pathname}#${id}`);
   window.dispatchEvent(new HashChangeEvent("hashchange"));
   window.scrollTo({ top: 0, behavior: "smooth" });

@@ -23,7 +23,7 @@ export interface PlanBase {
 }
 
 /** Age used when no birth month is set - planner shows a nudge to set it. */
-export const FALLBACK_AGE = 35;
+const FALLBACK_AGE = 35;
 
 /**
  * Everything the tabs derive from the plan: age, projected corpus at the

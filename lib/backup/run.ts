@@ -16,7 +16,7 @@ import { encryptBackupBytes } from "./crypto";
 import { getBackupStore } from "./store";
 import { BACKUP_TABLES } from "./tables";
 
-export const BACKUP_FORMAT = "my-journey-backup";
+const BACKUP_FORMAT = "my-journey-backup";
 export const KEEP_DAYS = 30;
 const DB_PREFIX = "backups/db/";
 const DOC_PREFIX = "backups/vault-documents/";

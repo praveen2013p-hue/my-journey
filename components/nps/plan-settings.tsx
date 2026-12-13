@@ -28,7 +28,7 @@ export interface NpsPlan {
   ownSharePct: number;
 }
 
-export const DEFAULT_PLAN: NpsPlan = {
+const DEFAULT_PLAN: NpsPlan = {
   birthMonth: "",
   sector: "all_citizen",
   exitAge: 60,

@@ -3,7 +3,7 @@
  * choice kept in localStorage: minutes of no touch/keys before privacy mode
  * switches on, or 0 for never. Default 5 minutes.
  */
-export const IDLE_KEY = "mj_idle_privacy_min";
+const IDLE_KEY = "mj_idle_privacy_min";
 export const IDLE_CHOICES = [0, 2, 5, 15, 30] as const;
 export const IDLE_DEFAULT = 5;
 const EVENT = "mj-idle-privacy-change";

@@ -9,9 +9,9 @@ import { fyLabel, pfNetWorth, type PfLedger, type PfMonthRow, type PfYearRow, ty
 
 const money = (n: number) => formatMoney("IN", n);
 const SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-export const monthShort = (m: string) => `${SHORT[Number(m.slice(5, 7)) - 1]} ${m.slice(2, 4)}`;
+const monthShort = (m: string) => `${SHORT[Number(m.slice(5, 7)) - 1]} ${m.slice(2, 4)}`;
 
-export function rateChip(rate: number, source: RateSource): { variant: ChipVariant; text: string } {
+function rateChip(rate: number, source: RateSource): { variant: ChipVariant; text: string } {
   const variant: ChipVariant = rate >= 8.25 ? "green" : rate >= 8 ? "amber" : "red";
   return { variant, text: `${rate}%${source === "expected" ? " expected" : source === "yours" ? " (yours)" : ""}` };
 }

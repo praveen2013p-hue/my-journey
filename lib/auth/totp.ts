@@ -9,10 +9,10 @@
 
 const BASE32_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
 
-export const TOTP_STEP_SECONDS = 30;
-export const TOTP_DIGITS = 6;
+const TOTP_STEP_SECONDS = 30;
+const TOTP_DIGITS = 6;
 /** Accept the previous and next 30s step too, so a phone clock a little off still works. */
-export const TOTP_WINDOW = 1;
+const TOTP_WINDOW = 1;
 
 export function base32Encode(bytes: Uint8Array): string {
   let bits = 0;

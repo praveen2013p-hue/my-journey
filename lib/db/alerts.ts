@@ -543,7 +543,7 @@ export async function recomputeQualityForWeek(market: Market, weekEnding: string
  * marked reason "duplicate" and hidden here.
  */
 
-export const TV_INBOX_TYPES = ["price", "text"] as const;
+const TV_INBOX_TYPES = ["price", "text"] as const;
 
 export interface TvInboxRow {
   id: number;

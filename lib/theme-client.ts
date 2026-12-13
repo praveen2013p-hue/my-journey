@@ -58,7 +58,3 @@ export function onLookChange(cb: (l: LookId) => void): () => void {
   return () => window.removeEventListener(LOOK_EVENT, h);
 }
 
-/** Kept for charts and older callers: fires with the base mode on any look change. */
-export function onThemeChange(cb: (t: Theme) => void): () => void {
-  return onLookChange((l) => cb(lookInfo(l).mode));
-}

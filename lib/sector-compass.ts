@@ -53,13 +53,6 @@ export function compassQuadrant(mrs: number | null, rsChg1w: number | null, rsUp
   return rising ? "improving" : "lagging";
 }
 
-/** Short "why" text for a sector's momentum, shown beside its name. */
-export function momentumSource(rsChg1w: number | null, rsUp: boolean | null): "1w" | "board" | null {
-  if (rsChg1w !== null && !Number.isNaN(rsChg1w) && rsChg1w !== 0) return "1w";
-  if (rsUp !== null) return "board";
-  return null;
-}
-
 const PSU_BANK_TICKERS = new Set([
   "SBIN",
   "PNB",

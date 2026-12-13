@@ -14,7 +14,7 @@ import type { LifeEntryRow } from "@/lib/db/schema-types";
  */
 
 const FOLDER_STORAGE_KEY = "mj-bucket-folders";
-export const SEP = "/";
+const SEP = "/";
 export const UNSORTED = "Unsorted";
 export const FOLDER_SUGGESTIONS = [
   "India",
@@ -51,7 +51,7 @@ export function pathParts(path: string | null | undefined): string[] {
     .filter(Boolean);
 }
 
-export function cleanPath(raw: string | null | undefined): string {
+function cleanPath(raw: string | null | undefined): string {
   return pathParts(raw).join(SEP);
 }
 

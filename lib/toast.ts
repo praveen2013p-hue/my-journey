@@ -47,7 +47,7 @@ export function toast(message: string, tone: ToastItem["tone"] = "success", ms =
   return id;
 }
 
-export const UNDO_MS = 5000;
+const UNDO_MS = 5000;
 
 /**
  * Drop-in for `if (!confirm(...)) return;` before a delete:

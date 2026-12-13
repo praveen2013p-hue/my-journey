@@ -55,10 +55,10 @@ const MID_NORMAL = 12 * LAKH;
 const MID_LUMP_CAP = 6 * LAKH;
 const SMALL_PREMATURE = 5 * LAKH;
 export const TAX_FREE_LUMP_PCT = 60;
-export const PARTIAL_PCT = 25;
+const PARTIAL_PCT = 25;
 export const PARTIAL_MAX_BEFORE_60 = 4;
-export const PARTIAL_GAP_YEARS_BEFORE_60 = 4;
-export const PARTIAL_GAP_YEARS_AFTER_60 = 3;
+const PARTIAL_GAP_YEARS_BEFORE_60 = 4;
+const PARTIAL_GAP_YEARS_AFTER_60 = 3;
 /** Health and education cess on top of slab tax. */
 const CESS = 0.04;
 
@@ -324,7 +324,7 @@ export interface PlantGrowth {
   grewThisMonth: boolean;
 }
 
-export const STEPS_FULL_GROWN = 120;
+const STEPS_FULL_GROWN = 120;
 export const GAIN_PCT_PER_FRUIT = 5;
 const MAX_FRUITS = 16;
 

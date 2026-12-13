@@ -23,11 +23,6 @@ import {
 
 export type NetWorthEntityKind = "mutual_fund" | "nps" | "zerodha" | "provident_fund";
 
-/** Short tag shown next to an entity's name. */
-export function netWorthKindLabel(kind: NetWorthEntityKind): string {
-  return kind === "mutual_fund" ? "Mutual Fund" : kind === "nps" ? "NPS" : kind === "provident_fund" ? "EPF" : "start of year";
-}
-
 interface NetWorthDashboardLike {
   latestMonth: string | null;
   totalInvested: number | null;
@@ -319,7 +314,7 @@ export function computeNetWorthView(entities: NetWorthEntity[]): NetWorthView {
 
 export type NetWorthClassId = "mutual_fund" | "nps" | "provident_fund" | "zerodha_in" | "zerodha_us";
 
-export function netWorthClassId(e: { kind: NetWorthEntityKind; market?: "IN" | "US" }): NetWorthClassId {
+function netWorthClassId(e: { kind: NetWorthEntityKind; market?: "IN" | "US" }): NetWorthClassId {
   if (e.kind === "zerodha") return e.market === "US" ? "zerodha_us" : "zerodha_in";
   return e.kind;
 }
