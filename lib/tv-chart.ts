@@ -3,11 +3,12 @@
  * directly from my website"). Pure helpers, no React, so both the chart
  * viewer and tests can use them.
  *
- * Two ways to see a chart:
- *  - the in-site viewer: TradingView's free chart widget in an iframe
- *    (no login, TradingView's own data);
- *  - the full chart in Praveen's own signed-in TradingView (his layouts,
- *    his Pine indicators) in a new tab, using his saved layout id.
+ * Every stock click opens the in-site viewer: TradingView's free chart
+ * widget in an iframe (no login, TradingView's own data). Dec 13 2026 ask:
+ * "i want chart to open in the website itself" - so nothing opens a new tab
+ * on its own any more. From the pop-up, small buttons still open the full
+ * chart in Praveen's own signed-in TradingView (his layout, his Pine
+ * indicators) in a new tab, using his saved layout id.
  *
  * TradingView doesn't license NSE to its free widget, so the small chart
  * shows the BSE listing of an NSE stock (see widgetTarget). The free widget
@@ -46,8 +47,57 @@ function isSafePart(part: string): boolean {
   return /^[A-Z0-9&._!\-]{1,30}$/.test(part);
 }
 
+/**
+ * TradingView's own name for a stock (checked on tradingview.com, Dec 2026):
+ *  - NSE keeps "&" but spells "-" as "_": NSE:M&M, NSE:BAJAJ_AUTO;
+ *  - BSE spells both as "_": BSE:M_M, BSE:BAJAJ_AUTO, BSE:M_MFIN;
+ *  - US class shares use a dot: BRK-B (Yahoo style) is BRK.B.
+ * With no exchange (US stocks saved as plain tickers) TradingView picks the
+ * main listing itself.
+ */
+export function tvTicker(t: ChartTarget): string {
+  if (t.exchange === "NSE") return t.ticker.replace(/-/g, "_");
+  if (t.exchange === "BSE") return t.ticker.replace(/[&-]/g, "_");
+  if (isUsExchange(t.exchange)) return t.ticker.replace(/-/g, ".");
+  return t.ticker;
+}
+
 export function chartSymbol(t: ChartTarget): string {
-  return `${t.exchange}:${t.ticker}`;
+  return t.exchange ? `${t.exchange}:${tvTicker(t)}` : tvTicker(t);
+}
+
+const US_EXCHANGES = new Set(["", "NASDAQ", "NYSE", "AMEX", "NYSEARCA", "ARCA", "BATS", "CBOE", "OTC"]);
+
+export function isUsExchange(exchange: string): boolean {
+  return US_EXCHANGES.has(exchange);
+}
+
+/**
+ * Where a saved trade's symbol lives on TradingView. Accepts what the trade
+ * log may hold: "M&M", "bajaj-auto", "SBIN.NS", "RELIANCE.BO", "NSE:TCS", and
+ * for the US "AAPL", "BRK-B" or "NASDAQ:AAPL" (no exchange = bare ticker).
+ */
+export function stockChartTarget(market: "IN" | "US", symbol: string): ChartTarget {
+  const text = symbol.trim().toUpperCase().replace(/\s+/g, "");
+  const colon = text.indexOf(":");
+  if (colon > 0) return { exchange: text.slice(0, colon), ticker: text.slice(colon + 1) };
+  if (market === "IN") {
+    if (text.endsWith(".NS")) return { exchange: "NSE", ticker: text.slice(0, -3) };
+    if (text.endsWith(".BO")) return { exchange: "BSE", ticker: text.slice(0, -3) };
+    return { exchange: "NSE", ticker: text };
+  }
+  return { exchange: "", ticker: text };
+}
+
+/**
+ * Which market's site chart (our own Yahoo-drawn chart) can stand in when
+ * TradingView's embed says "Invalid symbol"; null for anything else
+ * (crypto, forex, indices...).
+ */
+export function siteChartFor(t: ChartTarget): { market: "IN" | "US"; symbol: string } | null {
+  if (isIndian(t)) return /^[A-Z0-9&\-_]+$/.test(t.ticker) ? { market: "IN", symbol: t.ticker.replace(/_/g, "-") } : null;
+  if (isUsExchange(t.exchange)) return { market: "US", symbol: t.ticker.replace(/\./g, "-") };
+  return null;
 }
 
 /** The other Indian exchange for the same company, if any. */

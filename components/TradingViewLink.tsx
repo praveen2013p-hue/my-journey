@@ -2,19 +2,19 @@
 
 import { openChart } from "@/components/chart/ChartViewer";
 import { ChartIcon } from "@/components/icons";
-import { tradingViewChartUrl } from "@/lib/tv-chart";
-import { openMyLayout, pointAtMyLayout } from "@/lib/tv-layout-client";
 
-/** BRIEF.md §14.1: opens in a NEW tab, in the user's own signed-in TradingView (the saved layout once the page has loaded it). */
-function tradingViewUrl(exchange: string, ticker: string): string {
-  return tradingViewChartUrl({ exchange, ticker });
+/*
+ * Dec 13 2026 ("i want chart to open in the website itself from trading
+ * view"): every ticker and chart icon opens the TradingView pop-up inside
+ * the site (components/chart/ChartViewer.tsx). Nothing opens a new tab on
+ * its own; the pop-up has small "My layout" / "TradingView" buttons for that.
+ */
+
+function show(exchange: string, ticker: string) {
+  openChart({ exchange: exchange.toUpperCase(), ticker: ticker.toUpperCase() });
 }
 
-/**
- * Small chart button. With a saved TradingView layout (Settings > Trading data) it opens that
- * layout on tradingview.com for this stock; without one, the in-site chart pop-up
- * (components/chart/ChartViewer.tsx).
- */
+/** Small chart button that opens the in-site TradingView chart. */
 export function ChartButton({
   exchange,
   ticker,
@@ -33,8 +33,7 @@ export function ChartButton({
       onClick={(e) => {
         e.stopPropagation();
         e.preventDefault();
-        const target = { exchange: exchange.toUpperCase(), ticker: ticker.toUpperCase() };
-        if (!openMyLayout(target)) openChart(target);
+        show(exchange, ticker);
       }}
       aria-label={`Show ${ticker} chart`}
       title="Show chart"
@@ -46,38 +45,31 @@ export function ChartButton({
   );
 }
 
+/** A ticker that opens its TradingView chart inside the site, with a small chart mark after it. */
 export function TradingViewLink({
   exchange,
   ticker,
   className,
   stopPropagation = true,
-  showChartButton = true,
 }: {
   exchange: string;
   ticker: string;
   className?: string;
   stopPropagation?: boolean;
-  /** Dec 2026: a chart icon next to every ticker opens the chart inside the site. */
-  showChartButton?: boolean;
 }) {
   return (
-    <span className="inline-flex items-center gap-0.5">
-      <a
-        href={tradingViewUrl(exchange, ticker)}
-        target="_blank"
-        rel="noopener noreferrer"
-        aria-label={`Open ${ticker} chart in TradingView`}
-        onMouseDown={(e) => pointAtMyLayout(e.currentTarget, { exchange, ticker })}
-        onKeyDown={(e) => pointAtMyLayout(e.currentTarget, { exchange, ticker })}
-        onClick={(e) => {
-          pointAtMyLayout(e.currentTarget, { exchange, ticker });
-          if (stopPropagation) e.stopPropagation();
-        }}
-        className={`inline-flex items-center gap-1 font-semibold text-gold-light hover:text-gold-hover hover:underline ${className ?? ""}`}
-      >
-        {ticker} <span aria-hidden="true">↗</span>
-      </a>
-      {showChartButton && <ChartButton exchange={exchange} ticker={ticker} />}
-    </span>
+    <button
+      type="button"
+      onClick={(e) => {
+        if (stopPropagation) e.stopPropagation();
+        show(exchange, ticker);
+      }}
+      aria-label={`Show ${ticker} chart`}
+      title="Show chart"
+      className={`mj-press inline-flex items-center gap-1 rounded font-semibold text-gold-light decoration-gold/50 underline-offset-4 hover:text-gold-hover hover:underline ${className ?? ""}`}
+    >
+      {ticker}
+      <ChartIcon width={14} height={14} aria-hidden="true" className="opacity-70" />
+    </button>
   );
 }
