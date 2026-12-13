@@ -23,6 +23,7 @@ import { getVaultEncryptionStatus } from "@/lib/vault/encrypt-existing";
 import { loadForSession } from "@/lib/auth/dal";
 import { isOwnerEmail } from "@/lib/auth/allowed-emails";
 import { getAlertHealth } from "@/lib/alert-health";
+import { WebhookUrls } from "@/components/settings/WebhookUrls";
 import { ReplayAlertsButton } from "@/components/settings/ReplayAlertsButton";
 import { TvLayoutCheck } from "@/components/settings/TvLayoutCheck";
 import { layoutUrl } from "@/lib/tv-chart";
@@ -618,6 +619,11 @@ export default async function SettingsPage({
               </Notice>
               {isOwner && <ReplayAlertsButton count={health.failedToProcess} />}
             </div>
+          )}
+          {isOwner ? (
+            <WebhookUrls />
+          ) : (
+            <p className="mt-3 text-xs text-muted">Only the site owner can see the TradingView webhook URLs.</p>
           )}
         </SettingCard>
       </div>

@@ -108,6 +108,20 @@ describe("secret check", () => {
     expect(result.status).toBe(200);
   });
 
+  it("accepts a sector board alert whose message has a stale secret when the URL carries the right one", async () => {
+    const body = JSON.parse(sectorBoardBody());
+    body.secret = "old-placeholder";
+    const result = await processWebhookQuickPath(JSON.stringify(body), "1.2.3.4", SECRET);
+    expect(result.status).toBe(200);
+  });
+
+  it("still rejects when both the body and the URL secret are wrong", async () => {
+    const body = JSON.parse(sectorBoardBody());
+    body.secret = "old-placeholder";
+    const result = await processWebhookQuickPath(JSON.stringify(body), "1.2.3.4", "wrong");
+    expect(result.status).toBe(401);
+  });
+
   it("rate-limits repeated wrong-secret requests from the same client, never the right secret", async () => {
     let lastStatus = 0;
     for (let i = 0; i < 25; i++) {
