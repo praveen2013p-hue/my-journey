@@ -51,6 +51,15 @@ const nextConfig: NextConfig = {
   async headers() {
     return [{ source: "/(.*)", headers: securityHeaders }];
   },
+  // Breakouts, Pullbacks and Alert Rules were removed (Dec 2026). Old
+  // bookmarks and installed home-screen shortcuts land on the closest page.
+  async redirects() {
+    return [
+      { source: "/breakouts", destination: "/sectors", permanent: false },
+      { source: "/pullbacks", destination: "/sectors", permanent: false },
+      { source: "/alert-rules", destination: "/watchlist", permanent: false },
+    ];
+  },
   /* Cache Components (Next 16's new default caching model) is turned off on
    * purpose: this app is a private, always-dynamic dashboard (live prices,
    * per-user auth, per-user data) where the old "nothing is cached unless you

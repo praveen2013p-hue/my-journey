@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Posts a handful of sample TradingView-style alerts to the webhook, so you
- * can see the Breakouts/Pullbacks pages populated without waiting for a
+ * can see the Sectors page populated without waiting for a
  * real Friday close. Matches the payload shapes in BRIEF.md section 5.
  *
  * Usage:
@@ -57,4 +57,4 @@ for (const alert of stockAlerts) {
 }
 await post({ secret: SECRET, ...sectorBoard });
 
-console.log("\nDone. Open the app and check Breakouts, Pullbacks, and Settings -> Alert health.");
+console.log("\nDone. Open the app and check Sectors, Watchlist and Settings -> Alert health.");

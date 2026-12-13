@@ -81,10 +81,10 @@ export function DashboardHero({
       <Link href="/sectors" prefetch={false} className="group min-w-0">
         <SlideLabel>Strongest sector</SlideLabel>
         <div className="truncate font-serif text-[26px] font-semibold leading-tight text-gold-light group-hover:text-gold-hover">
-          {topSector ? topSector.sector : "—"}
+          {topSector ? topSector.sector : "None yet"}
         </div>
         <div className="text-xs text-muted group-hover:text-text">
-          {topSector ? `${topSector.market === "IN" ? "India" : "US"} · open Sectors →` : "Open Sectors →"}
+          {topSector ? `${topSector.market === "IN" ? "India" : "US"} · open Sectors →` : "Needs a few weeks of sector boards →"}
         </div>
       </Link>
     </div>,
