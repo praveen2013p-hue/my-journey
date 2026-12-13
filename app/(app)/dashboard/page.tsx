@@ -1,8 +1,6 @@
 import { Suspense } from "react";
-import { BusinessEarningsCard } from "@/components/dashboard/BusinessEarningsCard";
-import { DashboardHero } from "@/components/dashboard/DashboardHero";
+import { GlanceStrip } from "@/components/dashboard/GlanceStrip";
 import { MarketSnapshotCard } from "@/components/dashboard/MarketSnapshotCard";
-import { RegimeCard } from "@/components/dashboard/RegimeCard";
 import { TopSectorsCard } from "@/components/dashboard/TopSectorsCard";
 import { TvAlertsCard } from "@/components/dashboard/TvAlertsCard";
 import { listTvInboxAlerts } from "@/lib/db/alerts";
@@ -32,15 +30,19 @@ function istToday(): string {
   return new Date(Date.now() + 330 * 60_000).toISOString().slice(0, 10);
 }
 
-/** e.g. "Sunday, 13 December 2026" in India time. */
-function dashboardDate(): string {
-  return new Intl.DateTimeFormat("en-IN", {
+/** e.g. "Good morning · Sunday, 13 December 2026", in India time. */
+function dashboardSubtitle(): string {
+  const now = new Date();
+  const hour = Number(new Intl.DateTimeFormat("en-IN", { hour: "numeric", hourCycle: "h23", timeZone: "Asia/Kolkata" }).format(now));
+  const greeting = hour < 5 ? "Good night" : hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
+  const date = new Intl.DateTimeFormat("en-IN", {
     weekday: "long",
     day: "numeric",
     month: "long",
     year: "numeric",
     timeZone: "Asia/Kolkata",
-  }).format(new Date());
+  }).format(now);
+  return `${greeting} · ${date}`;
 }
 
 export default async function DashboardPage() {
@@ -83,18 +85,20 @@ export default async function DashboardPage() {
 
   return (
     <>
-      <PageHeader title="Dashboard" subtitle={dashboardDate()} />
+      <PageHeader title="Dashboard" subtitle={dashboardSubtitle()} />
 
       <LiveQuote quotes={quotes} initialClock={clock} />
 
-      <WealthBrief view={netWorth} agenda={agenda} />
-
-      <WordOfTheDay dateKey={clock.dateKey} words={wordsForDate(clock.dateKey)} initialSentences={wordSentences} />
-
+      {/* Order (Dec 2026 final pass): money first, then the trading
+          businesses and market mood at a glance, then market detail and
+          inboxes, and the reflective Words of the day last. */}
       <div className="mj-stagger flex flex-col gap-5">
-        <DashboardHero
+        <WealthBrief view={netWorth} agenda={agenda} />
+
+        <GlanceStrip
+          india={indiaEarnings}
+          us={usEarnings}
           topSector={data.topSectors[0] ?? null}
-          earnings={{ IN: indiaEarnings, US: usEarnings }}
           nextReminder={vaultReminders[0] ?? null}
         />
 
@@ -102,16 +106,14 @@ export default async function DashboardPage() {
           <MarketSnapshotSection snapshot={snapshot.promise} />
         </Suspense>
 
-        <BusinessEarningsCard india={indiaEarnings} us={usEarnings} />
-
-        <VaultRemindersCard reminders={vaultReminders} />
-
-        <TvAlertsCard items={tvAlerts.map(toTvInboxItem)} />
-
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-          <RegimeCard />
           <TopSectorsCard sectors={data.topSectors} />
+          <TvAlertsCard items={tvAlerts.map(toTvInboxItem)} />
         </div>
+
+        <VaultRemindersCard reminders={vaultReminders.slice(1)} />
+
+        <WordOfTheDay dateKey={clock.dateKey} words={wordsForDate(clock.dateKey)} initialSentences={wordSentences} />
       </div>
     </>
   );

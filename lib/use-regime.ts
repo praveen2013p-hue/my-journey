@@ -49,10 +49,15 @@ function fetchRegimePair(): Promise<RegimePair | null> {
  * DECISIONS.md). Starts as "—" and fills in once the request resolves.
  */
 export function useMarketRegimes(): RegimePair {
-  const [regimes, setRegimes] = useState<RegimePair>(() => (isFresh(cached) ? cached.pair : EMPTY_PAIR));
+  // Always start empty, like the server render: starting from the cache
+  // made a component that hydrates after the cache filled (the Dashboard
+  // streams in after the sidebar) disagree with its HTML (React error 418).
+  const [regimes, setRegimes] = useState<RegimePair>(EMPTY_PAIR);
 
   useEffect(() => {
     let cancelled = false;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- cached value applied right after hydration
+    if (isFresh(cached)) setRegimes(cached.pair);
     fetchRegimePair().then((pair) => {
       if (!cancelled && pair) setRegimes(pair);
     });

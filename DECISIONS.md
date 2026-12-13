@@ -3604,3 +3604,12 @@ Praveen: "Breakouts and pullbacks sections now no more required."
 - **Money format bug:** `compactInr` / `shortRupees` trimmed zeros with `/\.?0+$/`, which also ate whole-number zeros, so ₹100 Cr showed as "₹1 Cr" (any amount of ₹100 Cr or more: MF goal and planner projections, chart axes). Fixed with `trimZeros`, tested.
 - **Dead code:** knip-driven; unused helpers, icons, rate limiter, the old "new since last visit" cutoff; 30+ exports made file-local. `public/sw.js`, `scripts/*.mjs` and `@tailwindcss/turbopack` are knip false positives.
 - **Tests:** Financial Plan maths (`lib/personal-space/finance.ts`) had none; added, including a month-by-month check of the retirement corpus. Slow sector backfill tests (3.6 s vs Vitest's 5 s default) get 30 s.
+
+## 2026-12-13 - Final pass, part 3: Dashboard and polish
+
+- **Dashboard order:** greeting + date, quote of the hour, family net worth + coming up, then four glance tiles (India business, US business, market mood, next Family Vault due), market snapshot, top sectors beside latest TradingView alerts, any further vault dues, and Words of the day last. The three-slide carousel went (it hid two of its three numbers at any time), and with it the separate Business earnings and Market regime cards, which repeated the tiles and the sidebar.
+- **Phone:** the quote card hides its "Your day" bar under 640 px so net worth is reached sooner.
+- **Hydration fix:** `useMarketRegimes` started from its client cache, so a component that hydrated after the cache filled (the Dashboard streams after the sidebar) disagreed with its HTML (React error 418, about 1 load in 3). It now always starts empty and applies the cache right after hydration.
+- **Checks run:** 14 pages x 5 looks x desktop/phone (140 loads): all 200, no console errors, no sideways scroll. Privacy mode on every page: no amount left showing (the Zerodha tab counts are counts, not money). Server render 15-47 ms per page locally, about 200-280 KB gzipped JS per page.
+- Supabase performance advisor: unindexed foreign keys / RLS initplan notes only; tables hold under 200 rows and the app reads with the service role, so no change.
+- Removed unused CSS (gold sheen, donut animation).
