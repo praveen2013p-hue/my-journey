@@ -9,15 +9,11 @@ const yahoo = new YahooMarketDataProvider();
 const kite = new KiteMarketDataProvider();
 
 /**
- * India uses the real Kite provider once KITE_API_KEY/KITE_API_SECRET
- * are set (BRIEF.md §2/§10) - otherwise free, delayed Yahoo quotes
- * (direct ask: "I do not want to spend money for zerodha API, I can wait
- * for delay"), never fabricated mock numbers for individual stocks. Once
- * Kite is configured, this never falls back just because today's daily
- * Kite login has expired: KiteMarketDataProvider's own methods already
- * return empty on no/expired session, and the quotes cache's existing
- * "show the last good value, marked stale" behaviour is the correct
- * fallback for that (§10's "fall back to last close, never crash").
+ * India stocks always use free, delayed Yahoo quotes (SYMBOL.NS). Praveen
+ * decided on 2026-12-13 he does not want a Zerodha connection: before this,
+ * having KITE_API_KEY set sent India quotes to Kite only, and once the
+ * daily Kite login lapsed (26 Nov 2026) every India price went blank.
+ * KITE_API_KEY is now ignored for stock quotes.
  *
  * US uses the real Yahoo provider by default since it's free; set
  * `FORCE_MOCK_US=true` to use the mock instead (e.g. for an offline demo,
@@ -39,7 +35,7 @@ const kite = new KiteMarketDataProvider();
 export function getProviderForMarket(market: Market): MarketDataProvider {
   if (market === "IN") {
     if (process.env.FORCE_MOCK_IN === "true") return mock;
-    return process.env.KITE_API_KEY ? kite : yahoo;
+    return yahoo;
   }
   if (process.env.FORCE_MOCK_US === "true") return mock;
   return yahoo;
@@ -58,9 +54,7 @@ export function getIndiaIndexFallbackProvider(): MarketDataProvider {
 
 /**
  * Picks the provider symbol matching whichever provider `getProviderForMarket`
- * will actually use for this market right now - not hardcoded by market
- * name, since India can resolve to either Kite or Yahoo depending on
- * whether `KITE_API_KEY` is set. Every quote-fetching call site
+ * will actually use for this market right now (Yahoo, or the mock in tests). Every quote-fetching call site
  * (Capital Tracker, Breakouts/Pullbacks, Performance, Sector constituents)
  * should go through this instead of its own `market === "IN" ? kite_symbol
  * : yahoo_symbol` ternary, so switching providers for India never needs a

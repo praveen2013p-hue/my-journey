@@ -32,9 +32,9 @@ describe("getProviderForMarket", () => {
     expect(getProviderForMarket("IN")).toBe(yahoo);
   });
 
-  it("uses Kite for India once KITE_API_KEY is set", () => {
+  it("still uses Yahoo for India when KITE_API_KEY is set (2026-12-13: no Zerodha connection wanted)", () => {
     process.env.KITE_API_KEY = "test-key";
-    expect(getProviderForMarket("IN")).toBe(kite);
+    expect(getProviderForMarket("IN")).toBe(yahoo);
   });
 
   it("FORCE_MOCK_IN overrides Kite even when configured", () => {
@@ -60,9 +60,9 @@ describe("resolveProviderSymbol", () => {
     expect(resolveProviderSymbol("IN", mapping())).toBe("SBIN.NS");
   });
 
-  it("picks the Kite symbol for India once Kite is configured", () => {
+  it("still picks the Yahoo symbol for India when a Kite key is set", () => {
     process.env.KITE_API_KEY = "test-key";
-    expect(resolveProviderSymbol("IN", mapping())).toBe("SBIN");
+    expect(resolveProviderSymbol("IN", mapping())).toBe("SBIN.NS");
   });
 
   it("always picks the Yahoo symbol for US", () => {
