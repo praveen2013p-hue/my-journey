@@ -7,6 +7,18 @@
     {
       "path": "/api/cron/backup",
       "schedule": "30 20 * * *"
+    },
+    {
+      "path": "/api/cron/notify?job=due",
+      "schedule": "0 3 * * *"
+    },
+    {
+      "path": "/api/cron/notify?job=price",
+      "schedule": "15 10 * * *"
+    },
+    {
+      "path": "/api/cron/notify?job=price",
+      "schedule": "15 21 * * *"
     }
   ]
 }
