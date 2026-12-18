@@ -767,3 +767,37 @@ export interface AuthPasswordRow {
   password_hash: string;
   updated_at: string;
 }
+
+/** Money Tools goal (migration 0038). `source`: 'mf_all' | 'mf:<profile id>' | 'manual'. */
+export interface MoneyGoalRow {
+  id: string;
+  user_id: string;
+  name: string;
+  emoji: string | null;
+  target_amount: number;
+  target_date: string | null;
+  expected_return: number;
+  source: string;
+  manual_amount: number | null;
+  /** Null = plan with the real latest SIP of the source. */
+  monthly_override: number | null;
+  created_at: string;
+}
+
+export type MoneyReminderKind = "sip" | "insurance" | "emi" | "tax" | "other";
+export type MoneyReminderFrequency = "monthly" | "quarterly" | "half_yearly" | "yearly" | "one_time";
+
+/** Money Tools reminder (migration 0038). */
+export interface MoneyReminderRow {
+  id: string;
+  user_id: string;
+  kind: MoneyReminderKind;
+  title: string;
+  amount: number | null;
+  frequency: MoneyReminderFrequency;
+  day_of_month: number | null;
+  due_date: string | null;
+  remind_days_before: number;
+  active: boolean;
+  created_at: string;
+}

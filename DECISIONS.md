@@ -3613,3 +3613,15 @@ Praveen: "Breakouts and pullbacks sections now no more required."
 - **Checks run:** 14 pages x 5 looks x desktop/phone (140 loads): all 200, no console errors, no sideways scroll. Privacy mode on every page: no amount left showing (the Zerodha tab counts are counts, not money). Server render 15-47 ms per page locally, about 200-280 KB gzipped JS per page.
 - Supabase performance advisor: unindexed foreign keys / RLS initplan notes only; tables hold under 200 rows and the app reads with the service role, so no change.
 - Removed unused CSS (gold sheen, donut animation).
+
+## Money Tools page (Dec 18 2026)
+
+Praveen: make the site more advanced; family money tools. New page `/money-tools` (sidebar: Investment > Money Tools), five tabs:
+
+- **Goals**: many goals, each with a target, optional date, assumed return, and a source for "saved so far" (all family MF, one profile, or typed). Uses the REAL latest SIP (`currentMonthlySip`: latest month's SIP, no lumpsums/averages) unless the goal has its own monthly figure. Shows reach month and the monthly amount needed for the date.
+- **Reminders**: own reminders (SIP/insurance/EMI/tax/other; monthly by day, or a date with quarterly/half-yearly/yearly/one-time) plus insurance premiums, loan EMIs and FD/RD maturities read from the Family Vault (`due_date` + `frequency`). Overdue / today / soon (warn-days) / later.
+- **Tax**: per Indian FY from the trade log (FIFO closed lots) + MF withdrawals. Same-day trades shown apart (business income); STCG 20%, LTCG 12.5% above Rs 1.25 L, 4% cess; STCL offsets LTCG, LTCL only LTCG. MF gain is an ESTIMATE from monthly entries (value before withdrawal minus money in), treated long-term. US trades in dollars, not converted. Not tax advice.
+- **Position size**: capital, risk %, buy, stop, target, max % in one stock, costs; US allows fractional shares. Saved in this browser only.
+- **Reports**: `/api/reports/money?format=pdf|xlsx&fy=2026`. PDF via `pdf-lib` (standard font, so Rs instead of the rupee sign), Excel via exceljs, one sheet per section. Files carry real figures (privacy mode only masks the screen).
+
+Migration `0038_money_tools.sql` (tables `money_goals`, `money_reminders`) is written but NOT applied; the page shows a yellow note and still works for the other tabs until it is. Both tables are in the backup list.

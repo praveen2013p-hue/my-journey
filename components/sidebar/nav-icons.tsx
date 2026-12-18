@@ -1,6 +1,7 @@
 import {
   BellIcon,
   InMarketBusinessIcon,
+  MoneyToolsIcon,
   MutualFundIcon,
   NetWorthIcon,
   NpsIcon,
@@ -28,4 +29,5 @@ export const ICON_BY_ITEM_ID: Record<NavItemId, React.ComponentType<React.SVGPro
   vault: VaultIcon,
   zerodha: ZerodhaIcon,
   provident_fund: ProvidentFundIcon,
+  money_tools: MoneyToolsIcon,
 };
