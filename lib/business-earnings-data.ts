@@ -19,6 +19,13 @@ export interface BusinessEarnings {
   netContributions: number;
   totalPnl: number;
   xirrPct: number | null;
+  /** Open positions: how many, and the live move on them (added Dec 2026 for the money brief). */
+  openCount: number;
+  /** Open P&L before charges: live value - cost, over positions that have a live price. Null when none are priced. */
+  openPnl: number | null;
+  openPnlPct: number | null;
+  /** Today's move on open positions: (price - previous close) x qty. Null when no quote has a previous close. */
+  dayChange: number | null;
 }
 
 export async function getBusinessEarnings(userId: string, market: Market): Promise<BusinessEarnings> {
@@ -28,6 +35,23 @@ export async function getBusinessEarnings(userId: string, market: Market): Promi
     .map((p) => p.providerSymbol)
     .filter((s): s is string => s !== null);
   const quotes = await getCachedQuotes(market, knownSymbols);
+
+  let openPnl = 0;
+  let openCost = 0;
+  let priced = 0;
+  let dayChange = 0;
+  let dayPriced = 0;
+  for (const p of data.positions) {
+    const q = p.providerSymbol ? quotes.get(p.providerSymbol) : undefined;
+    if (!q || !(q.price > 0)) continue;
+    priced++;
+    openPnl += q.price * p.qty - p.costBasis;
+    openCost += p.costBasis;
+    if (q.previousClose && q.previousClose > 0) {
+      dayChange += (q.price - q.previousClose) * p.qty;
+      dayPriced++;
+    }
+  }
 
   const positionsValue = data.positions.reduce((sum, p) => {
     const live = p.providerSymbol ? (quotes.get(p.providerSymbol)?.price ?? null) : null;
@@ -40,5 +64,14 @@ export async function getBusinessEarnings(userId: string, market: Market): Promi
   const todayIso = new Date().toISOString().slice(0, 10);
   const xirrPct = computeXirrForCapitalTracker(data.cashFlows, equity, todayIso);
 
-  return { equity, netContributions: data.netContributions, totalPnl, xirrPct };
+  return {
+    equity,
+    netContributions: data.netContributions,
+    totalPnl,
+    xirrPct,
+    openCount: data.positions.length,
+    openPnl: priced > 0 ? openPnl : null,
+    openPnlPct: priced > 0 && openCost > 0 ? (openPnl / openCost) * 100 : null,
+    dayChange: dayPriced > 0 ? dayChange : null,
+  };
 }
