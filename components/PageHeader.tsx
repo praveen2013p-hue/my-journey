@@ -19,6 +19,7 @@ const SECTIONS: Record<string, { eyebrow: string; emblem: string }> = {
   "Mutual Funds": { eyebrow: "Investment", emblem: "◷" },
   NPS: { eyebrow: "Investment", emblem: "⌂" },
   "Provident Fund": { eyebrow: "Investment", emblem: "◉" },
+  "Money Tools": { eyebrow: "Investment", emblem: "✦" },
   "Personal Space": { eyebrow: "Journals", emblem: "❦" },
   "Family Vault": { eyebrow: "Family", emblem: "⛨" },
   Settings: { eyebrow: "Preferences", emblem: "⚙" },

@@ -22,6 +22,8 @@ export const BACKUP_TABLES = [
   "habits",
   "holidays",
   "life_entries",
+  "money_goals",
+  "money_reminders",
   "mutual_fund_entries",
   "mutual_fund_holdings",
   "mutual_fund_profiles",
