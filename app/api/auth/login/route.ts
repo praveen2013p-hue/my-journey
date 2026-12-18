@@ -16,6 +16,7 @@ import { verifyLoginCredentials } from "@/lib/auth/login-credentials";
 import { clearLoginFailuresShared, loginRetryAfterSecondsShared, recordLoginFailureShared } from "@/lib/auth/login-throttle";
 import { createMfaPendingCookieValue, MFA_PENDING_COOKIE_NAME, MFA_PENDING_COOKIE_PATH, MFA_PENDING_MAX_AGE } from "@/lib/auth/session";
 import { isTwoStepRequired } from "@/lib/auth/two-step";
+import { listPasskeys } from "@/lib/db/auth-security";
 
 export const dynamic = "force-dynamic";
 
@@ -47,7 +48,8 @@ export async function POST(request: Request): Promise<NextResponse> {
   await clearLoginFailuresShared(ip, username);
 
   if (await isTwoStepRequired(email)) {
-    const response = NextResponse.json({ twoStep: true });
+    const passkey = (await listPasskeys(email)).length > 0; // phone fingerprint/face offered as an extra
+    const response = NextResponse.json({ twoStep: true, passkey });
     response.cookies.set(MFA_PENDING_COOKIE_NAME, await createMfaPendingCookieValue(email), {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",

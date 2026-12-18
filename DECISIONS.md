@@ -3614,6 +3614,10 @@ Praveen: "Breakouts and pullbacks sections now no more required."
 - Supabase performance advisor: unindexed foreign keys / RLS initplan notes only; tables hold under 200 rows and the app reads with the service role, so no change.
 - Removed unused CSS (gold sheen, donut animation).
 
+## 2026-12-18 - App polish + fingerprint/face unlock
+- Fingerprint/face (WebAuthn passkey) is an EXTRA way through step 2 of sign-in, only for accounts with two-step ON. Password is always asked first; app code + recovery codes unchanged. Turning two-step off deletes the phone keys. Adding one needs a current app code. Table auth_passkeys (migration 0039, NOT yet applied; before it exists the feature simply shows nothing). Lockout way out: recovery code, or delete rows in auth_passkeys.
+- Manifest colours follow the chosen look (cookie); more shortcuts; launch_handler reuses the open window; (app)/loading.tsx gives an instant skeleton on navigation; offline page redesigned with auto-retry (cache mj-shell-v3).
+
 ## Money Tools page (Dec 18 2026)
 
 Praveen: make the site more advanced; family money tools. New page `/money-tools` (sidebar: Investment > Money Tools), five tabs:

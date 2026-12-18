@@ -17,6 +17,10 @@
         text-align: center;
       }
       .wrap { max-width: 320px; padding: 24px; }
+      .art { color: var(--accent, #c9a24a); opacity: .85; margin-bottom: 8px; animation: float 4s ease-in-out infinite; }
+      .status { margin-top: 16px; font-size: 12px; color: var(--muted, #a3a39e); }
+      @keyframes float { 50% { transform: translateY(-6px); } }
+      @media (prefers-reduced-motion: reduce) { .art { animation: none; } }
       h1 { font-family: Georgia, serif; color: var(--accent, #c9a24a); font-size: 28px; margin: 0 0 8px; }
       p { color: var(--muted, #a3a39e); font-size: 14px; margin: 0 0 20px; }
       button {
@@ -50,14 +54,29 @@
           document.documentElement.setAttribute("data-theme", p[0].charAt(1) === "f" ? "light" : "dark");
         }
         window.addEventListener("online", function () { location.reload(); });
+        // Quietly check every 8 seconds (and on demand) by asking for a tiny file
+        // straight from the network; reload as soon as it answers.
+        window.check = function (manual) {
+          var st = document.getElementById("status");
+          if (manual && st) st.textContent = "Checking…";
+          fetch("/api/pwa-icon-192?t=" + Date.now(), { cache: "no-store" })
+            .then(function (r) { if (r.ok) location.reload(); else throw 0; })
+            .catch(function () { if (st) st.textContent = manual ? "Still offline - I'll keep trying." : "Waiting for a connection…"; });
+        };
+        setInterval(function () { window.check(false); }, 8000);
       })();
     </script>
   </head>
   <body>
     <div class="wrap">
-      <h1>My Journey</h1>
-      <p>No connection right now - your data's exactly where you left it. Reconnect and try again.</p>
-      <button onclick="location.reload()">Retry</button>
+      <svg class="art" viewBox="0 0 120 80" width="120" height="80" aria-hidden="true">
+        <path d="M32 62h58a18 18 0 0 0 2-35.9A26 26 0 0 0 42 22a21 21 0 0 0-10 40z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M44 72l32-62" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+      </svg>
+      <h1>You're offline</h1>
+      <p>Your numbers are safe and exactly where you left them. This page comes back on its own the moment your connection does.</p>
+      <button id="retry" onclick="check(true)">Try again</button>
+      <div class="status" id="status" role="status">Waiting for a connection…</div>
     </div>
   </body>
 </html>

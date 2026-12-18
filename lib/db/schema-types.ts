@@ -768,6 +768,18 @@ export interface AuthPasswordRow {
   updated_at: string;
 }
 
+/** A phone/computer fingerprint-or-face key (migration 0039). Only an extra way to pass the second step - never replaces it. */
+export interface AuthPasskeyRow {
+  id: string; // WebAuthn credential id, base64url
+  email: string;
+  public_key: string; // base64url COSE key
+  counter: number;
+  transports: string[];
+  label: string;
+  created_at: string;
+  last_used_at: string | null;
+}
+
 /** Money Tools goal (migration 0038). `source`: 'mf_all' | 'mf:<profile id>' | 'manual'. */
 export interface MoneyGoalRow {
   id: string;

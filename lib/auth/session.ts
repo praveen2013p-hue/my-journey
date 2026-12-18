@@ -103,6 +103,34 @@ export async function verifyMfaPendingCookieValue(value: string | undefined | nu
   return payload as unknown as MfaPendingPayload;
 }
 
+/**
+ * Short-lived signed cookie holding a fingerprint/face (WebAuthn) challenge
+ * between "here is the challenge" and "here is the signed answer".
+ * kind "register" = adding a phone in Settings; "login" = signing in.
+ */
+export const PASSKEY_CHALLENGE_COOKIE = "mj_passkey_challenge";
+export const PASSKEY_CHALLENGE_MAX_AGE = 5 * 60;
+
+export async function createPasskeyChallengeCookieValue(
+  kind: "register" | "login",
+  email: string,
+  challenge: string,
+): Promise<string> {
+  return signPayload({ kind: `passkey_${kind}`, email, challenge, issuedAt: Date.now() });
+}
+
+export async function verifyPasskeyChallengeCookieValue(
+  value: string | undefined | null,
+  kind: "register" | "login",
+): Promise<{ email: string; challenge: string } | null> {
+  const p = await verifySignedPayload(value);
+  if (!p || p.kind !== `passkey_${kind}` || typeof p.email !== "string" || typeof p.challenge !== "string") return null;
+  if (typeof p.issuedAt !== "number") return null;
+  const ageMs = Date.now() - p.issuedAt;
+  if (ageMs > PASSKEY_CHALLENGE_MAX_AGE * 1000 || ageMs < -5 * 60_000) return null;
+  return { email: p.email, challenge: p.challenge };
+}
+
 async function verifySignedPayload(value: string | undefined | null): Promise<Record<string, unknown> | null> {
   if (!value) return null;
   const dotIndex = value.indexOf(".");
