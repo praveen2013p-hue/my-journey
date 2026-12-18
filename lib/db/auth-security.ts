@@ -11,7 +11,7 @@
 
 import { getSupabaseServiceClient, isSupabaseConfigured } from "./config";
 import { mutateStore, readStore } from "./local-store";
-import type { AuthMfaRow, AuthPasswordRow, AuthSessionRow } from "./schema-types";
+import type { AuthMfaRow, AuthPasskeyRow, AuthPasswordRow, AuthSessionRow } from "./schema-types";
 
 /** PostgREST "table not in schema cache" / Postgres "undefined table". */
 function isMissingTable(error: { code?: string; message?: string } | null): boolean {
@@ -286,4 +286,70 @@ export async function getPasswordChangedAt(email: string): Promise<string | null
   }
   const store = await readStore();
   return store.auth_passwords.find((r) => r.email === email)?.updated_at ?? null;
+}
+
+// ---------------------------------------------------------------- passkeys (migration 0038)
+// Table missing => behaves as "no passkeys" so sign-in keeps working.
+
+export async function listPasskeys(email: string): Promise<AuthPasskeyRow[]> {
+  if (isSupabaseConfigured()) {
+    const { data, error } = await getSupabaseServiceClient()
+      .from("auth_passkeys")
+      .select("*")
+      .eq("email", email)
+      .order("created_at");
+    if (isMissingTable(error)) return [];
+    if (error) throw error;
+    return (data ?? []) as AuthPasskeyRow[];
+  }
+  const store = await readStore();
+  return store.auth_passkeys.filter((r) => r.email === email);
+}
+
+export async function addPasskey(row: Omit<AuthPasskeyRow, "created_at" | "last_used_at">): Promise<void> {
+  const full: AuthPasskeyRow = { ...row, created_at: new Date().toISOString(), last_used_at: null };
+  if (isSupabaseConfigured()) {
+    const { error } = await getSupabaseServiceClient().from("auth_passkeys").insert(full);
+    if (error) throw error;
+    return;
+  }
+  await mutateStore((store) => {
+    store.auth_passkeys.push(full);
+  });
+}
+
+export async function touchPasskey(id: string, counter: number): Promise<void> {
+  const patch = { counter, last_used_at: new Date().toISOString() };
+  if (isSupabaseConfigured()) {
+    const { error } = await getSupabaseServiceClient().from("auth_passkeys").update(patch).eq("id", id);
+    if (error) throw error;
+    return;
+  }
+  await mutateStore((store) => {
+    const r = store.auth_passkeys.find((p) => p.id === id);
+    if (r) Object.assign(r, patch);
+  });
+}
+
+export async function deletePasskey(email: string, id: string): Promise<void> {
+  if (isSupabaseConfigured()) {
+    const { error } = await getSupabaseServiceClient().from("auth_passkeys").delete().eq("email", email).eq("id", id);
+    if (error) throw error;
+    return;
+  }
+  await mutateStore((store) => {
+    store.auth_passkeys = store.auth_passkeys.filter((r) => !(r.email === email && r.id === id));
+  });
+}
+
+export async function deleteAllPasskeys(email: string): Promise<void> {
+  if (isSupabaseConfigured()) {
+    const { error } = await getSupabaseServiceClient().from("auth_passkeys").delete().eq("email", email);
+    if (isMissingTable(error)) return;
+    if (error) throw error;
+    return;
+  }
+  await mutateStore((store) => {
+    store.auth_passkeys = store.auth_passkeys.filter((r) => r.email !== email);
+  });
 }

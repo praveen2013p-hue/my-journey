@@ -3613,3 +3613,7 @@ Praveen: "Breakouts and pullbacks sections now no more required."
 - **Checks run:** 14 pages x 5 looks x desktop/phone (140 loads): all 200, no console errors, no sideways scroll. Privacy mode on every page: no amount left showing (the Zerodha tab counts are counts, not money). Server render 15-47 ms per page locally, about 200-280 KB gzipped JS per page.
 - Supabase performance advisor: unindexed foreign keys / RLS initplan notes only; tables hold under 200 rows and the app reads with the service role, so no change.
 - Removed unused CSS (gold sheen, donut animation).
+
+## 2026-12-18 - App polish + fingerprint/face unlock
+- Fingerprint/face (WebAuthn passkey) is an EXTRA way through step 2 of sign-in, only for accounts with two-step ON. Password is always asked first; app code + recovery codes unchanged. Turning two-step off deletes the phone keys. Adding one needs a current app code. Table auth_passkeys (migration 0038, NOT yet applied; before it exists the feature simply shows nothing). Lockout way out: recovery code, or delete rows in auth_passkeys.
+- Manifest colours follow the chosen look (cookie); more shortcuts; launch_handler reuses the open window; (app)/loading.tsx gives an instant skeleton on navigation; offline page redesigned with auto-retry (cache mj-shell-v3).

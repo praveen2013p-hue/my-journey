@@ -19,7 +19,7 @@
 
 import QRCode from "qrcode";
 import { createFieldCipher } from "../crypto/aes-gcm-field";
-import { deleteMfa, getMfa, savePendingMfa, updateMfa } from "../db/auth-security";
+import { deleteAllPasskeys, deleteMfa, getMfa, savePendingMfa, updateMfa } from "../db/auth-security";
 import { generateRecoveryCodes, hashRecoveryCode, looksLikeRecoveryCode } from "./recovery-codes";
 import { generateTotpSecret, otpauthUri, verifyTotp } from "./totp";
 
@@ -125,6 +125,7 @@ export async function disableTwoStep(email: string, code: string): Promise<{ ok:
   const check = await checkTwoStepCode(email, code);
   if (!check.ok) return { ok: false };
   await deleteMfa(email);
+  await deleteAllPasskeys(email); // phone keys only make sense on top of two-step
   return { ok: true };
 }
 

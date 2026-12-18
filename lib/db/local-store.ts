@@ -60,6 +60,7 @@ import type {
   AuthMfaRow,
   AuthSessionRow,
   AuthPasswordRow,
+  AuthPasskeyRow,
 } from "./schema-types";
 
 const STORE_PATH = path.join(os.tmpdir(), "my-journey-dev-store.json");
@@ -107,6 +108,7 @@ export interface DevStoreShape {
   auth_mfa: AuthMfaRow[];
   auth_sessions: AuthSessionRow[];
   auth_passwords: AuthPasswordRow[];
+  auth_passkeys: AuthPasskeyRow[];
   _seq: Record<string, number>;
 }
 
@@ -162,6 +164,7 @@ function emptyStore(): DevStoreShape {
     auth_mfa: [],
     auth_sessions: [],
     auth_passwords: [],
+    auth_passkeys: [],
     _seq: {},
   };
 }
