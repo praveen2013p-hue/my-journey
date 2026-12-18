@@ -1,7 +1,8 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { startAuthentication, browserSupportsWebAuthn } from "@simplewebauthn/browser";
+import { useEffect, useRef, useState } from "react";
 import { EyeIcon, EyeOffIcon } from "./icons";
 
 const ERROR_TEXT: Record<string, string> = {
@@ -22,6 +23,57 @@ export function LoginForm() {
   const [twoStep, setTwoStep] = useState(false);
   const [code, setCode] = useState("");
   const [useRecovery, setUseRecovery] = useState(false);
+  // Fingerprint / face unlock: an extra way through step 2 (never replaces the code).
+  const [hasPasskey, setHasPasskey] = useState(false);
+  const autoTried = useRef(false);
+
+  async function handlePasskey() {
+    setSubmitting(true);
+    setError(null);
+    try {
+      const o = await fetch("/api/auth/two-step/passkey", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ step: "options" }),
+      });
+      const od = await o.json().catch(() => null);
+      if (!o.ok) {
+        if (od?.error === "expired") {
+          setTwoStep(false);
+          setPassword("");
+        }
+        setError(ERROR_TEXT[od?.error] ?? "Use your app code instead.");
+        setSubmitting(false);
+        return;
+      }
+      const response = await startAuthentication({ optionsJSON: od.options });
+      const v = await fetch("/api/auth/two-step/passkey", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ step: "verify", response }),
+      });
+      const vd = await v.json().catch(() => null);
+      if (!v.ok) {
+        setError(vd?.error === "too_many_attempts" ? ERROR_TEXT.too_many_attempts : "Fingerprint or face didn't match. Use your app code instead.");
+        setSubmitting(false);
+        return;
+      }
+      router.push("/dashboard");
+      router.refresh();
+    } catch {
+      // Cancelled or not available: quietly fall back to the code box.
+      setError("Cancelled. You can try again or type your app code.");
+      setSubmitting(false);
+    }
+  }
+
+  useEffect(() => {
+    if (twoStep && hasPasskey && !autoTried.current && browserSupportsWebAuthn()) {
+      autoTried.current = true;
+      void handlePasskey();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [twoStep, hasPasskey]);
 
   async function handleCode(e: React.FormEvent) {
     e.preventDefault();
@@ -69,6 +121,7 @@ export function LoginForm() {
         return;
       }
       if (data?.twoStep) {
+        setHasPasskey(Boolean(data.passkey));
         setTwoStep(true);
         setSubmitting(false);
         return;
@@ -84,6 +137,16 @@ export function LoginForm() {
   if (twoStep) {
     return (
       <form onSubmit={handleCode} className="flex flex-col gap-2.5">
+        {hasPasskey && browserSupportsWebAuthn() && (
+          <button
+            type="button"
+            onClick={handlePasskey}
+            disabled={submitting}
+            className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-[10px] border border-gold bg-gold font-semibold text-bg hover:bg-gold-hover disabled:opacity-60"
+          >
+            <span aria-hidden>🔓</span> Use fingerprint or face
+          </button>
+        )}
         <div>
           <label htmlFor="code" className="mb-1 block text-xs text-muted">
             {useRecovery ? "Recovery code" : "6-digit code from your authenticator app"}

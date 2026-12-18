@@ -99,6 +99,15 @@ export function ProvidentFundIcon(props: SVGProps<SVGSVGElement>) {
   );
 }
 
+export function MoneyToolsIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <Icon {...props}>
+      <rect x="5" y="3" width="14" height="18" rx="2" />
+      <path d="M8 7h8M8 11h2M12 11h2M8 15h2M12 15h2M16 11v4" />
+    </Icon>
+  );
+}
+
 export function ZerodhaIcon(props: SVGProps<SVGSVGElement>) {
   return (
     <Icon {...props}>

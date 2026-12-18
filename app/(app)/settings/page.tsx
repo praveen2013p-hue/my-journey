@@ -9,6 +9,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { AutoHideSetting } from "@/components/settings/AutoHideSetting";
 import { PushNotifications } from "@/components/settings/PushNotifications";
 import { ActiveSessions } from "@/components/settings/ActiveSessions";
+import { PasskeyUnlock } from "@/components/settings/PasskeyUnlock";
 import { TwoStepLogin } from "@/components/settings/TwoStepLogin";
 import { ChangePassword } from "@/components/settings/ChangePassword";
 import { LookAndFeel } from "@/components/settings/LookAndFeel";
@@ -17,7 +18,7 @@ import { ControlRoomArt, DishArt, PaletteArt, SafeArt, ShieldArt } from "@/compo
 import { SettingsTabLink, SettingsTabs, type SettingsTabId } from "@/components/settings/SettingsTabs";
 import { deviceLabel } from "@/lib/auth/device-label";
 import { getTwoStepStatus } from "@/lib/auth/two-step";
-import { getPasswordChangedAt, isLoginSecurityAvailable, listAuthSessions } from "@/lib/db/auth-security";
+import { getPasswordChangedAt, isLoginSecurityAvailable, listAuthSessions, listPasskeys } from "@/lib/db/auth-security";
 import { KEEP_DAYS as BACKUP_KEEP_DAYS, listBackupLog, listStoredBackups } from "@/lib/backup/run";
 import { isBackupStoreConfigured } from "@/lib/backup/store";
 import { getVaultEncryptionStatus } from "@/lib/vault/encrypt-existing";
@@ -162,6 +163,7 @@ export default async function SettingsPage({
     storedBackups,
     vaultEnc,
     passwordChangedAt,
+    passkeys,
     ],
   ] = await loadForSession((me) =>
     Promise.all([
@@ -181,6 +183,7 @@ export default async function SettingsPage({
       isBackupStoreConfigured() ? listStoredBackups().catch(() => []) : Promise.resolve([]),
       getVaultEncryptionStatus().catch(() => null),
       getPasswordChangedAt(me.email),
+      listPasskeys(me.email).catch(() => []),
     ]),
   );
   const vaultPlainCount = vaultEnc ? vaultEnc.plainItemFields + vaultEnc.plainContactFields + vaultEnc.plainDocuments : 0;
@@ -502,6 +505,21 @@ export default async function SettingsPage({
           </Notice>
         )}
         <TwoStepLogin enabled={twoStep.enabled} recoveryCodesLeft={twoStep.recoveryCodesLeft} emergencyOff={twoStep.emergencyOff} available={securityAvailable} />
+      </SettingCard>
+
+      <SettingCard
+        id="passkey"
+        emoji="🔓"
+        title="Fingerprint or face unlock"
+        help="An optional shortcut for the second step on this phone. The app code always still works."
+        status={passkeys.length > 0 ? <StatusPill tone="ok">{passkeys.length} device{passkeys.length === 1 ? "" : "s"}</StatusPill> : <StatusPill tone="off">Not set up</StatusPill>}
+        color={COLORS.twoStep}
+        delay={100}
+      >
+        <PasskeyUnlock
+          twoStepOn={twoStepOn}
+          keys={passkeys.map((k) => ({ id: k.id, label: k.label, createdAt: k.created_at, lastUsedAt: k.last_used_at }))}
+        />
       </SettingCard>
 
       <SettingCard

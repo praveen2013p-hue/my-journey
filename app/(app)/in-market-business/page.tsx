@@ -4,6 +4,7 @@ import { CapitalOverview } from "@/components/capital/CapitalOverview";
 import { CashFlowsTable } from "@/components/capital/CashFlowsTable";
 import { MonthlyPnlSection } from "@/components/capital/MonthlyPnlSection";
 import { TradeExecutionsTable } from "@/components/capital/TradeExecutionsTable";
+import { TradeInsights } from "@/components/capital/TradeInsights";
 import { TradingScorecard } from "@/components/capital/TradingScorecard";
 import { StockChartHost } from "@/components/chart/StockChart";
 import { PageHeader } from "@/components/PageHeader";
@@ -54,6 +55,8 @@ export default async function InMarketBusinessPage() {
       />
 
       <TradingScorecard market="IN" closedLots={data.closedLots} />
+
+      <TradeInsights market="IN" closedLots={data.closedLots} tagNames={data.strategyTagLabels} />
 
       <MonthlyPnlSection market="IN" years={data.monthlyRealizedPnl} />
 
