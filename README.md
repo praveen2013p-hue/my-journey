@@ -9,13 +9,15 @@ A private swing-trading workspace for Praveen and his wife — built from
   hashes, never plain passwords), tied to the two emails in `ALLOWED_EMAILS`
 - Trading: Dashboard, Sectors (sector compass), Watchlist, TV Alerts,
   fed by your TradingView webhook alerts and live/last prices
-- Money: Net Worth, Mutual Funds, NPS, Zerodha, India and US market
+- Money: Net Worth, Mutual Funds, NPS, Provident Fund, Zerodha, India and US market
   business (India ₹ and US $ are never added together)
 - Personal Space: Home, Journal, Travel and trip planner, Habits, Books
   library, Dream board, Financial plan, Year in review
 - Vault: family documents, accounts and contacts (identifiers encrypted)
 - Settings: rename pages, theme, quotes, alert health, data downloads
 - Privacy button (eye icon or Shift+H) hides every amount, keeps %
+- Themes (Classic, Emerald Forest, Golden Sunrise, Moonlit Garden), smooth
+  page transitions, and a phone dock with pull-to-refresh
 - Installable on your phone as an app (PWA)
 
 Every choice made along the way is written down in `DECISIONS.md`.

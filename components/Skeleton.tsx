@@ -6,7 +6,7 @@
  */
 
 export function SkeletonBlock({ className = "" }: { className?: string }) {
-  return <div className={`animate-pulse rounded-lg bg-panel-alt ${className}`} />;
+  return <div className={`mj-skeleton rounded-lg bg-panel-alt ${className}`} />;
 }
 
 export function SkeletonCards({ count = 4 }: { count?: number }) {
