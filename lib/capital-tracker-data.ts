@@ -41,6 +41,8 @@ export interface CapitalTrackerPageData {
   cashBalance: number;
   netContributions: number;
   strategyTagNames: string[];
+  /** strategy tag id -> name, for naming setups in the journal insights. */
+  strategyTagLabels: Record<string, string>;
   monthlyRealizedPnl: YearlyRealizedPnl[];
 }
 
@@ -74,6 +76,7 @@ export async function getCapitalTrackerPageData(userId: string, market: Market):
     cashBalance,
     netContributions,
     strategyTagNames: strategyTags.map((t) => t.name),
+    strategyTagLabels: Object.fromEntries(strategyTags.map((t) => [t.id, t.name])),
     monthlyRealizedPnl,
   };
 }
