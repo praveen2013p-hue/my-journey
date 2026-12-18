@@ -27,6 +27,8 @@ import { computeAndStoreSectorMetrics } from "../db/sector-metrics-orchestrator"
 import { upsertSectorSnapshot } from "../db/sectors";
 import { resolveOrCreateSymbolMapping } from "../db/symbol-map";
 import { marketFromExchange } from "../market";
+import { alertPushMessage } from "../push/alert-message";
+import { sendPush } from "../push/send";
 import { parseIstAlertTime, weekEndingForAlert, weekEndingFromMonday } from "../time";
 import { isRateLimited, MAX_BODY_BYTES, safeCompare } from "./security";
 import {
@@ -138,6 +140,7 @@ export async function processWebhookQuickPath(
 async function processAcceptedPayload(
   rawId: number,
   body: Record<string, unknown>,
+  notify = true,
 ): Promise<boolean> {
   try {
     if (body.type === "stage2") {
@@ -157,6 +160,12 @@ async function processAcceptedPayload(
       return false;
     }
     await markAlertRawProcessed(rawId, null);
+    // Phone buzz (best-effort, never throws). Not sent for replays, which
+    // would re-announce old alerts - see replayFailedAlerts.
+    if (notify) {
+      const message = alertPushMessage(body);
+      if (message) await sendPush(message);
+    }
     return true;
   } catch (err) {
     // Never throw out of deferred work - log and keep the raw row for a
@@ -177,7 +186,7 @@ export async function replayFailedAlerts(): Promise<{ tried: number; fixed: numb
   const rows = await listReplayableAlertsRaw();
   let fixed = 0;
   for (const row of rows) {
-    if (await processAcceptedPayload(row.id, row.body)) fixed++;
+    if (await processAcceptedPayload(row.id, row.body, false)) fixed++;
   }
   return { tried: rows.length, fixed };
 }

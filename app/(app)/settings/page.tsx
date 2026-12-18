@@ -7,6 +7,7 @@ import { SystemStatus } from "@/components/settings/SystemStatus";
 import { DataFreshnessStrip } from "@/components/DataFreshnessStrip";
 import { PageHeader } from "@/components/PageHeader";
 import { AutoHideSetting } from "@/components/settings/AutoHideSetting";
+import { PushNotifications } from "@/components/settings/PushNotifications";
 import { ActiveSessions } from "@/components/settings/ActiveSessions";
 import { PasskeyUnlock } from "@/components/settings/PasskeyUnlock";
 import { TwoStepLogin } from "@/components/settings/TwoStepLogin";
@@ -600,6 +601,16 @@ export default async function SettingsPage({
           color={COLORS.zerodha}
         >
           <p className="text-xs text-muted">Prices refresh about every 45 seconds while the market is open.</p>
+        </SettingCard>
+
+        <SettingCard
+          emoji="📲"
+          title="Phone notifications"
+          help="A buzz for new alerts, stop-loss hits and due dates. Pick which, per device."
+          color={COLORS.alerts}
+          delay={45}
+        >
+          <PushNotifications />
         </SettingCard>
 
         <SettingCard
