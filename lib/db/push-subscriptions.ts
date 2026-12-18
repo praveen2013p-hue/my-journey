@@ -1,5 +1,5 @@
 /**
- * Phone push subscriptions (migration 0038). Supabase only: with no
+ * Phone push subscriptions (migration 0040). Supabase only: with no
  * database (local dev) everything here reads as "nothing subscribed", and a
  * missing table (migration not run yet) is treated the same way, so the
  * rest of the site never breaks because of notifications.

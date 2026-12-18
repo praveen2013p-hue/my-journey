@@ -1,4 +1,4 @@
--- 0038 (Dec 2026): phone push notifications (Web Push).
+-- 0040 (Dec 2026): phone push notifications (Web Push).
 -- NOT applied automatically. Run once in the Supabase SQL editor.
 --
 -- push_subscriptions: one row per browser/phone that turned notifications on.

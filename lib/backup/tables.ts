@@ -35,6 +35,8 @@ export const BACKUP_TABLES = [
   "price_cache",
   "price_history",
   "provider_session",
+  "push_sent_log",
+  "push_subscriptions",
   "quotes",
   "sector_constituents",
   "sector_map",
