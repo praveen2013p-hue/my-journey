@@ -5,7 +5,7 @@
  *  - only works for accounts that already have two-step login ON;
  *  - the authenticator-app code and recovery codes keep working;
  *  - removing two-step removes the phone keys too.
- * Only the public key is stored (auth_passkeys, migration 0038).
+ * Only the public key is stored (auth_passkeys, migration 0039).
  */
 
 import {

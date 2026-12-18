@@ -16,6 +16,8 @@ import { getDistributionDayCount } from "@/lib/distribution-days";
 import { getMarketSnapshot } from "@/lib/market-snapshot";
 import { SkeletonBlock } from "@/components/Skeleton";
 import { getUpcomingVaultReminders } from "@/lib/vault/reminders";
+import { MoneyBrief } from "@/components/dashboard/MoneyBrief";
+import { buildAttention, netWorthDeltas, receivedWithin } from "@/lib/money-brief";
 import { WealthBrief } from "@/components/dashboard/WealthBrief";
 import { listLifeEntries } from "@/lib/db/life-entries";
 import { listActiveQuotes } from "@/lib/db/quotes";
@@ -74,7 +76,7 @@ export default async function DashboardPage() {
       // It starts now with everything else but the page no longer waits
       // for it - its card streams in on its own (MarketSnapshotSection).
       Promise.resolve(startMarketSnapshot()),
-      listTvInboxAlerts(5).catch(() => []),
+      listTvInboxAlerts(30).catch(() => []),
     ]),
   );
   const clock = istClockNow();
@@ -82,6 +84,18 @@ export default async function DashboardPage() {
   const byCategory: Partial<Record<LifeEntryCategory, LifeEntryRow[]>> = {};
   for (const e of lifeEntries) (byCategory[e.category] ??= []).push(e);
   const agenda = buildAgenda(byCategory, istToday());
+
+  const todayKey = istToday();
+  const tvItems = tvAlerts.map(toTvInboxItem);
+  const newTv = receivedWithin(tvItems);
+  const attention = buildAttention({
+    vault: vaultReminders,
+    agenda,
+    latestNetWorthMonth: netWorth.dashboard.latestMonth,
+    monthlySip: netWorth.monthlySip,
+    todayKey,
+  });
+  const deltas = netWorthDeltas(netWorth.chartPoints);
 
   return (
     <>
@@ -93,6 +107,16 @@ export default async function DashboardPage() {
           businesses and market mood at a glance, then market detail and
           inboxes, and the reflective Words of the day last. */}
       <div className="mj-stagger flex flex-col gap-5">
+        <MoneyBrief
+          netWorth={netWorth.dashboard.latestMonth ? netWorth.dashboard.currentValue : null}
+          deltas={deltas}
+          india={indiaEarnings}
+          us={usEarnings}
+          newAlerts={newTv}
+          alertCount={newTv.length}
+          attention={attention}
+        />
+
         <WealthBrief view={netWorth} agenda={agenda} />
 
         <GlanceStrip
@@ -108,7 +132,7 @@ export default async function DashboardPage() {
 
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
           <TopSectorsCard sectors={data.topSectors} />
-          <TvAlertsCard items={tvAlerts.map(toTvInboxItem)} />
+          <TvAlertsCard items={tvItems.slice(0, 5)} />
         </div>
 
         <VaultRemindersCard reminders={vaultReminders.slice(1)} />

@@ -32,6 +32,8 @@ import type {
   HabitRow,
   HolidayRow,
   LifeEntryRow,
+  MoneyGoalRow,
+  MoneyReminderRow,
   MutualFundEntryRow,
   MutualFundProfileRow,
   NpsEntryRow,
@@ -105,6 +107,8 @@ export interface DevStoreShape {
   zerodha_investments: ZerodhaInvestmentRow[];
   pf_entries: PfEntryRow[];
   pf_interest_rates: PfInterestRateRow[];
+  money_goals: MoneyGoalRow[];
+  money_reminders: MoneyReminderRow[];
   auth_mfa: AuthMfaRow[];
   auth_sessions: AuthSessionRow[];
   auth_passwords: AuthPasswordRow[];
@@ -161,6 +165,8 @@ function emptyStore(): DevStoreShape {
     zerodha_investments: [],
     pf_entries: [],
     pf_interest_rates: [],
+    money_goals: [],
+    money_reminders: [],
     auth_mfa: [],
     auth_sessions: [],
     auth_passwords: [],

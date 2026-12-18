@@ -288,7 +288,7 @@ export async function getPasswordChangedAt(email: string): Promise<string | null
   return store.auth_passwords.find((r) => r.email === email)?.updated_at ?? null;
 }
 
-// ---------------------------------------------------------------- passkeys (migration 0038)
+// ---------------------------------------------------------------- passkeys (migration 0039)
 // Table missing => behaves as "no passkeys" so sign-in keeps working.
 
 export async function listPasskeys(email: string): Promise<AuthPasskeyRow[]> {
