@@ -5,7 +5,7 @@
  * must never break an alert arriving or a page loading.
  */
 
-import webpush from "web-push";
+import * as webpush from "web-push";
 import { deleteSubscriptionByEndpoint, listSubscriptions } from "../db/push-subscriptions";
 import type { PushMessage } from "./prefs";
 
